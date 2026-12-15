@@ -48,6 +48,7 @@ class SessionToken(Base):
 
 class Event(Base):
     __tablename__ = "events"
+    __table_args__ = {"sqlite_autoincrement": True}  # ids are never reused, so audit chains never mix events
     id: Mapped[int] = mapped_column(primary_key=True)
     workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id"), index=True)
     title: Mapped[str] = mapped_column(String(200))

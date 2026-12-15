@@ -11,10 +11,11 @@ from decimal import Decimal
 from extraction_agent.extract import extract_lines
 from verification_agent.guard import provenance_gate, screen_spans
 from evidence_engine.readers import Span
-from challenger_agent.challenge import Finding, challenge
+from challenger_agent.challenge import BLOCKING, Finding, challenge, reread
 from clarification_agent.clarify import plan
 from decision_engine.decision import Decision, analyse
 from financial_engine.normalise import SupplierCost, normalise
+from evidence_engine.language import REVISION, VAT_EXCLUSIVE, VAT_INCLUSIVE
 from evidence_engine.types import CostLine
 
 from .tracing import mask, span
@@ -51,6 +52,7 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
     lines: list[CostLine] = []
     injections: list[dict] = []
     notes: list[dict] = []
+    tax_basis: dict[str, set[str]] = {}
     spans_by_doc = {}
     for d in docs:
         if d.spans is None:
@@ -61,6 +63,15 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                   "decisionproof.supplier": d.supplier, "decisionproof.passages": len(d.spans)}) as sp:
             ls, ns = extract_lines(d.supplier, d.id, d.name, d.version, d.spans, d.context_categories)
             sp.set_attribute("decisionproof.cost_lines", len(ls))
+        # Only a document that says it is a revision (or a reply to a question) may supersede earlier figures.
+        head = d.name + " " + " ".join(x.text for x in d.spans[:6])
+        if d.context_categories or REVISION.search(head):
+            for l in ls:
+                l.qualifiers.append("revision")
+        if any(VAT_EXCLUSIVE.search(x.text) for x in d.spans if not x.hidden):
+            tax_basis.setdefault(d.supplier, set()).add("excluding VAT")
+        if any(VAT_INCLUSIVE.search(x.text) for x in d.spans if not x.hidden):
+            tax_basis.setdefault(d.supplier, set()).add("including VAT")
         if d.context_categories:
             # A clarification reply may only answer what was asked. Any other price change needs a revised quote.
             outside = [l for l in ls if l.category not in d.context_categories]
@@ -95,7 +106,7 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         for key, val in overrides.items():
             s, cat = key.split("::")
             comp = costs.get(s) and costs[s].components.get(cat)
-            if comp is not None and comp.term_amount is None:
+            if comp is not None and comp.term_amount is None and comp.kind == "unknown":
                 comp.term_amount = Decimal(val)
                 comp.kind = "hypothetical"
                 comp.status = "assumed"
@@ -114,7 +125,8 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         # the real figure could still be lower.
         names = ", ".join(sorted({k.split("::")[0] for k in overrides}))
         decision.state = "conditional_recommendation"
-        decision.explanation += f" This holds only if the what-if value for {names} is right; it is not evidence."
+        decision.explanation = (decision.explanation.replace(" Every figure in its total is cited and no open gap can change the result.", "")
+                                + f" This holds only if the what-if value for {names} is right; it is not evidence.")
         decision.next_action = "Get the real figure from the supplier before approving."
     with span("agent.challenger", "EVALUATOR", event_id) as challenger_span:
         findings = challenge(lines, costs, decision, term_months, approved_hash, current_hash, injections)
@@ -134,6 +146,25 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
             elif n["kind"] == "reply_out_of_scope":
                 findings.append(Finding("reply_out_of_scope", "major", "Reply went beyond the question",
                                         f"{n['supplier']}: {n['detail']}", n["supplier"]))
+        passages = {}
+        for d in docs:
+            for x in d.spans or []:
+                if not x.hidden:
+                    passages.setdefault(d.supplier, []).append((d.name, x.text))
+        findings += reread(lines, costs, passages)
+        blocking = [f for f in findings if f.code in BLOCKING]
+        if blocking and decision.state in ("verified_recommendation", "conditional_recommendation", "decision_sensitive"):
+            decision.state = "human_review_required"
+            decision.recommended = None
+            decision.explanation = ("The independent challenge could not confirm the result: " + blocking[0].detail +
+                                    f" ({len(blocking)} blocking finding{'s' if len(blocking) > 1 else ''}.)")
+            decision.next_action = "Resolve the challenge findings, or ask the supplier, before any approval."
+        stated = {s: ", ".join(sorted(v)) for s, v in tax_basis.items()}
+        silent = [s for s in suppliers if s not in stated]
+        if stated and (silent or len(set(stated.values())) > 1):
+            findings.append(Finding("tax_treatment_differs", "major", "Tax treatment is not stated consistently",
+                                    "; ".join(f"{s}: {v}" for s, v in stated.items()) + (f"; not stated by {', '.join(silent)}" if silent else "")
+                                    + ". Totals are compared as stated; confirm all prices use the same tax basis.", None))
         challenger_span.set_attribute("decisionproof.findings_total", len(findings))
         challenger_span.set_attribute("decisionproof.findings_blocking", sum(1 for f in findings if f.severity in ("critical", "major")))
     with span("agent.clarification", "AGENT", event_id) as sp:

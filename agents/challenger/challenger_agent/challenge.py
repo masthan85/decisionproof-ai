@@ -7,6 +7,8 @@ language-model challenger may add findings, but each must cite evidence that pas
 """
 from __future__ import annotations
 
+import re
+
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
@@ -137,3 +139,67 @@ def challenge(lines: list[CostLine], costs: dict[str, SupplierCost], decision: D
         f.append(Finding("recommendation_blocked", "critical", "Recommendation cannot stand",
                          "A critical finding remains open, so no supplier can be recommended."))
     return f
+
+
+# ---------------- independent re-reading ----------------
+# The challenger does not trust the extraction agent. It re-reads every passage that a counted figure rests on,
+# with its own deliberately broad word lists (kept separate from evidence_engine.language on purpose), and
+# reports anything that could make the counted figure wrong. A critical finding here blocks verification.
+
+_NEG = re.compile(r"\b(?:not|no longer|excluding|excludes|excluded|except|without|extra|additional|separately|"
+                  r"on top|surcharge|plus)\b", re.I)
+_HEDGE = re.compile(r"\b(?:between|per (?:user|seat|head|person|licen[cs]e|tb|terabyte|gb|day|hour|site|device|unit)|"
+                    r"minimum|min\.|at least|from|starting|up to|maximum|if|subject to|provided|unless|depend\w*|"
+                    r"first (?:year|month|\d+)|year one|initially|trial|introductory|thereafter|then|"
+                    r"approx\w*|estimate\w*|around|circa|indicative|tbc|tbd|to be)\b", re.I)
+
+
+_NO_COST = re.compile(r"\bat no (?:extra|additional) (?:cost|charge)s?\b|\bno (?:extra|additional) (?:cost|charge)s?\b|"
+                      r"\bwithout (?:extra |additional )?charge\b|\bfree of charge\b", re.I)
+
+
+def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict[str, list[tuple[str, str]]]) -> list[Finding]:
+    """passages: supplier -> [(document name, visible passage text)]."""
+    from financial_engine.money import find_money
+
+    out: list[Finding] = []
+    by_id = {l.id: l for l in lines}
+    for s, sc in costs.items():
+        cited_amounts = set()
+        for cat, comp in sc.components.items():
+            if comp.kind not in ("confirmed", "included", "estimated"):
+                continue
+            for lid in comp.line_ids:
+                l = by_id.get(lid)
+                if not l or not l.evidence:
+                    continue
+                quote = l.evidence.quote
+                if l.amount is not None:
+                    cited_amounts.add(abs(l.amount))
+                label = CATEGORY_LABEL.get(cat, cat).lower()
+                plain = _NO_COST.sub(" ", quote)
+                if comp.kind == "included" and _NEG.search(plain):
+                    out.append(Finding("inclusion_challenged", "critical", "Counted as included, but the wording may say otherwise",
+                                       f"{s}'s {label} is counted at £0 from “{quote[:160]}”, which contains "
+                                       f"“{_NEG.search(plain).group(0)}”. A person must confirm it.", s, [lid], "independent re-reading"))
+                if comp.kind == "confirmed" and _HEDGE.search(plain):
+                    out.append(Finding("qualified_figure_counted", "critical", "A counted price may be qualified",
+                                       f"{s}'s {label} is counted from “{quote[:160]}”, which contains "
+                                       f"“{_HEDGE.search(plain).group(0)}”. A person must confirm it is a firm price for the whole term.",
+                                       s, [lid], "independent re-reading"))
+        # Figures in the supplier's documents that no counted cost uses.
+        for doc, text in passages.get(s, []):
+            for m in find_money(text):
+                if abs(m.amount) in cited_amounts or m.amount == 0:
+                    continue
+                if any(re.search(p, text, re.I) for p in (r"licen[cs]e|subscription|implementation|support|migration|hosting|"
+                                                         r"price|fee|cost|charge|total")):
+                    out.append(Finding("unused_figure", "major", "A price in the documents is not used",
+                                       f"{s}, {doc}: “{text[:160]}” states {m.raw.strip()}, which is not part of the counted total. "
+                                       "Check it is not a competing or additional price.", s, [], "independent re-reading"))
+                    break
+    return out
+
+
+BLOCKING = {"uncited_figure", "unknown_as_zero", "recalc_mismatch", "criteria_changed",
+            "inclusion_challenged", "qualified_figure_counted"}

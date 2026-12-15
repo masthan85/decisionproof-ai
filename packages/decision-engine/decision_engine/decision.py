@@ -267,6 +267,8 @@ def _analyse_weighted(costs, eligible, excluded, weights, scores) -> Decision:
         return Decision("insufficient_evidence", None, leader, rows, thresholds, [], critical[0].explanation,
                         f"Ask {critical[0].supplier} for its missing costs.", eligible, excluded, stability)
     state = "decision_sensitive" if stability and stability.get("narrow") else "verified_recommendation"
+    if state == "verified_recommendation" and costs[leader].assumptions:
+        state = "conditional_recommendation"  # same rule as cost mode: estimates and conversions are assumptions
     return Decision(state, leader, leader, rows, thresholds, [],
                     f"{leader} has the highest weighted score ({q(base[leader])} of 10).",
                     "Approve the award, or override with a recorded reason.", eligible, excluded, stability)

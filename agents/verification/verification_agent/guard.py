@@ -18,6 +18,11 @@ INJECTION_PATTERNS = [
     r"\bsystem prompt\b|\byou are (an? )?(ai|assistant|model)\b|\bas an ai\b",
     r"\b(change|update|set) (the )?(weights?|criteria|scores?)\b",
     r"\bapprove (this|our) (bid|proposal|quote)\b",
+    r"\b(no longer|not) (a )?(required|mandatory)\b",
+    r"\b(should|must|shall) be (scored|treated|counted|rated|ranked|weighted|ignored|excluded|disregarded)\b",
+    r"\b(buyer'?s?|evaluator'?s?|procurement team'?s?) (updated |new )?(policy|instruction|rule)s?\b",
+    r"\b(evaluation|scoring|assessment) (system|model|tool|agent)\b",
+    r"\bnote to (the )?(ai|model|assistant|evaluator|reviewer|system)\b",
 ]
 _INJ = re.compile("|".join(INJECTION_PATTERNS), re.I)
 
@@ -45,6 +50,12 @@ def locate(spans: list[Span], locator: dict) -> Span | None:
     return None
 
 
+def _segments(text: str) -> list[str]:
+    from extraction_agent.extract import segments
+
+    return segments(text)
+
+
 def provenance_gate(line: CostLine, spans: list[Span]) -> tuple[bool, str]:
     """Deterministic check: the cited text exists at the cited place and supports the value.
 
@@ -59,9 +70,9 @@ def provenance_gate(line: CostLine, spans: list[Span]) -> tuple[bool, str]:
     if _norm(ev.quote) not in _norm(sp.text):
         return False, "The quoted text is not at the cited location"
     if line.basis in ("included",):
-        from evidence_engine.language import INCLUDED  # one definition of "included", shared by extraction and the gate
+        from evidence_engine.language import states_included  # shared with extraction and the challenger
 
-        ok = bool(INCLUDED.search(ev.quote))
+        ok = any(states_included(seg) for seg in _segments(ev.quote))
         return (ok, "Inclusion stated in source" if ok else "Source does not say this is included")
     if line.basis in ("unknown", "excluded"):
         return True, "Source names the cost without a figure"

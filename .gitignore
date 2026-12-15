@@ -11,3 +11,6 @@ apps/web/playwright-report/
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+*.egg-info/
+build/
+apps/api/data/

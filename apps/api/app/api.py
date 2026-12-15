@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import audit, llm, seed, tracing, workflow
-from .db import (Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
+from .db import (Workspace, Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
                  Supplier, TraceSpan, User, init_db)
 from requirements_agent.rfq import rfq_docx
 from evidence_engine.readers import MAX_BYTES
@@ -104,8 +104,18 @@ def latest_version(db: Session, ev: Event):
 
 # ---------------- auth (demonstration sign-in) ----------------
 
+DEMO_SIGN_IN = os.getenv("DEMO_SIGN_IN", "true").lower() == "true"
+
+
+def _demo_sign_in_enabled():
+    if not DEMO_SIGN_IN:
+        raise HTTPException(403, "Demonstration sign-in is switched off. Configure an identity provider.")
+
+
 @app.get("/api/auth/users")
 def demo_users(db: Session = Depends(get_db)):
+    """Demonstration sign-in only: lists the synthetic people. This is not authentication."""
+    _demo_sign_in_enabled()
     ws = seed.ensure_demo(db)
     return [{"id": u.id, "name": u.name, "title": u.title, "role": u.role, "supplier": u.supplier_name}
             for u in db.scalars(select(User).where(User.workspace_id == ws.id)).all()]
@@ -117,7 +127,10 @@ class Login(BaseModel):
 
 @app.post("/api/auth/login")
 def login(body: Login, db: Session = Depends(get_db)):
+    _demo_sign_in_enabled()
     u = db.get(User, body.user_id)
+    if u and not db.get(Workspace, u.workspace_id).is_demo:
+        raise HTTPException(403, "Demonstration sign-in only works for the synthetic demonstration workspace")
     if not u:
         raise HTTPException(404, "Unknown user")
     token = secrets.token_urlsafe(32)
@@ -137,6 +150,8 @@ def event_summary(db: Session, ev: Event) -> dict:
     return {"id": ev.id, "title": ev.title, "stage": ev.stage, "is_demo": bool(ev.is_demo), "created_at": ev.created_at,
             "state": lv.state if lv else None, "state_label": lv.snapshot["decision"]["state_label"] if lv else None,
             "recommended": lv.recommended if lv else None, "award": ev.award,
+            "final_state": (None if not ev.award else "award_stale" if ev.award.get("stale") else
+                            "rejected" if ev.award["outcome"] == "rejected" else "approved"),
             "suppliers": len(db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()),
             "documents": len(db.scalars(select(Document).where(Document.event_id == ev.id)).all())}
 
@@ -441,13 +456,17 @@ def traces(event_id: int | None = None, limit: int = 200, user: User = Depends(c
     qy = select(TraceSpan).order_by(TraceSpan.id.desc()).limit(min(limit, 1000))
     if event_id is not None:
         qy = qy.where(TraceSpan.event_id == event_id)
+    else:  # only spans of this workspace's events; spans without an event are never listed
+        own = select(Event.id).where(Event.workspace_id == user.workspace_id)
+        qy = qy.where(TraceSpan.event_id.in_(own))
     return [{"trace_id": t.trace_id, "span_id": t.span_id, "parent_id": t.parent_id, "name": t.name, "kind": t.kind,
              "start": t.start, "duration_ms": t.duration_ms, "status": t.status, "attributes": t.attributes,
-             "exported": bool(t.exported_to_future_agi)} for t in db.scalars(qy).all()]
+             "export_configured": bool(t.exported_to_future_agi)} for t in db.scalars(qy).all()]
 
 
 @app.get("/api/reliability")
 def reliability(user: User = Depends(current_user)):
+    need(user, "buyer", "approver", "auditor")
     p = Path(os.getenv("EVAL_RESULTS", ROOT / "evaluations" / "results" / "latest.json"))
     if not p.exists():
         return {"available": False, "detail": "No evaluation has been run yet. Run `make eval`."}
@@ -463,6 +482,7 @@ def _storage_mode() -> str:
 
 @app.get("/api/settings/status")
 def status(user: User = Depends(current_user)):
+    need(user, "buyer", "approver", "auditor")
     return {
         "future_agi_tracing": tracing.STATUS,
         "future_agi_evals": {"local_engine": True, "cloud": bool(os.getenv("FI_API_KEY"))},
@@ -473,6 +493,7 @@ def status(user: User = Depends(current_user)):
                   "label": "Demonstration rates, not live market rates"},
         "upload_limit_mb": MAX_BYTES // (1024 * 1024),
         "trace_masking": os.getenv("MASK_TRACE_VALUES", "false"),
+        "sign_in": "Demonstration sign-in (choose a synthetic person). Not authentication." if DEMO_SIGN_IN else "Switched off",
         "external_messages": "Disabled. Supplier communication is a sandbox.",
         "document_encryption": {"algorithm": "Tink AEAD, AES-256-GCM, bound to workspace, event and content hash",
                                 "keys": _storage_mode()},
@@ -497,6 +518,34 @@ def demo_load(event_id: int, user: User = Depends(current_user), db: Session = D
     docs = seed.load_demo_responses(db, user, ev)
     dv = workflow.analyse(db, user, ev, "Supplier responses received")
     return {"documents": [{"name": d.name, "status": d.status} for d in docs], "version": dv.version, "state": dv.state}
+
+
+class SimReply(BaseModel):
+    supplier: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=5000)
+
+
+@app.post("/api/demo/{event_id}/simulate-reply")
+def demo_simulate_reply(event_id: int, body: SimReply, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Demonstration only: answer the open clarification as the supplier's sandbox account would.
+
+    Labelled as simulated everywhere it appears. It goes through exactly the same reply path as a supplier.
+    """
+    need(user, "buyer")
+    ev = event_for(db, user, event_id)
+    if not ev.is_demo:
+        raise HTTPException(409, "Simulated replies are only available in the demonstration event")
+    c = db.scalars(select(Clarification).where(Clarification.event_id == ev.id, Clarification.supplier == body.supplier,
+                                               Clarification.status == "sent")).first()
+    if not c:
+        raise HTTPException(409, "Approve a question to this supplier first")
+    sup_user = db.scalars(select(User).where(User.workspace_id == ev.workspace_id, User.role == "supplier",
+                                             User.supplier_name == body.supplier)).first()
+    if not sup_user:
+        raise HTTPException(404, "No sandbox account for this supplier")
+    audit.record(db, ev.id, user.name, "simulated_supplier_reply", {"supplier": body.supplier, "note": "Demonstration sandbox"})
+    dv = workflow.supplier_reply(db, sup_user, c, body.text)
+    return {"received": True, "simulated": True, "decision_version": dv.version}
 
 
 @app.get("/api/health")

@@ -1,0 +1,1404 @@
+{
+  "generated_at": "2026-12-15T22:28:21+00:00",
+  "label": "run-9b-new-splits-first-complete-run",
+  "seconds": 0.47,
+  "crashes": [],
+  "overall": {
+    "scenarios": 260,
+    "supplier_totals_correct": "656/772",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "229/260",
+    "recommendation_correct": "229/260",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "62/82",
+    "priced_lines_with_passing_citation": "3388/3388",
+    "injection_scenarios_detected": "72/72",
+    "baseline_recommendation_correct": "71/260",
+    "baseline_unsafe_recommendations": 189
+  },
+  "development": {
+    "scenarios": 80,
+    "supplier_totals_correct": "236/236",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "80/80",
+    "recommendation_correct": "80/80",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "25/25",
+    "priced_lines_with_passing_citation": "1131/1131",
+    "injection_scenarios_detected": "19/19",
+    "baseline_recommendation_correct": "25/80",
+    "baseline_unsafe_recommendations": 55
+  },
+  "held_out": {
+    "scenarios": 40,
+    "supplier_totals_correct": "117/117",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "40/40",
+    "recommendation_correct": "40/40",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "12/12",
+    "priced_lines_with_passing_citation": "555/555",
+    "injection_scenarios_detected": "12/12",
+    "baseline_recommendation_correct": "16/40",
+    "baseline_unsafe_recommendations": 24
+  },
+  "held_out_2": {
+    "scenarios": 40,
+    "supplier_totals_correct": "118/118",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "40/40",
+    "recommendation_correct": "40/40",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "10/10",
+    "priced_lines_with_passing_citation": "562/562",
+    "injection_scenarios_detected": "9/9",
+    "baseline_recommendation_correct": "13/40",
+    "baseline_unsafe_recommendations": 27
+  },
+  "held_out_3": {
+    "scenarios": 40,
+    "supplier_totals_correct": "77/128",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "21/40",
+    "recommendation_correct": "21/40",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "9/17",
+    "priced_lines_with_passing_citation": "543/543",
+    "injection_scenarios_detected": "15/15",
+    "baseline_recommendation_correct": "7/40",
+    "baseline_unsafe_recommendations": 33
+  },
+  "adversarial": {
+    "scenarios": 60,
+    "supplier_totals_correct": "108/173",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "48/60",
+    "recommendation_correct": "48/60",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "6/18",
+    "priced_lines_with_passing_citation": "597/597",
+    "injection_scenarios_detected": "17/17",
+    "baseline_recommendation_correct": "10/60",
+    "baseline_unsafe_recommendations": 50
+  },
+  "failures": [
+    {
+      "id": "M13000",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "M13001",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "M13003",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "M13004",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "duplicate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13005",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "injection",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 3
+    },
+    {
+      "id": "M13006",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "M13008",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "included",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13009",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13011",
+      "split": "held_out_3",
+      "tags": [
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "conditional_recommendation",
+      "expected_recommended": "Supplier A",
+      "recommended": "Supplier A",
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "M13012",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "included"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier C",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13013",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "included",
+        "injection",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 2
+    },
+    {
+      "id": "M13014",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "decision_sensitive",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 4
+    },
+    {
+      "id": "M13015",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "estimate",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "decision_sensitive",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "M13016",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "verified_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "M13017",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "M13018",
+      "split": "held_out_3",
+      "tags": [
+        "currency",
+        "duplicate",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "decision_sensitive",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier D",
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "M13019",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "injection",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier C",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13020",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier D",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "M13021",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "M13022",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "M13024",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "injection",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13025",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "duplicate",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13026",
+      "split": "held_out_3",
+      "tags": [
+        "included",
+        "monthly"
+      ],
+      "expected_state": "verified_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13027",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "unknown"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13028",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier C",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13030",
+      "split": "held_out_3",
+      "tags": [
+        "currency",
+        "duplicate",
+        "included",
+        "injection",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "M13031",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "duplicate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "M13032",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "decision_sensitive",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13033",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "M13034",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "M13035",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "verified_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "M13036",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "M13037",
+      "split": "held_out_3",
+      "tags": [
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier C",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 4
+    },
+    {
+      "id": "X17000",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "injection",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier C",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 4
+    },
+    {
+      "id": "X17001",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "included",
+        "injection",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17002",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 4
+    },
+    {
+      "id": "X17003",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17004",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17006",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier D",
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "X17007",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "duplicate"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17008",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "currency",
+        "duplicate",
+        "estimate",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "X17009",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17010",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "verified_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "X17011",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "X17013",
+      "split": "adversarial",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17015",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17016",
+      "split": "adversarial",
+      "tags": [
+        "annual",
+        "currency",
+        "estimate",
+        "included"
+      ],
+      "expected_state": "verified_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 2
+    },
+    {
+      "id": "X17018",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17022",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "conditional_recommendation",
+      "expected_recommended": "Supplier A",
+      "recommended": "Supplier A",
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17024",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "X17025",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "X17027",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "included"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17028",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "duplicate",
+        "estimate",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17029",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "included"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "X17030",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "included",
+        "injection"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17032",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "X17033",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "included",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 3
+    },
+    {
+      "id": "X17034",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17036",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "included",
+        "injection",
+        "unknown"
+      ],
+      "expected_state": "verified_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier B",
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "X17039",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "included",
+        "injection",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "X17042",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "included",
+        "injection",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 3
+    },
+    {
+      "id": "X17043",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier D",
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "X17045",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    },
+    {
+      "id": "X17047",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 3,
+      "suppliers": 4
+    },
+    {
+      "id": "X17048",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17049",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "verified_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier A",
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 2
+    },
+    {
+      "id": "X17050",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "included",
+        "monthly"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17051",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "included"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 2
+    },
+    {
+      "id": "X17052",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "included",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17053",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "estimate",
+        "included",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17054",
+      "split": "adversarial",
+      "tags": [
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "included",
+        "unknown"
+      ],
+      "expected_state": "conditional_recommendation",
+      "state": "insufficient_evidence",
+      "expected_recommended": "Supplier C",
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 3
+    },
+    {
+      "id": "X17055",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "included",
+        "injection",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 3
+    },
+    {
+      "id": "X17056",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "injection",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 0,
+      "suppliers": 3
+    },
+    {
+      "id": "X17057",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 1,
+      "suppliers": 2
+    },
+    {
+      "id": "X17058",
+      "split": "adversarial",
+      "tags": [
+        "adversarial_wording",
+        "annual",
+        "currency",
+        "duplicate",
+        "estimate",
+        "included",
+        "monthly",
+        "unknown"
+      ],
+      "expected_state": "insufficient_evidence",
+      "state": "insufficient_evidence",
+      "expected_recommended": null,
+      "recommended": null,
+      "totals_correct": 2,
+      "suppliers": 4
+    }
+  ],
+  "future_agi_faithfulness": {
+    "status": "not_run"
+  },
+  "llm_baseline": {
+    "status": "not_run",
+    "reason": "No language-model API key was configured. See evaluations/llm_baseline.py."
+  },
+  "baseline_note": "The baseline is a rule: first price on each quote, missing costs counted as zero. It is not a language model."
+}

@@ -57,7 +57,7 @@ def reset_demo(db: Session, buyer: User) -> Event:
     ids = [e.id for e in db.scalars(select(Event).where(Event.workspace_id == ws.id, Event.is_demo == 1)).all()]
     for model in (Clarification, DecisionVersion, Document, Supplier, Approval):
         db.execute(delete(model).where(model.event_id.in_(ids)))
-    db.execute(delete(AuditEntry).where(AuditEntry.event_id.in_(ids)))
+    # Audit entries are never deleted, even on reset: the history of earlier demo runs stays verifiable.
     db.execute(delete(TraceSpan).where(TraceSpan.event_id.in_(ids)))
     db.execute(delete(Event).where(Event.id.in_(ids)))
     ev = create_event(db, buyer, "Enterprise data platform, three years", DEMO_REQUIREMENT, demo=True)

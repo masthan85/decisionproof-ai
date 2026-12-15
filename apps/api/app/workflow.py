@@ -254,6 +254,8 @@ def whatif(db: Session, ev: Event, overrides: dict[str, str]) -> dict:
 def _validate_overrides(overrides: dict[str, str]) -> dict[str, Decimal]:
     vals = {}
     for k, v in overrides.items():
+        if not isinstance(k, str) or k.count("::") != 1 or not all(part.strip() for part in k.split("::")):
+            raise WorkflowError(f"{k}: use the form 'Supplier name::cost'")
         try:
             d = Decimal(str(v))
         except Exception:
@@ -354,7 +356,16 @@ def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
             c = existing[key]
             if c.status == "draft":
                 c.detail = qn
-            continue
+                continue
+            if c.status in ("sent", "rejected"):
+                continue
+            # Answered, but the answer did not settle it (a range, a condition, a unit rate): ask again.
+            n = sum(1 for k in existing if k.split("#")[0] == key) + 1
+            key = f"{key}#{n}"
+            live.add(key)
+            if key in existing:
+                continue
+            qn = {**qn, "why": "The previous answer did not give one firm price. " + qn.get("why", "")}
         text = qn["question"]
         polished = llm.complete("Rewrite this supplier clarification question in plain, polite British English. Keep every fact. Reply with the question only.",
                                 text, ev.id, "draft_clarification")

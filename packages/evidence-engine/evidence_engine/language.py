@@ -1,5 +1,51 @@
-"""Shared wording rules. Extraction and the provenance gate must agree on what "included" means (defect D-009)."""
+"""Shared wording rules. Extraction, the provenance gate and the challenger must agree on what wording means.
+
+The rule of this module: when wording makes a figure anything less than a firm, full-term price, say so,
+so that the figure is asked about instead of being counted. Failing safe means an unknown, never a guess.
+"""
 import re
 
-INCLUDED = re.compile(r"\binclud(ed|es|ing)\b|\binclusive\b|\bat no (extra|additional) (cost|charge)\b|\bno charge\b|\bcovered (within|by|under|in)\b|\bpart of the (package|price|subscription|licence|license)\b", re.I)
-NOT_INCLUDED = re.compile(r"\bnot included\b|\bexcluded\b|\bexcludes\b|\bcharged separately\b|\bat extra cost\b", re.I)
+INCLUDED = re.compile(r"\binclud(ed|es|ing)\b|\binclusive\b|\bat no (extra|additional) (cost|charge)\b|\bno charge\b|"
+                      r"\bcovered (within|by|under|in)\b|\bpart of the (package|price|subscription|licence|license)\b|"
+                      r"\bfree of charge\b|\bwithout charge\b|\bno (?:separate|additional|extra) (?:charge|cost|fee)\b", re.I)
+NOT_INCLUDED = re.compile(r"\bnot\s+(?:\w+\s+){0,2}(?:included|covered|part of)\b|\bexclud(?:ed|es|ing)\b|\bexclusive of\b|"
+                          r"\bcharged separately\b|\bat (?:extra|additional) cost\b|(?<!no )\bextra charges?\b|\bon top\b|"
+                          r"\bis extra\b|\bare extra\b|\bbilled separately\b|\bseparately priced\b", re.I)
+EXCLUSION_WORD = re.compile(r"\bexclud(?:ing|es|ed)\b|\bexclusive of\b|\bbut not\b|\bwithout\b|\bexcept\b", re.I)
+
+# Wording that makes a stated figure provisional. Each entry: (name, pattern, plain explanation).
+QUALIFIERS = [
+    ("range", re.compile(r"\bbetween\b.{0,40}\band\b|[£$€₹]\s?[\d,.]+\s?[kKmM]?\s?(?:-|–|—|to)\s?[£$€₹]?\s?[\d,.]+", re.I),
+     "a range, not a single price"),
+    ("unit_rate", re.compile(r"\bper\s+(?:named\s+|active\s+|concurrent\s+)?(?:user|seat|head|person|licen[cs]e|terabyte|tb|gb|"
+                             r"gigabyte|day|hour|site|device|transaction|document|record|instance|server|core|node|"
+                             r"endpoint|workspace|project|employee|unit|item|call|request|module)s?\b", re.I),
+     "a unit rate whose quantity is not stated"),
+    ("conditional", re.compile(r"\bif\b|\bsubject to\b|\bprovided (?:that)?\b|\bonly when\b|\bon condition\b|\bassuming\b|"
+                               r"\bdepend(?:s|ing)? on\b|\bconditional\b|\bunless\b|\bwhere applicable\b", re.I),
+     "a condition"),
+    ("minimum", re.compile(r"\bminimum\b|\bat least\b|\bno less than\b|\bfrom\s+[£$€₹]|\bstarting (?:at|from)\b|\bup to\b|"
+                           r"\bmaximum\b|\bcapped\b|\bor more\b", re.I),
+     "a minimum, maximum or starting price"),
+    ("partial_term", re.compile(r"\bfrom year \d\b|\bfrom (?:the )?(?:second|third) year\b|\bfirst (?:year|month|\d+ months|quarter)\b|\byear (?:one|1) only\b|\binitially\b|\bfor an initial\b|"
+                                r"\bfor (?:the )?(?:first )?\d{1,2} months only\b|\bintroductory\b|\btrial\b|\bthen\b", re.I),
+     "a price that covers only part of the term"),
+    ("open_ended", re.compile(r"\bplus (?:travel|expenses|costs|disbursements)\b|\bexpenses at cost\b|\bat cost\b|"
+                              r"\bplus any\b|\band any additional\b|\bwhich (?:is|are) extra\b", re.I),
+     "extra charges that are not priced"),
+]
+VAT_EXCLUSIVE = re.compile(r"\b(?:plus|excl(?:uding|\.)?|exclusive of|ex|\+)\s*VAT\b|\bexclude[s]? VAT\b|\bVAT (?:is )?extra\b", re.I)
+VAT_INCLUSIVE = re.compile(r"\b(?:incl(?:uding|\.)?|inclusive of|inc)\s*VAT\b", re.I)
+REVISION = re.compile(r"\brevis(?:ed|ion)\b|\bsupersed(?:es|ing)\b|\bupdated (?:quote|quotation|pricing|offer|proposal)\b|"
+                      r"\bamended\b|\breplaces (?:our|the) (?:previous|earlier)\b", re.I)
+
+
+def states_included(text: str) -> bool:
+    """True only for a plain statement of inclusion. "Not included" and partial-term inclusion are not inclusion."""
+    if not INCLUDED.search(text) or NOT_INCLUDED.search(text):
+        return False
+    return not any(name == "partial_term" and pat.search(text) for name, pat, _ in QUALIFIERS)
+
+
+def qualifiers_in(text: str) -> list[tuple[str, str]]:
+    return [(name, why) for name, pat, why in QUALIFIERS if pat.search(text)]

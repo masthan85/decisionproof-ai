@@ -107,7 +107,7 @@ REQ = ["licence", "implementation", "support"]
 
 def test_revised_quote_supersedes():
     v1 = text_doc("S1", "Licence fee £100,000 for the term.\nImplementation: £10,000.\nSupport: £5,000 per year.", version=1)
-    v2 = text_doc("S1", "Licence fee £90,000 for the term.\nImplementation: £10,000.\nSupport: £5,000 per year.", version=2)
+    v2 = text_doc("S1", "Revised quotation.\nLicence fee £90,000 for the term.\nImplementation: £10,000.\nSupport: £5,000 per year.", version=2)
     other = text_doc("S2", "Licence fee £130,000 for the term.\nImplementation and support are included.")
     a = run([v1, v2, other], ["S1", "S2"], required=REQ)
     assert a.costs["S1"].known_total == Decimal("115000")

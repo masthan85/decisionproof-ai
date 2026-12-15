@@ -97,12 +97,15 @@ def normalise(lines: list[CostLine], suppliers: list[str], term_months: int = 36
         for l in own:
             by_cat.setdefault(l.category, []).append(l)
         for cat, group in by_cat.items():
-            # Later document versions supersede earlier ones for the same category.
-            latest_v = max(l.evidence.document_version if l.evidence else 0 for l in group)
-            superseded = [l for l in group if l.evidence and l.evidence.document_version < latest_v]
-            if superseded:
-                notes.append(f"{CATEGORY_LABEL.get(cat, cat)}: revised quotation (version {latest_v}) supersedes earlier figures.")
-            group = [l for l in group if not l.evidence or l.evidence.document_version == latest_v]
+            # Only a document that says it is a revision (or answers a question) supersedes earlier figures.
+            # A later document that does not say so is compared, so a disagreement shows as a contradiction.
+            rev_versions = [l.evidence.document_version for l in group if l.evidence and "revision" in l.qualifiers]
+            if rev_versions:
+                latest_v = max(rev_versions)
+                superseded = [l for l in group if l.evidence and l.evidence.document_version < latest_v]
+                if superseded:
+                    notes.append(f"{CATEGORY_LABEL.get(cat, cat)}: revised quotation (version {latest_v}) supersedes earlier figures.")
+                group = [l for l in group if not l.evidence or l.evidence.document_version >= latest_v]
             failed = [l for l in group if l.evidence and l.evidence.gate == "failed"]
             group = [l for l in group if not (l.evidence and l.evidence.gate == "failed")]
             if failed and not group:

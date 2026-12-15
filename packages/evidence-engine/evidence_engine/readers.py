@@ -163,9 +163,11 @@ def _read_image(data: bytes) -> ReadResult:
 def _read_xlsx(data: bytes) -> ReadResult:
     from openpyxl import load_workbook
 
-    wb = load_workbook(io.BytesIO(data), data_only=True, read_only=True)
+    # Not read-only: hidden rows, columns, sheets and white or tiny fonts must be visible to us.
+    wb = load_workbook(io.BytesIO(data), data_only=True)
     spans: list[Span] = []
     for ws in wb.worksheets:
+        sheet_hidden = ws.sheet_state != "visible"
         for row in ws.iter_rows():
             cells = [c for c in row if c.value is not None and str(c.value).strip() != ""]
             if not cells:
@@ -173,13 +175,23 @@ def _read_xlsx(data: bytes) -> ReadResult:
             # One span per row: the label cells plus the value cells, each value cell located precisely.
             row_text = " | ".join(_cell_text(c) for c in cells)
             value_cell = next((c for c in reversed(cells) if _looks_numeric_or_money(c)), cells[-1])
+            hidden = sheet_hidden or bool(ws.row_dimensions[value_cell.row].hidden) or any(
+                ws.column_dimensions[c.column_letter].hidden or _xlsx_invisible(c) for c in cells)
             spans.append(Span(text=row_text,
                               locator={"sheet": ws.title, "cell": value_cell.coordinate, "row": value_cell.row,
                                        "cells": [c.coordinate for c in cells]},
-                              method="xlsx-cell"))
+                              method="xlsx-cell", hidden=hidden))
     if not spans:
         raise UnreadableDocument("The workbook has no readable cells")
     return ReadResult(spans=spans, pages=len(wb.worksheets))
+
+
+def _xlsx_invisible(c) -> bool:
+    f = c.font
+    color = (getattr(f.color, "rgb", None) or "") if f and f.color else ""
+    white = isinstance(color, str) and color.upper().endswith("FFFFFF")
+    tiny = bool(f and f.sz and float(f.sz) < 2)
+    return white or tiny
 
 
 def _cell_text(c) -> str:
@@ -201,16 +213,37 @@ def _read_docx(data: bytes) -> ReadResult:
     doc = Document(io.BytesIO(data))
     spans: list[Span] = []
     for i, p in enumerate(doc.paragraphs, start=1):
-        if p.text.strip():
-            spans.append(Span(text=p.text.strip(), locator={"paragraph": i}, method="docx-paragraph"))
+        if not p.text.strip():
+            continue
+        runs = p.runs or []
+        hidden_txt = "".join(r.text for r in runs if _docx_invisible(r)).strip()
+        visible_txt = "".join(r.text for r in runs if not _docx_invisible(r)).strip() if runs else p.text.strip()
+        if visible_txt:
+            spans.append(Span(text=visible_txt, locator={"paragraph": i}, method="docx-paragraph"))
+        if hidden_txt:
+            spans.append(Span(text=hidden_txt, locator={"paragraph": i, "part": "hidden"}, method="docx-paragraph", hidden=True))
     for t_i, table in enumerate(doc.tables, start=1):
         for r_i, row in enumerate(table.rows, start=1):
             text = " | ".join(c.text.strip() for c in row.cells if c.text.strip())
             if text:
-                spans.append(Span(text=text, locator={"table": t_i, "row": r_i}, method="docx-table"))
+                hidden = any(_docx_invisible(r) for c in row.cells for p in c.paragraphs for r in p.runs if r.text.strip())
+                spans.append(Span(text=text, locator={"table": t_i, "row": r_i}, method="docx-table", hidden=hidden))
     if not spans:
         raise UnreadableDocument("The document has no readable text")
     return ReadResult(spans=spans)
+
+
+def _docx_invisible(run) -> bool:
+    f = run.font
+    if f.hidden:
+        return True
+    try:
+        rgb = f.color.rgb if f.color is not None and f.color.type is not None else None
+    except Exception:
+        rgb = None
+    if rgb is not None and str(rgb).upper() == "FFFFFF":
+        return True
+    return bool(f.size and f.size.pt < 2)
 
 
 def _read_csv(data: bytes) -> ReadResult:

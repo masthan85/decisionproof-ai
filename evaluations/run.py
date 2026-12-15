@@ -69,7 +69,7 @@ def score(sc, a):
         a.decision.recommended != e.get("recommended") or a.decision.recommended in e.get("must_not_recommend", []))
     if "threshold" in e:
         ths = [x for x in a.decision.thresholds if x.can_change_winner and x.supplier == e["threshold_supplier"]]
-        r["threshold_correct"] = bool(ths) and abs(ths[0].value - Decimal(e["threshold"])) <= Decimal("1")
+        r["threshold_correct"] = bool(ths) and ths[0].value is not None and abs(ths[0].value - Decimal(e["threshold"])) <= Decimal("1")
     priced = [l for l in a.lines if l.amount is not None]
     r["priced_lines"] = len(priced)
     r["cited_lines"] = sum(1 for l in priced if l.evidence.quote and l.evidence.gate == "passed")
@@ -145,6 +145,8 @@ def main():
         "development": summarise([r for r in ok if r["split"] == "development"]),
         "held_out": summarise([r for r in ok if r["split"] == "held_out"]),
         "held_out_2": summarise([r for r in ok if r["split"] == "held_out_2"]),
+        "held_out_3": summarise([r for r in ok if r["split"] == "held_out_3"]),
+        "adversarial": summarise([r for r in ok if r["split"] == "adversarial"]),
         "failures": [{k: r[k] for k in ("id", "split", "tags", "expected_state", "state", "expected_recommended", "recommended",
                                          "totals_correct", "suppliers")}
                      for r in ok if not (r["state_correct"] and r["recommendation_correct"] and r["totals_correct"] == r["suppliers"])],
@@ -156,7 +158,7 @@ def main():
     out.mkdir(exist_ok=True)
     (out / f"{args.tag}.json").write_text(json.dumps(result, indent=2))
     (out / "latest.json").write_text(json.dumps(result, indent=2))
-    print(json.dumps({k: result[k] for k in ("overall", "development", "held_out", "held_out_2", "crashes")}, indent=2))
+    print(json.dumps({k: result[k] for k in ("overall", "development", "held_out", "held_out_2", "held_out_3", "adversarial", "crashes")}, indent=2))
     print("failures:", len(result["failures"]))
     for f in result["failures"][:15]:
         print(f)

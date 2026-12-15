@@ -1,2 +1,0 @@
-decisionproof-financial-engine
-python-docx

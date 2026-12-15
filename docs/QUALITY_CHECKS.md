@@ -15,7 +15,7 @@ Capabilities applied across the build:
 | Accessibility checks | 1440, 768 and mobile widths, keyboard focus, reduced motion, light and dark (Playwright) |
 | Security guide | Server-side permission per object, two-tenant tests, CSP, keys only on the server, secret scanning, dependency audit |
 | Privacy framework | review.json completed for this product and checked with the toolkit's privacy-review script |
-| Independent review | Context-isolated reviewer (docs/INDEPENDENT_REVIEW.md) |
+| Independent review | Context-isolated adversarial reviewer (docs/reviews/INDEPENDENT_REVIEW_2026-12-15.md) |
 
 ## Results, 15 December 2026
 

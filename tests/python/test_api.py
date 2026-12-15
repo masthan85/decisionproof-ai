@@ -63,9 +63,17 @@ def test_whatif_validation_and_no_persistence(client, h, demo_event):
 def test_workspace_isolation(client, users, demo_event):
     from app.db import SessionLocal, User
 
+    import hashlib, secrets
+    from app.db import SessionToken
+
     with SessionLocal() as db:
         oid = db.query(User).filter(User.name == "Outside buyer").one().id
-    outsider = login(client, oid)
+        tok = secrets.token_urlsafe(32)
+        db.add(SessionToken(token_hash=hashlib.sha256(tok.encode()).hexdigest(), user_id=oid)); db.commit()
+    outsider = {"Authorization": "Bearer " + tok}
+    assert client.post("/api/auth/login", json={"user_id": oid}).status_code == 403  # demo sign-in cannot reach it
+    leaked = client.get("/api/traces", headers=outsider).json()
+    assert all(t["attributes"].get("decisionproof.event_id") != demo_event for t in leaked)
     assert client.get(f"/api/events/{demo_event}", headers=outsider).status_code == 404
     assert client.post(f"/api/events/{demo_event}/whatif", headers=outsider, json={"overrides": {}}).status_code == 404
     assert all(e["id"] != demo_event for e in client.get("/api/events", headers=outsider).json())
@@ -128,7 +136,7 @@ def test_traces_recorded(client, h, demo_event):
     spans = client.get(f"/api/traces?event_id={demo_event}", headers=h["buyer"]).json()
     kinds = {s["kind"] for s in spans}
     assert {"AGENT", "TOOL", "GUARDRAIL"} <= kinds or {"TOOL", "GUARDRAIL"} <= kinds
-    assert all(not s["exported"] for s in spans)  # no Future AGI keys in tests: nothing claims export
+    assert all(not s["export_configured"] for s in spans)  # no Future AGI keys in tests: nothing claims export
 
 
 def test_rfq_exports(client, h, demo_event):
@@ -302,3 +310,17 @@ def test_future_agi_unavailable_keeps_local_tracing(monkeypatch):
     assert tracing.STATUS["future_agi"] == "error" and "continues locally" in tracing.STATUS["detail"]
     with tracing.span("test.after_failure", "TOOL"):
         pass
+
+
+def test_simulated_reply_is_demo_only_and_labelled(client, h, demo_event):
+    clar = client.get(f"/api/events/{demo_event}/clarifications", headers=h["buyer"]).json()
+    url = f"/api/demo/{demo_event}/simulate-reply"
+    assert client.post(url, headers=h["buyer"], json={"supplier": "Supplier D", "text": "£3,000"}).status_code == 409  # not yet sent
+    client.post(f"/api/clarifications/{clar[0]['id']}", headers=h["buyer"], json={"action": "approve"})
+    assert client.post(url, headers=h["approver"], json={"supplier": "Supplier D", "text": "£3,000"}).status_code == 403
+    r = client.post(url, headers=h["buyer"], json={"supplier": "Supplier D", "text": "Migration will cost £3,000 fixed."}).json()
+    assert r["simulated"] is True
+    v = client.get(f"/api/events/{demo_event}/versions", headers=h["buyer"]).json()[-1]
+    assert v["recommended"] == "Supplier D" and "£148,000" in v["totals"]["Supplier D"]
+    audit = client.get(f"/api/events/{demo_event}/audit", headers=h["auditor"]).json()["entries"]
+    assert any(e["action"] == "simulated_supplier_reply" for e in audit)
