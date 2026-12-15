@@ -9,3 +9,4 @@
 -e ./agents/clarification
 -r ./apps/api/requirements.txt
 -r ./apps/api/requirements-dev.txt
+-r ./evaluations/requirements.txt
