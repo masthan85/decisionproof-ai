@@ -4,6 +4,9 @@ import { use, useEffect, useMemo, useRef, useState } from "react";
 import Shell, { useUser } from "@/components/Shell";
 import EvidenceDrawer from "@/components/EvidenceDrawer";
 import BreakEvenRail from "@decisionproof/ui/BreakEvenRail";
+import CrossoverChart from "@decisionproof/ui/CrossoverChart";
+import AgentActivity from "@/components/AgentActivity";
+import GuidedDemo from "@/components/GuidedDemo";
 import { api, STATE_TONE, when } from "@/lib/api";
 import { CATEGORY_ORDER, useEvent, type Analysis, type Component, type Decision, type SupplierCost, type Threshold } from "@/components/useEvent";
 
@@ -36,6 +39,10 @@ function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: 
   const [result, setResult] = useState<{ decision: Decision; suppliers: Record<string, SupplierCost> } | null>(null);
   const [err, setErr] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [curve, setCurve] = useState<any>(null);
+  useEffect(() => {
+    api(`/api/events/${eventId}/sensitivity`).then((r) => setCurve(r.curves.find((c: any) => c.supplier === t.supplier) ?? null)).catch(() => setCurve(null));
+  }, [eventId, t.supplier, base.version]);
   const key = `${t.supplier}::${t.categories[0]}`;
   const value = text === "" ? null : Number(text.replace(/[£,\s]/g, ""));
 
@@ -79,6 +86,16 @@ function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: 
         ))}
         {text && <button className="btn quiet" onClick={() => setText("")}>Clear</button>}
       </div>
+      {curve && (
+        <div>
+          <h3 className="t-h3">Ranking crossover</h3>
+          <p className="t-small t-muted">Each point is the engine run again with that value. The lines cross at the break-even figure.</p>
+          <CrossoverChart focus={t.supplier} threshold={Number(curve.threshold)} label={`${t.supplier}'s ${label}`}
+            current={value !== null && !Number.isNaN(value) ? value : null}
+            points={curve.series.map((p: any) => ({ value: Number(p.value), recommended: p.recommended,
+              totals: Object.fromEntries(Object.entries(p.totals).map(([k, v]) => [k, Number(v)])) }))} />
+        </div>
+      )}
       <p id="be-note" className="t-small t-muted">A what-if value is not evidence. It is never saved and it can never make a recommendation &ldquo;verified&rdquo;.</p>
       {err && <p role="alert" className="notice hold t-small">{err}</p>}
       {result && (
@@ -177,7 +194,11 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
               <button className="btn" onClick={analyse} disabled={busy}>{busy ? "Analysing…" : "Analyse again"}</button>
             )}
           </div>
-          {data.award && (
+          {data.award?.stale && (
+            <p className="notice caution"><strong>The approval is stale.</strong> New evidence changed the decision after {data.award.by} approved
+              version {data.award.decision_version}. The award needs a fresh approval of the current version.</p>
+          )}
+          {data.award && !data.award.stale && (
             <p className="notice"><strong>Award {data.award.outcome}:</strong> {data.award.supplier} by {data.award.by} ({data.award.role}) on decision version {data.award.decision_version}.
               {data.award.reason ? ` Reason: ${data.award.reason}` : ""}</p>
           )}
@@ -201,6 +222,7 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
                 </section>
               )}
               {deciding && <BreakEven eventId={id} t={deciding} base={a} />}
+              {data.is_demo && user?.role === "buyer" && <GuidedDemo eventId={id} version={a.version} onChange={reload} />}
               <Ledger a={a} onOpen={(s, c) => setOpen({ s, c })} />
               <div className="grid-2">
                 <section className="sheet pad" aria-labelledby="chg">
@@ -218,6 +240,7 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
                   <Link href={`/events/${id}/challenge`}>Review every check</Link>
                 </section>
               </div>
+              <AgentActivity eventId={id} refreshKey={a.version} />
             </>
           )}
         </div>

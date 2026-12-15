@@ -33,8 +33,8 @@ export default function SignIn() {
       <div className="stack">
         <h1 className="t-display measure" style={{ marginTop: 32 }}>Which supplier is cheapest, and can you prove it?</h1>
         <p className="measure t-muted" style={{ fontSize: "1.1rem" }}>
-          DecisionProof reads supplier quotes, cites every figure it uses, keeps unknown costs unknown, and tells you the exact
-          amount at which the decision would change.
+          DecisionProof reads supplier quotes, cites every figure it uses, keeps unknown costs unknown, and tells you what would
+          have to be true for its recommendation to be wrong. Every recommendation must survive a challenge.
         </p>
         <p className="notice t-small measure">
           This is a demonstration workspace. Harrowden Retail Group and all four suppliers are fictional, and every document is

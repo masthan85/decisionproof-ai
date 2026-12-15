@@ -32,7 +32,16 @@ export default function Clarifications({ params }: { params: Promise<{ id: strin
           <section key={c.id} className="sheet pad stack" aria-label={`Question to ${c.supplier}`}>
             <div className="row between"><h2 className="t-h2">To {c.supplier}</h2>
               <span className={`stamp tone-${c.status === "answered" ? "proof" : c.status === "draft" ? "caution" : "neutral"}`}>{STATUS[c.status] ?? c.status}</span></div>
-            {c.detail?.why && <p className="t-small"><strong>Why ask:</strong> {c.detail.why}</p>}
+            {c.detail && (
+              <dl className="t-small" style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "4px 14px" }}>
+                <dt className="t-muted">Missing</dt><dd>{(c.detail.missing ?? c.detail.categories ?? []).join?.(", ") || String(c.detail.missing ?? "")}</dd>
+                <dt className="t-muted">Why it matters</dt><dd>{c.detail.why}</dd>
+                <dt className="t-muted">Who must answer</dt><dd>{c.supplier}</dd>
+                {c.detail.decision_at_stake && <><dt className="t-muted">Decision at stake</dt><dd>{c.detail.decision_at_stake}</dd></>}
+                {c.detail.threshold_display && <><dt className="t-muted">Threshold</dt><dd className="figure">{c.detail.threshold_display}</dd></>}
+                {c.detail.wording && <><dt className="t-muted">Wording</dt><dd>{c.detail.wording === "template" ? "Standard template" : c.detail.wording}</dd></>}
+              </dl>
+            )}
             {c.status === "draft" && buyer ? (
               <label className="field"><span>Question (you can edit it before approving)</span>
                 <textarea className="input" rows={3} value={edit[c.id] ?? c.question} onChange={(e) => setEdit({ ...edit, [c.id]: e.target.value })} /></label>

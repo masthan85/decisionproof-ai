@@ -7,7 +7,10 @@
     "./styles.css": "./src/styles.css",
     "./Hallmark": "./src/Hallmark.tsx",
     "./StateStamp": "./src/StateStamp.tsx",
-    "./BreakEvenRail": "./src/BreakEvenRail.tsx"
+    "./BreakEvenRail": "./src/BreakEvenRail.tsx",
+    "./CrossoverChart": "./src/CrossoverChart.tsx"
   },
-  "peerDependencies": { "react": "^19.0.0" }
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
 }

@@ -13,6 +13,11 @@ export default function Events() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [title, setTitle] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  async function remove(id: number) {
+    setError("");
+    try { await api(`/api/events/${id}`, { method: "DELETE" }); setConfirmDelete(null); load(); } catch (e: any) { setError(e.message); }
+  }
   const [req, setReq] = useState("");
   const user = useUser();
   const router = useRouter();
@@ -60,16 +65,20 @@ export default function Events() {
           ) : (
             <div className="sheet scroll-x" style={{ marginTop: 10 }}>
               <table className="ledger">
-                <thead><tr><th>Event</th><th>Status</th><th>Recommended</th><th>Documents</th><th>Created</th></tr></thead>
+                <thead><tr><th>Event</th><th>Status</th><th>Recommended</th><th>Documents</th><th>Created</th>{buyer && <th><span className="sr-only">Actions</span></th>}</tr></thead>
                 <tbody>
                   {events.map((e) => (
                     <tr key={e.id}>
                       <td><Link href={`/events/${e.id}`}>{e.title}</Link>{e.is_demo && <span className="t-small t-muted"> (synthetic)</span>}</td>
-                      <td>{e.award ? <span className="stamp tone-proof">Awarded to {e.award.supplier}</span> : e.state ?
+                      <td>{e.award?.stale ? <span className="stamp tone-caution">Approval stale</span> : e.award ? <span className="stamp tone-proof">Awarded to {e.award.supplier ?? "none"}</span> : e.state ?
                         <span className={`stamp tone-${STATE_TONE[e.state] ?? "neutral"}`}>{e.state_label}</span> : <span className="t-muted">{e.stage}</span>}</td>
                       <td>{e.recommended ?? "None yet"}</td>
                       <td>{e.documents}</td>
                       <td className="t-muted">{when(e.created_at)}</td>
+                      {buyer && <td>{confirmDelete === e.id
+                        ? <span className="row" style={{ justifyContent: "flex-end" }}><button className="btn danger" onClick={() => remove(e.id)}>Delete documents and analysis</button>
+                            <button className="btn quiet" onClick={() => setConfirmDelete(null)}>Keep</button></span>
+                        : <button className="btn quiet" onClick={() => setConfirmDelete(e.id)} aria-label={`Delete ${e.title}`}>Delete</button>}</td>}
                     </tr>
                   ))}
                 </tbody>

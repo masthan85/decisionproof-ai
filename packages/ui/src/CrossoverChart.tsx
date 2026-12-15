@@ -53,13 +53,13 @@ export default function CrossoverChart({ points, focus, threshold, label, curren
           <line x1={sx(current)} x2={sx(current)} y1={T} y2={H - B} stroke="var(--ink)" strokeWidth={1.5} />
         )}
       </svg>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{label}</caption>
         <thead><tr><th>Value</th>{ordered.map((s) => <th key={s}>{s}</th>)}<th>Cheapest</th></tr></thead>
         <tbody>{points.map((p) => (
           <tr key={p.value}><td>{money(p.value)}</td>{ordered.map((s) => <td key={s}>{p.totals[s] !== undefined ? money(p.totals[s]) : ""}</td>)}
             <td>{p.recommended ?? "Tie or none"}</td></tr>))}</tbody>
-      </table>
+      </table></div>
     </figure>
   );
 }

@@ -39,7 +39,11 @@ export default function Report({ params }: { params: Promise<{ id: string }> }) 
             </section>
             <section className="sheet pad stack" aria-labelledby="ap">
               <h2 id="ap" className="t-h2">Award approval</h2>
-              {r.award ? (
+              {r.award?.stale && (
+                <p className="notice caution"><strong>Stale approval.</strong> {r.award.by} approved version {r.award.decision_version}; the evidence has
+                  changed since (now version {r.decision_version}). {approver ? "Review the current version below and approve again." : "The approver must approve again."}</p>
+              )}
+              {r.award && !r.award.stale ? (
                 <p><strong>{r.award.outcome === "approve" || r.award.outcome === "approved" ? "Approved" : r.award.outcome === "override" ? "Overridden" : "Rejected"}:</strong> {r.award.supplier ?? "no supplier"}, by {r.award.by} ({r.award.role}) on decision version {r.award.decision_version}. {r.award.reason}</p>
               ) : approver ? (
                 <>

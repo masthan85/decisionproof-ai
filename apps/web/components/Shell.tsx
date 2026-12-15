@@ -30,7 +30,7 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
           <Hallmark />
           <div>
             <div className="t-h3">DecisionProof</div>
-            <div className="t-small t-muted brand-sub">Procurement decisions you can defend</div>
+            <div className="t-small t-muted brand-sub">Every recommendation must survive a challenge</div>
           </div>
         </div>
         {supplier ? (
@@ -44,6 +44,7 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
                 {link(`/events/${eventId}`, "Decision")}
                 {link(`/events/${eventId}/setup`, "Requirement and criteria")}
                 {link(`/events/${eventId}/documents`, "Supplier documents")}
+                {link(`/events/${eventId}/scenarios`, "Scenarios")}
                 {link(`/events/${eventId}/challenge`, "Challenge and risks")}
                 {link(`/events/${eventId}/clarifications`, "Clarifications")}
                 {link(`/events/${eventId}/report`, "Report and approval")}

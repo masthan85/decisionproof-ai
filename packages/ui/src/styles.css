@@ -149,4 +149,4 @@ blockquote.quote { border-left: 3px solid var(--mark); padding: 6px 12px; backgr
 .list-plain > li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .list-plain > li:last-child { border-bottom: 0; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0; }

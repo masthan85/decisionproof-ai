@@ -108,3 +108,36 @@ test("pages have no horizontal overflow and keep keyboard focus visible", async 
   const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
   expect(outline).not.toBe("none");
 });
+
+test("guided demonstration: question, simulated reply, reversal, scenarios and no console errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await signIn(page, /Continue as Priya/);
+  await page.getByRole("button", { name: "Start the demonstration" }).click();
+  await page.waitForURL(/events\/\d+$/, { timeout: 60_000 });
+  const eventUrl = page.url();
+  await expect(page.getByRole("heading", { name: "Ranking crossover" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What the agents did in the last analysis" })).toBeVisible();
+  await page.getByRole("button", { name: "Approve the question to Supplier D" }).click();
+  await page.getByRole("button", { name: "Reply with a range" }).click();
+  // A range is not a price: still no recommendation, and a follow-up question is drafted.
+  await expect(page.locator("#verdict")).toHaveText("Insufficient evidence");
+  await expect(page.getByRole("button", { name: "Approve the question to Supplier D" })).toBeVisible();
+  await page.getByRole("button", { name: "Approve the question to Supplier D" }).click();
+  await page.getByRole("button", { name: "Reply £3,000" }).click();
+  await expect(page.locator("section.verdict .t-h1").first()).toHaveText("Recommend Supplier D");
+  await shot(page, "guided-reversal");
+  await page.goto(eventUrl + "/scenarios");
+  await expect(page.getByText("Every cost is stated, so there is nothing to vary.")).toBeVisible();
+  await page.goto(eventUrl + "/history");
+  await expect(page.getByText("Hash chain intact")).toBeVisible();
+  expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);
+});
+
+test("visual regression: sign-in page", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desktop", "Baseline kept for one browser and size");
+  await page.goto("/");
+  await page.getByText("Ostara Cloud Services (synthetic)").waitFor();
+  await expect(page).toHaveScreenshot("sign-in.png", { fullPage: true, maxDiffPixelRatio: 0.01 });
+});
