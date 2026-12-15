@@ -1,0 +1,13 @@
+{
+  "name": "@decisionproof/ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DecisionProof design tokens and presentational components (assay ledger).",
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./Hallmark": "./src/Hallmark.tsx",
+    "./StateStamp": "./src/StateStamp.tsx",
+    "./BreakEvenRail": "./src/BreakEvenRail.tsx"
+  },
+  "peerDependencies": { "react": "^19.0.0" }
+}

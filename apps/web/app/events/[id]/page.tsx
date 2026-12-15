@@ -3,6 +3,7 @@ import Link from "next/link";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import Shell, { useUser } from "@/components/Shell";
 import EvidenceDrawer from "@/components/EvidenceDrawer";
+import BreakEvenRail from "@decisionproof/ui/BreakEvenRail";
 import { api, STATE_TONE, when } from "@/lib/api";
 import { CATEGORY_ORDER, useEvent, type Analysis, type Component, type Decision, type SupplierCost, type Threshold } from "@/components/useEvent";
 
@@ -51,7 +52,6 @@ function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: 
     }, 220);
   }, [text, eventId, key]);
 
-  const pct = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
   const label = t.labels.join(" and ").toLowerCase();
   const supplierTotal = result?.suppliers[t.supplier];
   const presets = [threshold - 0.01, threshold, threshold + 0.01, 7500, 3000].filter((v) => v >= 0 && v <= max);
@@ -61,14 +61,8 @@ function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: 
         <h2 id="be" className="t-h2">The figure that decides it: {t.supplier}&rsquo;s {label}</h2>
         <p className="measure t-muted" style={{ marginTop: 4 }}>{t.explanation}</p>
       </div>
-      <div className="rail-track" style={{ ["--split" as any]: pct(threshold) }} aria-hidden="true">
-        <div className="rail-line" />
-        <div className="rail-mark" style={{ left: pct(threshold) }}><span className="rail-mark-label">Break-even {t.display}</span></div>
-        {value !== null && !Number.isNaN(value) && <div className="rail-pin" style={{ left: pct(value) }} />}
-      </div>
-      <div className="rail-scale" aria-hidden="true">
-        <span>£0: {t.supplier} wins</span><span>{gbp(max)}: {t.rival} wins</span>
-      </div>
+      <BreakEvenRail threshold={threshold} max={max} value={value} thresholdLabel={`Break-even ${t.display}`}
+        lowLabel={`£0: ${t.supplier} wins`} highLabel={`${gbp(max)}: ${t.rival} wins`} />
       <div className="row" style={{ alignItems: "flex-end" }}>
         <label className="field" style={{ maxWidth: 240 }}>
           <span>Try a value for {t.supplier}&rsquo;s {label}</span>

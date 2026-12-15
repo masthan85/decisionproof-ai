@@ -2,17 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import Hallmark from "@decisionproof/ui/Hallmark";
 import { saveSession, session, type User } from "@/lib/api";
-
-function Mark() {
-  // An assay hallmark: a shield-like frame holding a tick. Original drawing.
-  return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-      <path d="M13 2 L23 6 V13 C23 19 18.5 23 13 24.5 C7.5 23 3 19 3 13 V6 Z" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M8.5 13.2 L11.8 16.4 L17.8 9.6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 export function useUser(): User | null {
   const [u, setU] = useState<User | null>(null);
@@ -36,7 +27,7 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
       <a className="skip" href="#content">Skip to content</a>
       <nav className="rail" aria-label="Main">
         <div className="row" style={{ padding: "0 10px 14px", gap: 10 }}>
-          <Mark />
+          <Hallmark />
           <div>
             <div className="t-h3">DecisionProof</div>
             <div className="t-small t-muted brand-sub">Procurement decisions you can defend</div>

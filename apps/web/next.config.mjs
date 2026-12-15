@@ -10,6 +10,7 @@ const csp = [
 ].join("; ");
 export default {
   reactStrictMode: true,
+  transpilePackages: ["@decisionproof/ui"],
   poweredByHeader: false,
   async headers() {
     return [{ source: "/(.*)", headers: [

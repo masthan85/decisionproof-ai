@@ -61,12 +61,7 @@ export async function imageUrl(path: string): Promise<string> {
   return URL.createObjectURL(await res.blob());
 }
 
-export const STATE_TONE: Record<string, "proof" | "caution" | "hold" | "neutral"> = {
-  verified_recommendation: "proof", approved: "proof",
-  conditional_recommendation: "caution", decision_sensitive: "caution",
-  insufficient_evidence: "hold", conflicting_evidence: "hold", human_review_required: "caution",
-  no_eligible_supplier: "hold", rejected: "hold",
-};
+export { STATE_TONE } from "@decisionproof/ui/StateStamp";
 
 export function when(iso?: string | null) {
   if (!iso) return "";

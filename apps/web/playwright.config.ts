@@ -13,11 +13,12 @@ if (process.env.PW_ALL_BROWSERS === "1") {
   projects.push({ name: "webkit-mobile", use: { ...devices["iPhone 14"] } } as any);
 }
 export default defineConfig({
-  testDir: "./tests",
+  testDir: "../../tests/e2e",
+  outputDir: "./test-results",
   timeout: 90_000,
   fullyParallel: false,
   workers: 1,
-  reporter: [["list"], ["json", { outputFile: "test-results/results.json" }]],
+  reporter: [["list"], ["json", { outputFile: "./test-results/results.json" }]],
   use: { baseURL: process.env.BASE_URL || "http://localhost:3000", screenshot: "only-on-failure", trace: "retain-on-failure" },
   projects,
 });

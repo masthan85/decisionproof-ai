@@ -1,5 +1,5 @@
 {
-  "name": "decisionproof-frontend",
+  "name": "@decisionproof/web",
   "private": true,
   "version": "1.0.0",
   "scripts": {
@@ -10,6 +10,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@decisionproof/ui": "1.0.0",
     "next": "15.5.9",
     "react": "19.2.3",
     "react-dom": "19.2.3",
