@@ -1,0 +1,11 @@
+# Installs the workspace packages in editable mode, then the API's third-party dependencies.
+-e ./packages/evidence-engine
+-e ./packages/financial-engine
+-e ./packages/decision-engine
+-e ./agents/requirements
+-e ./agents/extraction
+-e ./agents/verification
+-e ./agents/challenger
+-e ./agents/clarification
+-r ./apps/api/requirements.txt
+-r ./apps/api/requirements-dev.txt

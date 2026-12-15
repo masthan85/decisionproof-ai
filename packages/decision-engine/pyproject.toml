@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decisionproof-decision-engine"
+version = "1.0.0"
+description = "Unknown-aware ranking, break-even thresholds, decision states and weighted mode"
+requires-python = ">=3.12"
+dependencies = ["decisionproof-financial-engine"]
+
+[tool.setuptools]
+packages = ["decision_engine"]

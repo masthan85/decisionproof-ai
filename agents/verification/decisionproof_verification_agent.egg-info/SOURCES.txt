@@ -1,0 +1,8 @@
+pyproject.toml
+decisionproof_verification_agent.egg-info/PKG-INFO
+decisionproof_verification_agent.egg-info/SOURCES.txt
+decisionproof_verification_agent.egg-info/dependency_links.txt
+decisionproof_verification_agent.egg-info/requires.txt
+decisionproof_verification_agent.egg-info/top_level.txt
+verification_agent/__init__.py
+verification_agent/guard.py

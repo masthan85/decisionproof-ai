@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decisionproof-challenger-agent"
+version = "1.0.0"
+description = "Independent second-path recalculation and logic checks"
+requires-python = ">=3.12"
+dependencies = ["decisionproof-decision-engine"]
+
+[tool.setuptools]
+packages = ["challenger_agent"]

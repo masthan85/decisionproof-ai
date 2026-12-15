@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decisionproof-financial-engine"
+version = "1.0.0"
+description = "Decimal money, versioned currency conversion and full-term cost normalisation"
+requires-python = ">=3.12"
+dependencies = ["decisionproof-evidence-engine"]
+
+[tool.setuptools]
+packages = ["financial_engine"]

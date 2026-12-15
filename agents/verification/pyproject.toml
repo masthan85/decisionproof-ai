@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decisionproof-verification-agent"
+version = "1.0.0"
+description = "Provenance gate and embedded-instruction screening"
+requires-python = ">=3.12"
+dependencies = ["decisionproof-financial-engine"]
+
+[tool.setuptools]
+packages = ["verification_agent"]

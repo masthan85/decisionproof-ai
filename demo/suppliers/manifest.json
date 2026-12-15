@@ -1,0 +1,15 @@
+{
+  "Supplier A": [
+    "Supplier_A_Northbridge_proposal.pdf"
+  ],
+  "Supplier B": [
+    "Supplier_B_Calderbrook_pricing.xlsx",
+    "Supplier_B_Calderbrook_email.txt"
+  ],
+  "Supplier C": [
+    "Supplier_C_Fenwick_quote.pdf"
+  ],
+  "Supplier D": [
+    "Supplier_D_Ostara_offer.docx"
+  ]
+}

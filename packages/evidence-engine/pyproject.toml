@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decisionproof-evidence-engine"
+version = "1.0.0"
+description = "Document readers with exact locators, evidence types and shared wording rules"
+requires-python = ">=3.12"
+dependencies = ["pymupdf", "openpyxl", "python-docx", "pytesseract", "pillow"]
+
+[tool.setuptools]
+packages = ["evidence_engine"]
