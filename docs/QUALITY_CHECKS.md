@@ -30,6 +30,31 @@ Capabilities applied across the build:
 | Browser tests | Playwright, Chromium, three sizes | 6 passed, after the Next.js upgrade |
 | Evaluation | `python evaluations/run.py` | 160/160, unchanged by the restructure |
 
+## Second pass, after the owner's master instructions and the independent review (15 December 2026, evening)
+
+| Check | Result |
+| --- | --- |
+| Secret scan (toolkit configuration) | 0 findings over 149 tracked text files |
+| npm audit | 0 vulnerabilities |
+| pip-audit, API requirements (now including Tink) | No known vulnerabilities |
+| Clean installation | Fresh clone, new virtual environment, `pip install -r requirements-local.txt`, `npm ci`, `npm run build`: build succeeded, 101 tests passed. Nothing from the design system is needed |
+| Backend tests | 101 passed on SQLite and on PostgreSQL 16 |
+| Browser tests | 10 passed, 2 skipped (visual baseline for desktop only) |
+| Evaluation | 260/260 after fixes; first runs of new splits 21/40 and 48/60 with 0 unsafe |
+
+## Licence review
+
+| Component | Licence | Assessment |
+| --- | --- | --- |
+| Most Python and npm dependencies | MIT, Apache-2.0, BSD, ISC, PSF, MPL-2.0 | Compatible with any repository licence |
+| **PyMuPDF** (PDF reading and page rendering, plus its helper packages) | **AGPL-3.0 or Artifex commercial licence** | **Decision needed.** A network service built on AGPL code must offer its complete source to users. Options: license this repository AGPL-3.0 (no code change), buy a commercial licence, or replace PyMuPDF with pdfplumber (MIT) and pypdfium2 (Apache-2.0/BSD), which would need the PDF reader and hidden-text detection rewritten and retested |
+| psycopg and psycopg-binary | LGPL-3.0 | Used as an unmodified library; acceptable |
+| sharp's bundled libvips (optional Next.js image optimiser, unused) | LGPL-3.0 | Not used by the application |
+| Levenshtein (pulled in by ai-evaluation) | GPL-2.0-or-later | Evaluation-only, not in the API image; acceptable for development use, review before redistributing an evaluation image |
+| ai-evaluation | No licence in its package metadata | Check Future AGI's repository licence before redistribution |
+| Public Sans font | OFL-1.1 | Compatible |
+| Synthetic documents, screenshots, logo | Created for this project | No third-party material |
+
 ## Security guide items not yet adopted
 
-Recorded as risks with owners, per the guide: HttpOnly cookie sessions with CSRF protection instead of a bearer token in sessionStorage; identity provider and MFA for approvers; field-level authenticated encryption (Google Tink AEAD for the Python backend) and managed keys; CSP introduced in report-only mode first; an ASVS-based risk register; CI running these checks on every push. Owner: product owner, before any real-data pilot.
+Recorded as risks with owners, per the guide: HttpOnly cookie sessions with CSRF protection instead of a bearer token in sessionStorage; identity provider and MFA for approvers (sign-in is a demonstration selector); a KMS-protected keyset for the document encryption that is now implemented with Tink, and encryption of database fields; CSP introduced in report-only mode first; an ASVS-based risk register; CI running these checks on every push. Owner: product owner, before any real-data pilot.

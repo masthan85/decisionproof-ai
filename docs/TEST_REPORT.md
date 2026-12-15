@@ -1,6 +1,6 @@
 # Test report
 
-Executed in the build environment on 15 December 2026 (Python 3.13, Node 22, Chrome stable). Counts are from the final runs; earlier failing runs and their fixes are logged in `DEVELOPMENT_PROGRESS.md`.
+Executed in the build environment on 15 December 2026 (Python 3.13, Node 22, Chrome stable). Counts are from the final runs; failing runs and their fixes are logged in `DEVELOPMENT_PROGRESS.md`.
 
 ## Backend (pytest)
 
@@ -8,14 +8,16 @@ Executed in the build environment on 15 December 2026 (Python 3.13, Node 22, Chr
 
 | Database | Result |
 | --- | --- |
-| SQLite (default) | 58 passed, 0 failed |
-| PostgreSQL 16 (local server, schema created by the Alembic migration) | 58 passed, 0 failed |
+| SQLite (default) | 101 passed, 0 failed |
+| PostgreSQL 16 (local server, schema from the Alembic migrations) | 101 passed, 0 failed |
+| Fresh clone, new virtual environment, no access to the design system | 101 passed, 0 failed |
 
-Coverage by area:
-
-- **Money and ingestion (13):** GBP, USD, EUR and INR parsing including Indian digit grouping and k suffix; Decimal conversion; rejection of disguised executables, unknown extensions and corrupt PDFs; locators for PDF, spreadsheet and Word; hidden PDF text marked.
-- **Engine (28):** demo totals derived from documents; unknown never zero; misleading headline; £5,000 threshold; every priced figure cited and passing the gate; hidden instruction detected and ignored; unsupported certification flagged; independent recalculation agrees; what-if boundaries £4,999.99, £5,000, £5,000.01, £7,500, £3,000; what-if never verified; supplier replies of £7,500 and £3,000; bare-figure reply; reply cannot change other prices; revised quote supersedes; contradictions block verification; duplicates counted once; currency conversion; monthly and annual bases; estimates flagged; failing mandatory requirement; unreadable document; visible injected instruction; weighted mode; criteria changed after approval.
-- **API (17):** sign-in required; 12-hour session expiry; full demo flow including supplier inbox isolation, wrong supplier blocked, stale award refused, double award refused; approval needs a justified recommendation and overrides need a 15-character reason; what-if validation (negative, text, NaN, Infinity, 1e20) and no persistence; workspace isolation; supplier cannot read events; auditor read-only; upload type, size, unknown supplier and path traversal; duplicate upload ignored; criteria re-approval versioning; audit tamper detected; traces recorded and not claimed as exported; RFQ Markdown and Word export; PDF page rendering; security headers; honest integration status.
+| File | Tests | Covers |
+| --- | --- | --- |
+| test_money_and_ingestion.py | 13 | GBP, USD, EUR, INR parsing including Indian grouping; Decimal conversion; rejection of disguised, unknown and corrupt files; locators for PDF, Excel and Word; hidden PDF text |
+| test_engine.py | 28 | Demo totals derived from documents; unknown never zero; headline finding; £5,000 threshold; citations; injection; certification claims; second calculation path; what-if at £4,999.99, £5,000, £5,000.01, £7,500, £3,000; replies; revisions; contradictions; duplicates; currencies; bases; estimates; mandatory failure; unreadable files; weighted mode; criteria change |
+| test_adversarial.py | 32 | The independent reviewer's own cases: negations, unit rates, minimums, partial terms, exclusions, conditional discounts, conflicting later documents, explicit revisions, policy-style injection, tax treatment, eleven unsettled replies, four firm replies, conflicting replies, out-of-scope replies, hidden Word and Excel text, challenger blocking |
+| test_api.py | 28 | Sign-in, session expiry, roles, workspace isolation (including traces), supplier inbox isolation, award gate, stale version, double award, concurrent awards (4 threads, exactly one succeeds), stale approval after new evidence, repeated reply, what-if validation and no persistence, scenarios, sensitivity curve, encryption at rest, deletion, upload validation, duplicate upload, criteria versioning, audit tamper detection, trace recording, RFQ export, PDF page rendering, security headers, honest integration status, failed model call, rejected model wording, Future AGI unavailable, simulated reply limited to the demo |
 
 ## Browser (Playwright)
 
@@ -23,23 +25,23 @@ Coverage by area:
 
 | Project | Viewport | Result |
 | --- | --- | --- |
-| chromium-desktop | 1440 × 900 | 2 passed |
-| chromium-tablet | 768 × 1024, touch | 2 passed |
-| chromium-mobile | Pixel 7 emulation | 2 passed |
+| chromium-desktop | 1440 × 900 | 4 passed |
+| chromium-tablet | 768 × 1024, touch | 3 passed, 1 skipped |
+| chromium-mobile | Pixel 7 emulation | 3 passed, 1 skipped |
 
-Total: 6 passed, 0 failed.
+Total: 10 passed, 0 failed, 2 skipped (the visual-regression baseline is kept for desktop only).
 
-The journey test drives the whole demo through the interface: start the demonstration, check the live state and headline finding, type the five what-if boundary values, reject a negative value, open evidence for a cited and an unknown figure, find the hidden instruction, approve the clarification, reply as Supplier D, award as the approver, and verify the audit chain as the auditor. The layout test checks every event screen plus Reliability and Settings for horizontal overflow, and checks keyboard focus is visible. Screenshots are in `docs/screenshots`.
+- **Journey:** live state and headline finding; five what-if boundaries; negative input rejected; evidence for a cited and an unknown figure; hidden instruction found; clarification approved; reply as Supplier D; award as the approver; audit chain checked as the auditor.
+- **Guided demonstration:** crossover chart and agent activity visible; a range reply keeps the decision blocked and drafts a follow-up; a £3,000 reply reverses the decision to Supplier D; no console errors.
+- **Layout:** every event screen plus Reliability and Settings has no horizontal overflow at all three sizes, and keyboard focus is visible.
+- **Visual regression:** the sign-in page is compared with a stored baseline. The baseline was created in the build environment on 15 December 2026.
+
+Screenshots are in `docs/screenshots`.
 
 ## Not tested
 
-- **Firefox and WebKit.** Their browser builds could not be downloaded in the build environment. The configuration includes them (`PW_ALL_BROWSERS=1` after `npx playwright install`), but they have not been run.
-- **Docker Compose.** No Docker daemon was available. The images and Compose file are untested; the same API and migration were run against PostgreSQL directly.
-- **Future AGI export and the language-model adapter.** No keys. Code paths exist; behaviour with real services is unverified.
-- **OCR of scanned documents.** The code path exists (Tesseract); no scanned fixture is in the suite.
-- **Load, concurrency beyond the stale-version check, and penetration testing.**
-- **Screen reader testing.** Semantic structure, labels, focus and reduced motion were built in; no assistive-technology session was run.
-
-## Defects found by testing
-
-Eleven defects were found and fixed during the build (D-001 to D-011 in `DEVELOPMENT_PROGRESS.md`). The most important: a supplier reply was read as a licence change (D-002), held-out wording for "included" was missed (D-009), thresholds were compared with an incomplete rival (D-010), and a what-if value could produce "Verified" (D-011, found by reviewing the interface).
+- **Firefox and WebKit.** Their browsers could not be downloaded in the build environment. The configuration runs them with `PW_ALL_BROWSERS=1` after `npx playwright install`.
+- **Docker Compose.** No Docker daemon was available.
+- **Future AGI export and the language-model adapter against real services.** No keys. Failure paths are tested with simulated failures.
+- **OCR of scanned documents.** Code path exists; no scanned fixture.
+- **Load testing, penetration testing and screen-reader sessions.**

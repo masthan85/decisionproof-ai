@@ -7,10 +7,10 @@ A product privacy review, written because the author's design-system guidance as
 | Data | Source | Personal? | Stored where | Kept for |
 | --- | --- | --- | --- | --- |
 | Buyer requirement and criteria | Buyer | Rarely | Database | Life of the event |
-| Supplier documents and extracted text | Upload, sandbox replies | May contain names and contact details of supplier staff | Upload folder, database | Life of the event; no automatic deletion yet |
+| Supplier documents and extracted text | Upload, sandbox replies | May contain names and contact details of supplier staff | Upload folder (encrypted with Tink AEAD), database | Until a buyer deletes the event; no automatic retention period yet |
 | User names, titles, roles | Demonstration seed | Yes (fictional here) | Database | Until removed |
 | Session tokens | Sign-in | Linked to a user | Database, as hashes | 12 hours |
-| Audit log | Every action | Names of actors | Database | Permanent by design |
+| Audit log | Every action | Names of actors | Database | Kept when an event is deleted or the demo is reset, by design |
 | Traces | Every workflow step | Event ids and counts; supplier values unless masked | Database; Future AGI if keys are set | Until removed |
 
 ## Principles applied

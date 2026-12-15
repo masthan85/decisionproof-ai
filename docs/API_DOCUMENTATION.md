@@ -4,7 +4,7 @@ FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/a
 
 | Method and path | Who | Purpose |
 | --- | --- | --- |
-| GET /api/auth/users | anyone | Demonstration people to sign in as |
+| GET /api/auth/users | anyone, when `DEMO_SIGN_IN` is on | Demonstration people to sign in as (not authentication) |
 | POST /api/auth/login `{user_id}` | anyone | Returns `{token, user}`; token valid 12 hours |
 | GET /api/me | signed in | Current user |
 | GET /api/events | buyer, approver, auditor | Events in the workspace with current state |
@@ -20,6 +20,9 @@ FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/a
 | GET /api/documents/{id}/page/{n} | staff | PDF page as PNG, for evidence highlighting |
 | POST /api/events/{id}/analyse | buyer | Run the analysis; creates a decision version if anything changed |
 | POST /api/events/{id}/whatif `{overrides: {"Supplier D::migration": "7500"}}` | staff | Hypothetical result; never stored |
+| GET /api/events/{id}/sensitivity | staff | Ranking crossover for each gap that can change the winner (engine run per point; nothing saved) |
+| POST /api/events/{id}/scenarios `{scenarios: [{name, overrides}]}` | staff | Compare up to six named what-if sets side by side (nothing saved) |
+| DELETE /api/events/{id} | buyer | Delete an event's documents, analyses and approvals; the audit chain keeps a record |
 | GET /api/events/{id}/versions | staff | Decision replay with change explanations |
 | GET /api/events/{id}/clarifications | staff | Drafted, sent and answered questions |
 | POST /api/clarifications/{cid} `{action: approve, edit, reject; text?}` | buyer | Human gate for each question |
@@ -30,8 +33,9 @@ FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/a
 | GET /api/events/{id}/audit | staff | Hash-chained log with verification |
 | GET /api/events/{id}/report, report.md | staff | Decision report |
 | GET /api/traces?event_id= | staff | Locally stored spans |
-| GET /api/reliability | signed in | Latest evaluation results |
-| GET /api/settings/status | signed in | Integration status, rates, limits |
+| GET /api/reliability | staff | Latest evaluation results |
+| GET /api/settings/status | staff | Integration status, rates, limits, encryption, sign-in mode |
 | POST /api/demo/reset | buyer | Recreate the synthetic demonstration event |
 | POST /api/demo/{id}/load-responses | buyer | Load the five synthetic supplier documents and analyse |
+| POST /api/demo/{id}/simulate-reply `{supplier, text}` | buyer, demo event only | Labelled simulated supplier reply through the same reply path |
 | GET /api/health | anyone | Liveness |

@@ -2,7 +2,9 @@
 
 **Title:** DecisionProof AI
 
-**Tagline:** The procurement agent that won't pick a supplier until the evidence does.
+**Tagline:** Every recommendation must survive a challenge.
+
+**Alternative line:** AI that proves why a decision deserves your trust.
 
 **Track:** 01, agents that don't hallucinate.
 
@@ -10,11 +12,17 @@
 
 ## 50-word description
 
-DecisionProof reads supplier quotes in any format, cites every figure it uses and checks the citation is real. It never treats an unknown cost as zero. When evidence is missing it refuses to choose, calculates the exact figure that would decide it, asks only that question, and records every human approval.
+DecisionProof reads supplier quotes in PDF, Word, Excel, CSV and email, cites every figure it uses and checks the citation. It counts only firm prices, never treats an unknown as zero, and challenges its own result. When evidence is missing it refuses to choose and asks for the one figure that decides it.
 
 ## 150-word abstract
 
-Comparing supplier quotes is where procurement decisions quietly go wrong: costs sit in emails, prices are "to be confirmed", and headline figures mislead. General-purpose assistants make this worse by stating figures no document contains. DecisionProof is an agent workflow that turns mixed supplier documents into cited cost lines, verifies each citation at its page, cell or paragraph, and normalises every quote over the full contract term. Unknown costs stay unknown. Instead of guessing, the agent computes the break-even value at which each gap would change the winner, drafts a clarification only when the answer matters, and re-decides when the supplier replies. A deterministic engine does the arithmetic; an independent checker recalculates it another way. Every decision is versioned, every approval is bound to a version, and every step is traced for Future AGI. On 160 labelled synthetic scenarios it made no unsafe recommendations and never counted an unknown as zero.
+Comparing supplier quotes is where procurement decisions quietly go wrong: costs sit in emails, prices are "to be confirmed", and headline figures mislead. General-purpose assistants make this worse by stating figures no document contains. DecisionProof is an agent workflow that turns mixed supplier documents into cited cost lines, verifies each citation at its page, cell or paragraph, and normalises every quote over the full contract term. Unknown costs stay unknown. Instead of guessing, the agent computes the break-even value at which each gap would change the winner, drafts a clarification only when the answer matters, and re-decides when the supplier replies. A deterministic engine does the arithmetic; an independent checker recalculates it another way. Every decision is versioned, every approval is bound to a version, and every step is traced for Future AGI. On first runs of synthetic scenario sets it had not seen, it made no unsafe recommendations; where it did not understand wording, it withheld a recommendation instead of guessing.
+
+## Three lines for the video
+
+- Opening: "Supplier B appears £18,000 cheaper. Our investigation proves it actually costs £26,000 more."
+- Centre: "One missing number could change this entire decision. DecisionProof identified exactly which number to ask for."
+- Close: "DecisionProof tells you what would have to be true for your recommendation to be wrong."
 
 ## Problem statement
 
@@ -22,13 +30,14 @@ Buyers compare quotes that are not comparable, and the cheapest-looking supplier
 
 ## How it avoids hallucination (one paragraph)
 
-DecisionProof does not let a language model produce any number that drives the decision. Every cost comes from a passage in a supplier document and must pass a provenance gate that re-opens the source at the cited location and confirms the amount is there. Missing costs are represented as unknown, never zero, and the engine refuses to recommend while any unknown could change the winner, stating the exact value at which it would. An independent checker recalculates every total by a second method, flags misleading headline prices and contradictions, and records any instruction hidden in a document without obeying it. What-if values are never stored and never produce a "verified" result.
+DecisionProof does not let a language model produce any number that drives the decision. A cost counts only when its clause states one firm price for one named cost; ranges, unit rates, conditions, minimums, negations and partial terms become clarification questions instead. Every counted figure must pass a provenance gate that finds the quote at its cited location and confirms the amount is in it, and an independent challenger re-reads each cited passage with its own rules and can block approval. Missing costs are represented as unknown, never zero, and the engine refuses to recommend while any unknown could change the winner, stating the exact value at which it would. An independent checker recalculates every total by a second method, flags misleading headline prices and contradictions, and records any instruction hidden in a document without obeying it. What-if values are never stored and never produce a "verified" result.
 
 ## Future AGI evidence
 
 - Spans for every agent, tool and guardrail step with OpenTelemetry and Future AGI span kinds, viewable on the Agent trace screen (screenshots in `docs/screenshots`).
 - Future AGI `ai-evaluation` faithfulness run on 137 explanation sentences (mean 0.585, with its limits documented).
-- A fix found by evaluation: D-009 (and D-010), with before and after runs in `docs/EVALUATION_RESULTS.md`.
+- Fixes found by evaluation: D-009, D-010, D-021 and D-022, with every before-and-after run kept in `evaluations/results` and summarised in `docs/EVALUATION_RESULTS.md`.
+- An independent review that found real defects, and the fixes (docs/reviews, DEVELOPMENT_PROGRESS.md D-014 to D-020).
 - **Still needed from the author:** run with `FI_API_KEY` and `FI_SECRET_KEY` and capture screenshots from the Future AGI platform. Until then, describe export as implemented but unverified.
 
 ## Commercial viability (hypothesis)

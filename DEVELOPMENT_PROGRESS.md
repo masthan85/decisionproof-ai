@@ -2,9 +2,13 @@
 
 Persistent record of implementation status, architectural decisions, outstanding work and test results. Every session updates it before finishing.
 
-## Current status (15 December 2026)
+## Current status (15 December 2026, 23:00 London)
 
-Working application on `main`. Backend tests 58/58 (SQLite and PostgreSQL 16), Playwright 6/6 (Chromium, three sizes), evaluation 160/160, secret scan clean, npm audit clean, pip-audit clean for the API. Future AGI cloud export, the language-model baseline, Firefox/WebKit and Docker Compose are not yet verified.
+Working application on `main` (private). Backend 101/101 on SQLite and PostgreSQL 16; Playwright 10 passed, 2 skipped (Chromium, three sizes); evaluation 260 scenarios in five splits, first runs on unseen splits 21/40 and 48/60 with 0 unsafe; secret scan, npm audit and pip-audit (API) clean; clean installation verified without the design system. An independent review found 3 critical, 10 major and 7 minor issues; all are fixed and covered by tests (D-014 to D-020).
+
+**Blocked on the owner:** Future AGI keys (export and cloud evaluations unverified); a model API key for the single-prompt baseline; licence decision (PyMuPDF is AGPL-3.0); approval before changing visibility, deploying or submitting.
+
+**Next task:** competitor and research verification from primary sources (COMPETITOR_ANALYSIS.md is still unverified); then Future AGI verification with keys; then Firefox/WebKit and Docker runs on a machine that allows them.
 
 ## Owner's master instructions: status
 
@@ -16,7 +20,7 @@ Working application on `main`. Backend tests 58/58 (SQLite and PostgreSQL 16), P
 | 4. Project AGENTS.md | Done |
 | 5. DEVELOPMENT_PROGRESS.md | This file |
 | 6. Clean modular repository (frontend, backend, agents, evaluations, tests, docs) | Done: owner's layout adopted on 15 December |
-| 7. Incremental development with meaningful commits | From the restructure onward. The first build was pushed as a single commit, because the repository was created after the code; it cannot be split honestly after the fact |
+| 7. Incremental development with meaningful commits | Done from the restructure onward (11 commits on 15 December evening). The first build was pushed as a single commit, because the repository was created after the code; it cannot be split honestly after the fact |
 | 8. Design system unchanged and private; no redistribution or dependency | Done: same commit before and after; nothing copied; no install dependency |
 | 9. Design system quality, security and privacy checks plus application tests | Done; results in docs/QUALITY_CHECKS.md |
 | 10. Private during development; review before public release; no visibility change without approval | Private; release review checklist in docs/RELEASE_CHECKLIST.md |
@@ -92,6 +96,10 @@ Next.js 15 with TypeScript and Tailwind 4. Screens: sign-in, events and guided d
 ## Phase 6: owner's layout and design-system checks (complete, 15 December)
 
 Commits: e4797e7 Python restructure into apps/api, packages and agents; 8115385 npm workspace with packages/ui; 19d120b infrastructure, demo scenarios and doc paths; 22054a5 design-system checks and dependency patches. After each: tests 58/58; after the web slice and the Next.js upgrade: Playwright 6/6; evaluation unchanged at 160/160.
+
+## Phase 7: master-prompt gaps and independent review (complete, 15 December evening)
+
+Real step-by-step spans in the orchestrator; stale approvals; atomic award claim; Tink-sealed documents; event deletion; sensitivity curves, crossover chart and scenario comparison; guided demonstration with a labelled simulated reply; agent activity feed; clarification detail; checked model wording; fail-safe extraction; independent challenger; revision rule; hidden Word and Excel text; workspace-scoped traces; demo-only sign-in; audit kept on reset; adversarial tests and splits; licence review; clean install.
 
 ## Not done or not verified
 

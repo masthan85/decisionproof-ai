@@ -1,6 +1,8 @@
 # DecisionProof AI
 
-Supplier quotes are written to look cheap. DecisionProof reads them, cites every figure it uses, keeps unknown costs unknown, and tells the buyer the exact amount at which the decision would change. It will not recommend a supplier until the evidence supports one.
+**Every recommendation must survive a challenge.**
+
+Supplier quotes are written to look cheap. DecisionProof reads them, cites every figure it uses, keeps unknown costs unknown, challenges its own result, and tells the buyer what would have to be true for its recommendation to be wrong. It will not recommend a supplier until the evidence supports one.
 
 Built for Future AGI Hacks (Track 01). All organisations, people and documents in this repository are synthetic.
 
@@ -38,9 +40,9 @@ With Docker: `cp .env.example .env && docker compose up --build` starts PostgreS
 ## Check it
 
 ```bash
-make test             # backend: 58 tests
+make test             # backend: 101 tests
 make e2e              # Playwright: full demo journey and layout checks at desktop, tablet and mobile widths
-make eval             # 160 labelled scenarios, writes evaluations/results/latest.json
+make eval             # 260 labelled scenarios in five splits, writes evaluations/results/latest.json
 ```
 
 Results from the build environment are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
@@ -70,4 +72,4 @@ Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI tra
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The licence choice belongs to the author and should be confirmed before public release.
+MIT is a placeholder, see [LICENSE](LICENSE). **Decision needed before public release:** the PDF library PyMuPDF is licensed under AGPL-3.0 (or a commercial licence). Either license this repository under AGPL-3.0, or replace PyMuPDF with permissively licensed libraries. See [docs/QUALITY_CHECKS.md](docs/QUALITY_CHECKS.md).

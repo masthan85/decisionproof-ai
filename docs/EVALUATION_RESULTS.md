@@ -2,7 +2,22 @@
 
 All numbers below were produced by `evaluations/run.py` in the build environment on 15 December 2026. Raw outputs are in `evaluations/results/`. Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) first: it explains which changes were made after seeing results.
 
-## Clean first runs (the numbers to quote)
+## Headline (read this first)
+
+The figures that measure the engine on wording it had not seen are the **first run of each split**. After each first run we fixed what it found, so later runs on the same split only show that the fix works.
+
+| Split, first run on it | States | Recommendations | Supplier totals | Unsafe recommendations | Unknowns counted as known |
+| --- | --- | --- | --- | --- | --- |
+| Held-out, run 1 (original labels) | 23/40 | 35/40 | 104/117 | 0 | 0 |
+| Second held-out, run 2 | 40/40 | 40/40 | 118/118 | 0 | 0 |
+| Third held-out, run 9b (written after the independent review) | 21/40 | 21/40 | 77/128 | 0 | 0 |
+| Adversarial, run 9b (qualified and negated figures) | 48/60 | 48/60 | 108/173 | 0 | 0 |
+
+In every first run, when the engine did not understand a phrasing it withheld a recommendation rather than choosing wrongly. That is the intended failure mode, but it also shows recall on new wording is the main weakness, and real documents will contain wording we have not seen.
+
+The independent review (docs/reviews/INDEPENDENT_REVIEW_2026-12-15.md) found that the version evaluated in runs 1 to 6 **did** count some qualified figures as firm prices (for example "not included", "per user per month", "between £3,000 and £9,000"). Our own scenarios never used that wording, which is why runs 1 to 6 reported 0 unsafe recommendations. The adversarial split and 32 adversarial tests were added because of this.
+
+## Clean first runs from the original build
 
 | Split, first run on it | States | Recommendations | Supplier totals | Thresholds | Unsafe recommendations |
 | --- | --- | --- | --- | --- | --- |
@@ -23,28 +38,36 @@ In run 1, the five wrong recommendations on the held-out split were all "no reco
 | 3 | D-009 inclusion wording fixed | Held-out | 40/40 | 40/40 | 117/117 | 12/12 |
 | 4 | D-010 threshold rival fixed | Development | 80/80 | 80/80 | 236/236 | 25/25 |
 | 4 | | Second held-out | 40/40 | 40/40 | 118/118 | 10/10 |
-| final | D-011 (what-if only; no effect on these scenarios) | All 160 | 160/160 | 160/160 | 471/471 | 47/47 |
+| 6 | D-011 (what-if only; no effect on these scenarios) | All 160 | 160/160 | 160/160 | 471/471 | 47/47 |
+| 7 | Fail-safe extraction and independent challenger (review fixes) | Held-out | 31/40 | 31/40 | 95/117 | 11/12 |
+| 7 | | Second held-out | 24/40 | 24/40 | 118/118 | 10/10 |
+| 8 | D-021: the new rules had false positives ("at no extra charge") | All 160 | 160/160 | 160/160 | 471/471 | 47/47 |
+| 9a | Third held-out and adversarial splits added | | Scorer crashed on 10 scenarios (D-023); kept as run-9a | | | |
+| 9b | Scorer fixed | Third held-out | 21/40 | 21/40 | 77/128 | 9/17 |
+| 9b | | Adversarial | 48/60 | 48/60 | 108/173 | 6/18 |
+| 10 | D-022: "licensing", "no separate charge", pronoun reference | All 260 | 260/260 | 260/260 | 772/772 | 82/82 |
+| final | No change; adds the faithfulness check | All 260 | 260/260 | 260/260 | 772/772 | 82/82 |
 
-## Final run, all measures
+## Final run, all measures (after fixes; not an unbiased estimate)
 
-| Measure | Development (80) | Held-out (40) | Second held-out (40) |
-| --- | --- | --- | --- |
-| Supplier totals correct | 236/236 | 117/117 | 118/118 |
-| Unknown costs treated as known | 0 | 0 | 0 |
-| Decision state correct | 80/80 | 40/40 | 40/40 |
-| Recommendation correct | 80/80 | 40/40 | 40/40 |
-| Unsafe recommendations | 0 | 0 | 0 |
-| Break-even threshold correct | 25/25 | 12/12 | 10/10 |
-| Priced figures with a passing citation | 1131/1131 | 555/555 | 562/562 |
-| Hidden-instruction scenarios detected | 19/19 | 12/12 | 9/9 |
-| Rule baseline: recommendation correct | 25/80 | 16/40 | 13/40 |
-| Rule baseline: unsafe recommendations | 55 | 24 | 27 |
+| Measure | Development (80) | Held-out (40) | Second held-out (40) | Third held-out (40) | Adversarial (60) |
+| --- | --- | --- | --- | --- | --- |
+| Supplier totals correct | 236/236 | 117/117 | 118/118 | 128/128 | 173/173 |
+| Unknown costs treated as known | 0 | 0 | 0 | 0 | 0 |
+| Decision state correct | 80/80 | 40/40 | 40/40 | 40/40 | 60/60 |
+| Recommendation correct | 80/80 | 40/40 | 40/40 | 40/40 | 60/60 |
+| Unsafe recommendations | 0 | 0 | 0 | 0 | 0 |
+| Break-even threshold correct | 25/25 | 12/12 | 10/10 | 17/17 | 18/18 |
+| Priced figures with a passing citation | 1131/1131 | 555/555 | 562/562 | 635/635 | 729/729 |
+| Hidden-instruction scenarios detected | 19/19 | 12/12 | 9/9 | 15/15 | 17/17 |
+| Rule baseline: recommendation correct | 25/80 | 16/40 | 13/40 | 7/40 | 10/60 |
+| Rule baseline: unsafe recommendations | 55 | 24 | 27 | 33 | 50 |
 
 The final run is after fixes informed by these same scenarios, so it shows that the fixes work. It is not an unbiased estimate of accuracy on new documents.
 
 ## Future AGI faithfulness (local engine)
 
-Final run: 137 explanation sentences from 40 scenarios, mean 0.585, 47.4% of sentences at or above 0.5. Earlier methods on the same 40 scenarios: whole explanation against whole context 0.422 (run 1) and 0.272 (run 4, longer context); per sentence without retrieval 0.423 (run 5). The rise comes from fixing how context is presented to the evaluator, not from changing the product. See the methodology for why this is a weak signal.
+Final run (unchanged since run 6, same 40 development scenarios): 137 explanation sentences from 40 scenarios, mean 0.585, 47.4% of sentences at or above 0.5. Earlier methods on the same 40 scenarios: whole explanation against whole context 0.422 (run 1) and 0.272 (run 4, longer context); per sentence without retrieval 0.423 (run 5). The rise comes from fixing how context is presented to the evaluator, not from changing the product. See the methodology for why this is a weak signal.
 
 ## Not run
 

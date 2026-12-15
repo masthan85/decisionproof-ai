@@ -17,17 +17,23 @@ Span kinds follow Future AGI's conventions through the `fi.span.kind` attribute.
 | `agent.intake` | AGENT | Requirement turned into a draft specification |
 | `gate.criteria_approval`, `gate.award` | GUARDRAIL | Who approved what, criteria fingerprint, decision version |
 | `tool.read_document` | TOOL | File type, bytes, passages, read failures |
-| `agent.analyse` | AGENT | Parent span of one analysis |
-| `tool.extract_and_verify` | TOOL | Cost lines found, provenance gate passes and failures |
-| `guardrail.embedded_instruction` | GUARDRAIL | Instructions found in documents and ignored |
-| `tool.normalise_and_calculate` | TOOL | Totals, unknowns, state, thresholds |
-| `agent.challenge` | EVALUATOR | Independent checks and their outcomes |
+| `agent.analyse` | AGENT | Parent span of one analysis: trigger, state |
+| `agent.extraction` | AGENT | One per document: passages, cost lines found |
+| `guardrail.instruction_screen` | GUARDRAIL | One per document: instructions found, action |
+| `guardrail.provenance_gate` | GUARDRAIL | Lines checked, gate failures |
+| `tool.financial_normalisation` | TOOL | Term, base currency, unknown costs |
+| `tool.decision_engine` | TOOL | Mode, state, thresholds that can change the winner, whether a what-if was used |
+| `agent.challenger` | EVALUATOR | Findings, blocking findings |
+| `agent.clarification` | AGENT | Questions, questions that can change the winner |
+| `tool.sensitivity` | TOOL | Crossover curves calculated (nothing saved) |
+| `gate.award_marked_stale` | GUARDRAIL | New evidence after an approval |
+| `guardrail.model_output_rejected` | GUARDRAIL | Model wording rejected, with reason |
 | `decision.changed` | CHAIN | Previous and new state when a decision version changes |
 | `tool.receive_supplier_reply` | TOOL | Clarification answered in the sandbox inbox |
 | `tool.what_if` | TOOL | Number of overrides (values are not stored) |
 | `llm.*` | LLM | Model, tokens and estimated cost, only if a model is configured |
 
-Every span carries the workflow version, event id, latency and a status. Set `MASK_TRACE_VALUES=true` to replace supplier values with short hashes before export.
+Every span carries the workflow version, event id, latency and a status. Each step span wraps the actual work (they were empty markers before the independent review's finding 11). The local trace store records `export_configured`, meaning Future AGI export was set up when the span ended; it does not confirm delivery. Set `MASK_TRACE_VALUES=true` to replace supplier values with short hashes before export.
 
 ## How to verify with real keys (bonus criteria)
 

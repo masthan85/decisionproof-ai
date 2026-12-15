@@ -28,7 +28,9 @@ Expected state, in order: no complete supplier, or an incomplete supplier whose 
 | --- | --- | --- | --- |
 | Development | 80 | Phrasings the extractor was written against | Used for diagnosis |
 | Held-out | 40 | Different phrasings, written before the first run | Used once clean (run 1), then contaminated by the fix for D-009 |
-| Second held-out | 40 | New phrasings, written after run 1 and before any run on them | Clean on its first run (run 2). The threshold fix D-010 was informed by failures in both development and this split, so its threshold figure after run 2 is not clean |
+| Second held-out | 40 | New phrasings, written after run 1 and before any run on them | Clean on its first run (run 2). Later fixes (D-010, D-021) were informed by it |
+| Third held-out | 40 | New phrasings written after the independent review, before any run on them | Clean on its first run (run 9b); D-022 was informed by it |
+| Adversarial | 60 | Same generator with 20% of costs phrased as negations, ranges, unit rates, minimums, conditions, partial terms or open-ended extras, each labelled unknown in the ground truth | Clean on its first run (run 9b); written by the developer, so less independent than the reviewer's own cases, which are in tests/python/test_adversarial.py |
 
 ## Changes made after seeing results, disclosed
 
@@ -49,6 +51,10 @@ The local faithfulness score is reported as a weak signal, not as proof of corre
 ## Language-model baseline
 
 `evaluations/llm_baseline.py` sends all quotes for a scenario to a model with a single prompt and asks for the cheapest supplier or null. It was **not run**: no model API key was available. Run it with `LLM_PROVIDER` and a key; results go to `evaluations/results/llm_baseline.json`.
+
+## Independent review
+
+A context-isolated reviewer with no part in the build tested the engine with its own phrasings and found that the version measured in runs 1 to 6 counted qualified figures as firm prices. Its 32 cases are now automated tests. The review is kept in docs/reviews.
 
 ## Limits
 

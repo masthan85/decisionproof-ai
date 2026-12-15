@@ -20,7 +20,7 @@ flowchart LR
     Clarify[Clarification planner]
   end
   DB[(SQLite or PostgreSQL)]
-  Files[(Upload store)]
+  Files[(Upload store, sealed with Tink AEAD)]
   OTel[OpenTelemetry spans]
   FAGI[Future AGI traceAI, when keys are set]
   LLM[Optional model: wording only]
