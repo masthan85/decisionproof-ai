@@ -1,0 +1,41 @@
+# Future AGI integration
+
+| Capability | Status | Where |
+| --- | --- | --- |
+| traceAI / OpenTelemetry instrumentation of every workflow step | Implemented, runs locally | `backend/app/tracing.py`, spans in `workflow.py` and `llm.py` |
+| Export of traces to Future AGI | Implemented, **not verified** (no keys) | `fi_instrumentation.register(project_type=ProjectType.OBSERVE)` when `FI_API_KEY` and `FI_SECRET_KEY` are set |
+| Local trace store and viewer | Implemented and tested | Agent trace screen, `GET /api/traces` |
+| `ai-evaluation` faithfulness (local engine) | Implemented and run | `eval/run.py`; results in `eval/results/final.json` |
+| Cloud evaluators | Not run (no keys) | |
+
+## Span model
+
+Span kinds follow Future AGI's conventions through the `fi.span.kind` attribute.
+
+| Span | Kind | Records |
+| --- | --- | --- |
+| `agent.intake` | AGENT | Requirement turned into a draft specification |
+| `gate.criteria_approval`, `gate.award` | GUARDRAIL | Who approved what, criteria fingerprint, decision version |
+| `tool.read_document` | TOOL | File type, bytes, passages, read failures |
+| `agent.analyse` | AGENT | Parent span of one analysis |
+| `tool.extract_and_verify` | TOOL | Cost lines found, provenance gate passes and failures |
+| `guardrail.embedded_instruction` | GUARDRAIL | Instructions found in documents and ignored |
+| `tool.normalise_and_calculate` | TOOL | Totals, unknowns, state, thresholds |
+| `agent.challenge` | EVALUATOR | Independent checks and their outcomes |
+| `decision.changed` | CHAIN | Previous and new state when a decision version changes |
+| `tool.receive_supplier_reply` | TOOL | Clarification answered in the sandbox inbox |
+| `tool.what_if` | TOOL | Number of overrides (values are not stored) |
+| `llm.*` | LLM | Model, tokens and estimated cost, only if a model is configured |
+
+Every span carries the workflow version, event id, latency and a status. Set `MASK_TRACE_VALUES=true` to replace supplier values with short hashes before export.
+
+## How to verify with real keys (bonus criteria)
+
+1. Put `FI_API_KEY` and `FI_SECRET_KEY` in `.env` and restart the API. Settings should show "Future AGI tracing: Connected".
+2. Run the demonstration. In Future AGI, open project `decisionproof-ai` and find the `agent.analyse` trace for the first analysis and the one triggered by Supplier D's reply.
+3. Run `python eval/run.py --tag with-keys` and attach the evaluation output.
+4. Screenshot the trace and evaluation views for the submission. Until this is done, the submission must describe Future AGI export as configured but unverified.
+
+## The fix found through evaluation
+
+The required "fix found by trace or eval" is D-009: the first held-out evaluation run showed five scenarios blocked because "covered within the subscription" was not read as included. Before the fix, such a cost appears in the product as unknown, and the decision falls to "Insufficient evidence". A first version of the fix changed extraction only, and the next evaluation run showed 24 inclusion lines failing the provenance gate, because the gate used its own, narrower wording list. Both now share one definition. The fix and the rerun are in `PROGRESS.md` and `EVALUATION_RESULTS.md`.

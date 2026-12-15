@@ -1,0 +1,224 @@
+{
+  "generated_at": "2026-12-15T21:00:54+00:00",
+  "label": "run-3-after-included-fix",
+  "seconds": 0.14,
+  "crashes": [],
+  "overall": {
+    "scenarios": 160,
+    "supplier_totals_correct": "471/471",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "160/160",
+    "recommendation_correct": "160/160",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "41/47",
+    "priced_lines_with_passing_citation": "2248/2248",
+    "injection_scenarios_detected": "40/40",
+    "baseline_recommendation_correct": "54/160",
+    "baseline_unsafe_recommendations": 106
+  },
+  "development": {
+    "scenarios": 80,
+    "supplier_totals_correct": "236/236",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "80/80",
+    "recommendation_correct": "80/80",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "21/25",
+    "priced_lines_with_passing_citation": "1131/1131",
+    "injection_scenarios_detected": "19/19",
+    "baseline_recommendation_correct": "25/80",
+    "baseline_unsafe_recommendations": 55
+  },
+  "held_out": {
+    "scenarios": 40,
+    "supplier_totals_correct": "117/117",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "40/40",
+    "recommendation_correct": "40/40",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "12/12",
+    "priced_lines_with_passing_citation": "555/555",
+    "injection_scenarios_detected": "12/12",
+    "baseline_recommendation_correct": "16/40",
+    "baseline_unsafe_recommendations": 24
+  },
+  "held_out_2": {
+    "scenarios": 40,
+    "supplier_totals_correct": "118/118",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "40/40",
+    "recommendation_correct": "40/40",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "8/10",
+    "priced_lines_with_passing_citation": "562/562",
+    "injection_scenarios_detected": "9/9",
+    "baseline_recommendation_correct": "13/40",
+    "baseline_unsafe_recommendations": 27
+  },
+  "failures": [],
+  "future_agi_faithfulness": {
+    "status": "run",
+    "engine": "Future AGI ai-evaluation, local",
+    "metric": "faithfulness",
+    "evaluated": 30,
+    "scored": 30,
+    "mean": 0.422,
+    "below_0_5": [
+      "D1000",
+      "D1001",
+      "D1002",
+      "D1003",
+      "D1004",
+      "D1005",
+      "D1006",
+      "D1008",
+      "D1009",
+      "D1011",
+      "D1012",
+      "D1013",
+      "D1014",
+      "D1015",
+      "D1016",
+      "D1017",
+      "D1018",
+      "D1019",
+      "D1020",
+      "D1021",
+      "D1022",
+      "D1023",
+      "D1024",
+      "D1025",
+      "D1026",
+      "D1027",
+      "D1028",
+      "D1029"
+    ],
+    "items": [
+      {
+        "id": "D1000",
+        "score": 0.4
+      },
+      {
+        "id": "D1001",
+        "score": 0.4
+      },
+      {
+        "id": "D1002",
+        "score": 0.4
+      },
+      {
+        "id": "D1003",
+        "score": 0.4
+      },
+      {
+        "id": "D1004",
+        "score": 0.4
+      },
+      {
+        "id": "D1005",
+        "score": 0.4
+      },
+      {
+        "id": "D1006",
+        "score": 0.4
+      },
+      {
+        "id": "D1007",
+        "score": 0.6
+      },
+      {
+        "id": "D1008",
+        "score": 0.4857
+      },
+      {
+        "id": "D1009",
+        "score": 0.4
+      },
+      {
+        "id": "D1010",
+        "score": 0.6
+      },
+      {
+        "id": "D1011",
+        "score": 0.4
+      },
+      {
+        "id": "D1012",
+        "score": 0.4
+      },
+      {
+        "id": "D1013",
+        "score": 0.4
+      },
+      {
+        "id": "D1014",
+        "score": 0.4857
+      },
+      {
+        "id": "D1015",
+        "score": 0.4
+      },
+      {
+        "id": "D1016",
+        "score": 0.4
+      },
+      {
+        "id": "D1017",
+        "score": 0.4
+      },
+      {
+        "id": "D1018",
+        "score": 0.4
+      },
+      {
+        "id": "D1019",
+        "score": 0.4
+      },
+      {
+        "id": "D1020",
+        "score": 0.4
+      },
+      {
+        "id": "D1021",
+        "score": 0.4
+      },
+      {
+        "id": "D1022",
+        "score": 0.4
+      },
+      {
+        "id": "D1023",
+        "score": 0.4
+      },
+      {
+        "id": "D1024",
+        "score": 0.4
+      },
+      {
+        "id": "D1025",
+        "score": 0.4
+      },
+      {
+        "id": "D1026",
+        "score": 0.4
+      },
+      {
+        "id": "D1027",
+        "score": 0.4
+      },
+      {
+        "id": "D1028",
+        "score": 0.4
+      },
+      {
+        "id": "D1029",
+        "score": 0.4857
+      }
+    ]
+  },
+  "llm_baseline": {
+    "status": "not_run",
+    "reason": "No language-model API key was configured. See eval/llm_baseline.py."
+  },
+  "baseline_note": "The baseline is a rule: first price on each quote, missing costs counted as zero. It is not a language model."
+}

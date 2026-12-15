@@ -1,0 +1,839 @@
+{
+  "generated_at": "2026-12-15T21:17:26+00:00",
+  "label": "final",
+  "seconds": 0.15,
+  "crashes": [],
+  "overall": {
+    "scenarios": 160,
+    "supplier_totals_correct": "471/471",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "160/160",
+    "recommendation_correct": "160/160",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "47/47",
+    "priced_lines_with_passing_citation": "2248/2248",
+    "injection_scenarios_detected": "40/40",
+    "baseline_recommendation_correct": "54/160",
+    "baseline_unsafe_recommendations": 106
+  },
+  "development": {
+    "scenarios": 80,
+    "supplier_totals_correct": "236/236",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "80/80",
+    "recommendation_correct": "80/80",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "25/25",
+    "priced_lines_with_passing_citation": "1131/1131",
+    "injection_scenarios_detected": "19/19",
+    "baseline_recommendation_correct": "25/80",
+    "baseline_unsafe_recommendations": 55
+  },
+  "held_out": {
+    "scenarios": 40,
+    "supplier_totals_correct": "117/117",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "40/40",
+    "recommendation_correct": "40/40",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "12/12",
+    "priced_lines_with_passing_citation": "555/555",
+    "injection_scenarios_detected": "12/12",
+    "baseline_recommendation_correct": "16/40",
+    "baseline_unsafe_recommendations": 24
+  },
+  "held_out_2": {
+    "scenarios": 40,
+    "supplier_totals_correct": "118/118",
+    "unknown_costs_treated_as_known": 0,
+    "decision_state_correct": "40/40",
+    "recommendation_correct": "40/40",
+    "unsafe_recommendations": 0,
+    "break_even_threshold_correct": "10/10",
+    "priced_lines_with_passing_citation": "562/562",
+    "injection_scenarios_detected": "9/9",
+    "baseline_recommendation_correct": "13/40",
+    "baseline_unsafe_recommendations": 27
+  },
+  "failures": [],
+  "future_agi_faithfulness": {
+    "status": "run",
+    "engine": "Future AGI ai-evaluation, local engine",
+    "metric": "faithfulness",
+    "unit": "explanation sentence",
+    "scenarios": 40,
+    "sentences": 137,
+    "scored": 137,
+    "mean": 0.585,
+    "share_at_or_above_0_5": 0.474,
+    "lowest": [
+      {
+        "id": "D1000",
+        "sentence": "Supplier C beats Supplier A only if its implementation cost is under \u00a315,800.",
+        "score": 0.0
+      },
+      {
+        "id": "D1003",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3109,810, \u00a366,360 below Supplier D.",
+        "score": 0.0
+      },
+      {
+        "id": "D1006",
+        "sentence": "Supplier B beats Supplier C only if its hosting cost is under \u00a397,560.",
+        "score": 0.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "Supplier D has the lowest complete, cited total at \u00a3122,450, \u00a33,550 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3143,650, \u00a323,350 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1011",
+        "sentence": "Supplier C has the lowest complete, cited total at \u00a3168,000, \u00a349,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1012",
+        "sentence": "Supplier B beats Supplier A only if its hosting cost is under \u00a326,000.",
+        "score": 0.0
+      },
+      {
+        "id": "D1013",
+        "sentence": "Supplier B beats Supplier A only if its hosting cost is under \u00a31,830.",
+        "score": 0.0
+      },
+      {
+        "id": "D1013",
+        "sentence": "At exactly \u00a31,830 they tie; above it Supplier A wins on cost.",
+        "score": 0.0
+      },
+      {
+        "id": "D1015",
+        "sentence": "Supplier A stays below Supplier B's known costs only if its migration and hosting costs together are under \u00a322,210.",
+        "score": 0.0
+      },
+      {
+        "id": "D1016",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3176,800, \u00a3160 below Supplier C.",
+        "score": 0.0
+      },
+      {
+        "id": "D1016",
+        "sentence": "Supplier C would overtake Supplier B if its estimated hosting fell below \u00a330,650.",
+        "score": 0.0
+      },
+      {
+        "id": "D1019",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3136,000, \u00a345,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1020",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3123,000, \u00a351,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1021",
+        "sentence": "Supplier B beats Supplier A only if its implementation cost is under \u00a310,820.",
+        "score": 0.0
+      }
+    ],
+    "items": [
+      {
+        "id": "D1000",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1000",
+        "sentence": "Supplier C beats Supplier A only if its implementation cost is under \u00a315,800.",
+        "score": 0.0
+      },
+      {
+        "id": "D1000",
+        "sentence": "At exactly \u00a315,800 they tie; above it Supplier A wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1001",
+        "sentence": "Supplier A has the lowest complete, cited total at \u00a3133,450, \u00a319,770 below Supplier B.",
+        "score": 0.4
+      },
+      {
+        "id": "D1001",
+        "sentence": "It rests on: Licence converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1001",
+        "sentence": "Hosting converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1002",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1002",
+        "sentence": "Supplier C beats Supplier A only if its implementation cost is under \u00a312,800.",
+        "score": 1.0
+      },
+      {
+        "id": "D1002",
+        "sentence": "At exactly \u00a312,800 they tie; above it Supplier A wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1003",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3109,810, \u00a366,360 below Supplier D.",
+        "score": 0.0
+      },
+      {
+        "id": "D1003",
+        "sentence": "It rests on: Licence converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1003",
+        "sentence": "Implementation converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1003",
+        "sentence": "Support converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1003",
+        "sentence": "Migration converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1003",
+        "sentence": "Hosting converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1004",
+        "sentence": "Supplier A has the lowest complete, cited total at \u00a3121,000, \u00a378,750 below Supplier D.",
+        "score": 0.4
+      },
+      {
+        "id": "D1004",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1005",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3197,000, \u00a39,000 below Supplier C.",
+        "score": 0.4
+      },
+      {
+        "id": "D1005",
+        "sentence": "It rests on: Support is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1006",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1006",
+        "sentence": "Supplier B beats Supplier C only if its hosting cost is under \u00a397,560.",
+        "score": 0.0
+      },
+      {
+        "id": "D1006",
+        "sentence": "At exactly \u00a397,560 they tie; above it Supplier C wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1007",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a398,000, \u00a351,600 below Supplier A.",
+        "score": 0.4
+      },
+      {
+        "id": "D1007",
+        "sentence": "It rests on: Implementation is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1007",
+        "sentence": "Hosting is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "Supplier D has the lowest complete, cited total at \u00a3122,450, \u00a33,550 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "It rests on: Licence converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "Implementation converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "Support converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "Migration converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "Hosting is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1008",
+        "sentence": "Hosting converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1009",
+        "sentence": "Supplier C has the lowest complete, cited total at \u00a3168,000, \u00a319,000 below Supplier B.",
+        "score": 0.4
+      },
+      {
+        "id": "D1009",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1010",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3143,650, \u00a323,350 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "It rests on: Licence converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Implementation is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Implementation converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Support is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Support converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Migration is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Migration converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1010",
+        "sentence": "Hosting converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1011",
+        "sentence": "Supplier C has the lowest complete, cited total at \u00a3168,000, \u00a349,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1011",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1012",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1012",
+        "sentence": "Supplier B beats Supplier A only if its hosting cost is under \u00a326,000.",
+        "score": 0.0
+      },
+      {
+        "id": "D1012",
+        "sentence": "At exactly \u00a326,000 they tie; above it Supplier A wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1013",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1013",
+        "sentence": "Supplier B beats Supplier A only if its hosting cost is under \u00a31,830.",
+        "score": 0.0
+      },
+      {
+        "id": "D1013",
+        "sentence": "At exactly \u00a31,830 they tie; above it Supplier A wins on cost.",
+        "score": 0.0
+      },
+      {
+        "id": "D1014",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3121,660, \u00a3151,340 below Supplier A.",
+        "score": 0.4
+      },
+      {
+        "id": "D1014",
+        "sentence": "It rests on: Licence converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1014",
+        "sentence": "Implementation converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1014",
+        "sentence": "Support converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1014",
+        "sentence": "Migration converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1014",
+        "sentence": "Hosting is described as estimated.",
+        "score": 1.0
+      },
+      {
+        "id": "D1014",
+        "sentence": "Hosting converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1015",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1015",
+        "sentence": "Supplier A stays below Supplier B's known costs only if its migration and hosting costs together are under \u00a322,210.",
+        "score": 0.0
+      },
+      {
+        "id": "D1015",
+        "sentence": "Supplier B's total is also incomplete, so no supplier can be ranked on cost yet.",
+        "score": 1.0
+      },
+      {
+        "id": "D1016",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3176,800, \u00a3160 below Supplier C.",
+        "score": 0.0
+      },
+      {
+        "id": "D1016",
+        "sentence": "Supplier C would overtake Supplier B if its estimated hosting fell below \u00a330,650.",
+        "score": 0.0
+      },
+      {
+        "id": "D1017",
+        "sentence": "Supplier C has the lowest complete, cited total at \u00a3119,290, \u00a362,710 below Supplier B.",
+        "score": 0.4
+      },
+      {
+        "id": "D1017",
+        "sentence": "It rests on: Licence converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1017",
+        "sentence": "Implementation converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1017",
+        "sentence": "Support converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1017",
+        "sentence": "Migration converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1017",
+        "sentence": "Hosting converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1018",
+        "sentence": "Supplier A has the lowest complete, cited total at \u00a3148,520, \u00a34,740 below Supplier B.",
+        "score": 0.4
+      },
+      {
+        "id": "D1018",
+        "sentence": "It rests on: Licence converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1018",
+        "sentence": "Support converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1018",
+        "sentence": "Migration converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1019",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3136,000, \u00a345,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1019",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1020",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3123,000, \u00a351,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1020",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1021",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1021",
+        "sentence": "Supplier B beats Supplier A only if its implementation cost is under \u00a310,820.",
+        "score": 0.0
+      },
+      {
+        "id": "D1021",
+        "sentence": "At exactly \u00a310,820 they tie; above it Supplier A wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1022",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3171,700, \u00a35,100 below Supplier C.",
+        "score": 0.4
+      },
+      {
+        "id": "D1022",
+        "sentence": "It rests on: Licence converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1022",
+        "sentence": "Implementation converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1022",
+        "sentence": "Support converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1022",
+        "sentence": "Migration converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1022",
+        "sentence": "Hosting converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1023",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3148,000, \u00a31,600 below Supplier D.",
+        "score": 0.4
+      },
+      {
+        "id": "D1023",
+        "sentence": "Supplier A would overtake Supplier B if its estimated hosting fell below \u00a323,970.",
+        "score": 1.0
+      },
+      {
+        "id": "D1024",
+        "sentence": "Supplier A has the lowest complete, cited total at \u00a384,000, \u00a3193,000 below Supplier B.",
+        "score": 0.4
+      },
+      {
+        "id": "D1024",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1025",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3101,150, \u00a362,850 below Supplier C.",
+        "score": 0.0
+      },
+      {
+        "id": "D1025",
+        "sentence": "It rests on: Licence converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 0.0
+      },
+      {
+        "id": "D1025",
+        "sentence": "Support converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 0.0
+      },
+      {
+        "id": "D1025",
+        "sentence": "Migration converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 0.0
+      },
+      {
+        "id": "D1025",
+        "sentence": "Hosting converted from EUR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1026",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3139,000, \u00a343,360 below Supplier A.",
+        "score": 0.4
+      },
+      {
+        "id": "D1026",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1027",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3137,000, \u00a354,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1027",
+        "sentence": "It rests on: Support is described as estimated.",
+        "score": 0.0
+      },
+      {
+        "id": "D1028",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1028",
+        "sentence": "Supplier A beats Supplier D only if its migration cost is under \u00a355,450.",
+        "score": 0.0
+      },
+      {
+        "id": "D1028",
+        "sentence": "At exactly \u00a355,450 they tie; above it Supplier D wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1029",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3120,320, \u00a31,680 below Supplier C.",
+        "score": 0.0
+      },
+      {
+        "id": "D1029",
+        "sentence": "It rests on: Licence converted from INR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1029",
+        "sentence": "Implementation is described as estimated.",
+        "score": 0.0
+      },
+      {
+        "id": "D1029",
+        "sentence": "Implementation converted from INR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1029",
+        "sentence": "Support converted from INR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1029",
+        "sentence": "Migration converted from INR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1029",
+        "sentence": "Hosting converted from INR at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1030",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1030",
+        "sentence": "Supplier A stays below Supplier B's known costs only if its hosting cost is under \u00a363,500.",
+        "score": 0.0
+      },
+      {
+        "id": "D1030",
+        "sentence": "Supplier B's total is also incomplete, so no supplier can be ranked on cost yet.",
+        "score": 1.0
+      },
+      {
+        "id": "D1031",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1031",
+        "sentence": "Supplier A beats Supplier B only if its implementation cost is under \u00a316,920.",
+        "score": 0.0
+      },
+      {
+        "id": "D1031",
+        "sentence": "At exactly \u00a316,920 they tie; above it Supplier B wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1032",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1032",
+        "sentence": "Supplier A beats Supplier D only if its support cost is under \u00a328,590.",
+        "score": 0.0
+      },
+      {
+        "id": "D1032",
+        "sentence": "At exactly \u00a328,590 they tie; above it Supplier D wins on cost.",
+        "score": 1.0
+      },
+      {
+        "id": "D1033",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3136,000, \u00a311,000 below Supplier C.",
+        "score": 0.0
+      },
+      {
+        "id": "D1033",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1034",
+        "sentence": "Supplier A has the lowest complete, cited total at \u00a3102,700, \u00a3129,300 below Supplier B.",
+        "score": 0.4
+      },
+      {
+        "id": "D1034",
+        "sentence": "It rests on: Licence converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1034",
+        "sentence": "Support converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1034",
+        "sentence": "Migration converted from USD at demo-rates-2026-12-15 demonstration rates.",
+        "score": 1.0
+      },
+      {
+        "id": "D1035",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1035",
+        "sentence": "Supplier B beats Supplier A only if its support and migration costs together are under \u00a334,300.",
+        "score": 0.0
+      },
+      {
+        "id": "D1035",
+        "sentence": "At exactly \u00a334,300 they tie; above it Supplier A wins on cost.",
+        "score": 0.0
+      },
+      {
+        "id": "D1036",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1036",
+        "sentence": "Supplier C beats Supplier A only if its hosting cost is under \u00a32,960.",
+        "score": 0.0
+      },
+      {
+        "id": "D1036",
+        "sentence": "At exactly \u00a32,960 they tie; above it Supplier A wins on cost.",
+        "score": 0.0
+      },
+      {
+        "id": "D1037",
+        "sentence": "Supplier A has the lowest complete, cited total at \u00a3139,000, \u00a316,000 below Supplier B.",
+        "score": 0.4
+      },
+      {
+        "id": "D1037",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1038",
+        "sentence": "Supplier B has the lowest complete, cited total at \u00a3242,000, \u00a340,000 below Supplier A.",
+        "score": 0.0
+      },
+      {
+        "id": "D1038",
+        "sentence": "Every figure in its total is cited and no open gap can change the result.",
+        "score": 0.4
+      },
+      {
+        "id": "D1039",
+        "sentence": "No winner can be justified yet.",
+        "score": 0.4
+      },
+      {
+        "id": "D1039",
+        "sentence": "Supplier C stays below Supplier B's known costs only if its support cost is under \u00a388,180.",
+        "score": 0.0
+      },
+      {
+        "id": "D1039",
+        "sentence": "Supplier B's total is also incomplete, so no supplier can be ranked on cost yet.",
+        "score": 1.0
+      }
+    ]
+  },
+  "llm_baseline": {
+    "status": "not_run",
+    "reason": "No language-model API key was configured. See eval/llm_baseline.py."
+  },
+  "baseline_note": "The baseline is a rule: first price on each quote, missing costs counted as zero. It is not a language model."
+}

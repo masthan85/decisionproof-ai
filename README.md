@@ -1,1 +1,61 @@
-# decisionproof-ai
+# DecisionProof AI
+
+Supplier quotes are written to look cheap. DecisionProof reads them, cites every figure it uses, keeps unknown costs unknown, and tells the buyer the exact amount at which the decision would change. It will not recommend a supplier until the evidence supports one.
+
+Built for Future AGI Hacks (Track 01). All organisations, people and documents in this repository are synthetic.
+
+## What it does, in one example
+
+Four suppliers bid for a three-year data platform. Supplier B has the lowest licence price. DecisionProof reads B's spreadsheet and email and finds implementation, support, migration and estimated hosting on top: B looks £18,000 cheaper than A but costs £26,000 more. Supplier D's migration price is "to be confirmed", so D totals £145,000 plus an unknown. DecisionProof refuses to call a winner and works out why: D beats A only if migration is under £5,000. It drafts one question to D, the buyer approves it, D replies £7,500 in the sandbox inbox, and the decision becomes "Verified recommendation: Supplier A, £2,500 below Supplier D". The approver awards it, and every step sits in a hash-chained audit log.
+
+None of these results are hardcoded. They are computed from the five files in `demo-data/suppliers`, and a judge can type any value for D's migration and watch the decision move.
+
+## Run it
+
+Requirements: Python 3.12+, Node 22, and optionally Tesseract for scanned documents.
+
+```bash
+make setup            # virtual environment and npm packages
+make api              # FastAPI on http://localhost:8000 (SQLite by default)
+make web              # Next.js on http://localhost:3000
+```
+
+Open http://localhost:3000, continue as Priya Shah and choose "Start the demonstration".
+
+With Docker: `cp .env.example .env && docker compose up --build` starts PostgreSQL, the API and the web app on localhost. The Compose file is written but was not run in the build environment (no Docker daemon there); the API and its migrations were run against PostgreSQL 16 directly.
+
+## Check it
+
+```bash
+make test             # backend: 58 tests
+make e2e              # Playwright: full demo journey and layout checks at desktop, tablet and mobile widths
+make eval             # 160 labelled scenarios, writes eval/results/latest.json
+```
+
+Results from the build environment are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+
+## Future AGI
+
+Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI traceAI (agent, tool, guardrail and LLM spans). Without keys, spans are still recorded locally and shown on the Agent trace screen. Evaluation uses Future AGI `ai-evaluation` (local engine). Export to the Future AGI cloud has **not** been verified, because no keys were available during the build. See [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md).
+
+## Documents
+
+| Topic | File |
+| --- | --- |
+| Product requirements | [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) |
+| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Decision engine | [docs/DECISION_ENGINE.md](docs/DECISION_ENGINE.md) |
+| Agent workflows | [docs/AGENT_WORKFLOWS.md](docs/AGENT_WORKFLOWS.md) |
+| Data model | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |
+| API | [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) (live OpenAPI at `/api/docs`) |
+| Design system | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) |
+| Security and privacy | [docs/SECURITY.md](docs/SECURITY.md), [docs/PRIVACY.md](docs/PRIVACY.md) |
+| Evaluation | [docs/EVALUATION_METHODOLOGY.md](docs/EVALUATION_METHODOLOGY.md), [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md) |
+| Competitors and innovation | [docs/COMPETITOR_ANALYSIS.md](docs/COMPETITOR_ANALYSIS.md), [docs/INNOVATION.md](docs/INNOVATION.md) |
+| Demo and judging | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md), [docs/JUDGES_QA.md](docs/JUDGES_QA.md), [docs/HACKATHON_SUBMISSION.md](docs/HACKATHON_SUBMISSION.md) |
+| Deployment and release | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
+| Build log and defects | [PROGRESS.md](PROGRESS.md) |
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The licence choice belongs to the author and should be confirmed before public release.

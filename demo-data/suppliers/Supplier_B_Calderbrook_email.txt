@@ -1,0 +1,11 @@
+From: bids@calderbrook.example
+To: procurement@harrowden.example
+Subject: Re: RFQ DP-0142 · our pricing
+
+SYNTHETIC DEMONSTRATION DOCUMENT · fictional organisation · not a real offer
+
+Thank you for the opportunity. Our licence pricing is in the attached workbook.
+One-off implementation fee of £12,000.
+Data migration: £8,000 fixed.
+We would be delighted to present in person.
+Calderbrook Systems bids team

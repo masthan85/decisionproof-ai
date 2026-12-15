@@ -1,0 +1,469 @@
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import audit, llm, seed, tracing, workflow
+from .db import (Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
+                 Supplier, TraceSpan, User, init_db)
+from .engine.rfq import rfq_docx
+from .ingestion.readers import MAX_BYTES
+from .money import DEMO_RATES_TO_GBP, DEMO_RATES_VERSION
+
+ROOT = Path(__file__).resolve().parents[2]
+SESSION_TTL = timedelta(hours=int(os.getenv("SESSION_TTL_HOURS", "12")))
+app = FastAPI(title="DecisionProof AI", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(","),
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.exception_handler(workflow.WorkflowError)
+async def wf_error(_: Request, exc: workflow.WorkflowError):
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+
+@app.exception_handler(Exception)
+async def any_error(_: Request, exc: Exception):  # never leak internals
+    return JSONResponse({"detail": "Something went wrong. The error was recorded."}, status_code=500)
+
+
+@app.on_event("startup")
+def _startup():
+    init_db()
+    tracing.setup()
+    with SessionLocal() as db:
+        seed.ensure_demo(db)
+        db.commit()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+        tracing.flush()
+
+
+def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("bearer "):
+        raise HTTPException(401, "Sign in required")
+    h = hashlib.sha256(auth[7:].strip().encode()).hexdigest()
+    tok = db.get(SessionToken, h)
+    if not tok:
+        raise HTTPException(401, "Session expired")
+    created = tok.created_at if tok.created_at.tzinfo else tok.created_at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) - created > SESSION_TTL:
+        db.delete(tok)
+        raise HTTPException(401, "Session expired")
+    return db.get(User, tok.user_id)
+
+
+def need(user: User, *roles: str):
+    if user.role not in roles:
+        raise HTTPException(403, "Your role cannot do this")
+
+
+def event_for(db: Session, user: User, event_id: int) -> Event:
+    ev = db.get(Event, event_id)
+    if not ev or ev.workspace_id != user.workspace_id or user.role == "supplier":
+        raise HTTPException(404, "Not found")  # same answer for absent and forbidden
+    return ev
+
+
+def latest_version(db: Session, ev: Event):
+    return db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
+
+
+# ---------------- auth (demonstration sign-in) ----------------
+
+@app.get("/api/auth/users")
+def demo_users(db: Session = Depends(get_db)):
+    ws = seed.ensure_demo(db)
+    return [{"id": u.id, "name": u.name, "title": u.title, "role": u.role, "supplier": u.supplier_name}
+            for u in db.scalars(select(User).where(User.workspace_id == ws.id)).all()]
+
+
+class Login(BaseModel):
+    user_id: int
+
+
+@app.post("/api/auth/login")
+def login(body: Login, db: Session = Depends(get_db)):
+    u = db.get(User, body.user_id)
+    if not u:
+        raise HTTPException(404, "Unknown user")
+    token = secrets.token_urlsafe(32)
+    db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=u.id))
+    return {"token": token, "user": {"id": u.id, "name": u.name, "title": u.title, "role": u.role, "supplier": u.supplier_name}}
+
+
+@app.get("/api/me")
+def me(user: User = Depends(current_user)):
+    return {"id": user.id, "name": user.name, "title": user.title, "role": user.role, "supplier": user.supplier_name}
+
+
+# ---------------- events ----------------
+
+def event_summary(db: Session, ev: Event) -> dict:
+    lv = latest_version(db, ev)
+    return {"id": ev.id, "title": ev.title, "stage": ev.stage, "is_demo": bool(ev.is_demo), "created_at": ev.created_at,
+            "state": lv.state if lv else None, "state_label": lv.snapshot["decision"]["state_label"] if lv else None,
+            "recommended": lv.recommended if lv else None, "award": ev.award,
+            "suppliers": len(db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()),
+            "documents": len(db.scalars(select(Document).where(Document.event_id == ev.id)).all())}
+
+
+@app.get("/api/events")
+def list_events(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    evs = db.scalars(select(Event).where(Event.workspace_id == user.workspace_id).order_by(Event.id.desc())).all()
+    return [event_summary(db, e) for e in evs]
+
+
+class NewEvent(BaseModel):
+    title: str = Field(min_length=3, max_length=200)
+    requirement: str = Field(min_length=20, max_length=8000)
+
+
+@app.post("/api/events")
+def new_event(body: NewEvent, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    ev = workflow.create_event(db, user, body.title, body.requirement)
+    return {"id": ev.id}
+
+
+@app.get("/api/events/{event_id}")
+def get_event(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = event_for(db, user, event_id)
+    lv = latest_version(db, ev)
+    docs = db.scalars(select(Document).where(Document.event_id == ev.id).order_by(Document.id)).all()
+    sups = db.scalars(select(Supplier).where(Supplier.event_id == ev.id).order_by(Supplier.id)).all()
+    return {
+        **event_summary(db, ev), "requirement": ev.requirement, "spec": ev.spec, "criteria": ev.criteria,
+        "criteria_version": ev.criteria_version, "criteria_hash": ev.criteria_hash, "criteria_approved_by": ev.criteria_approved_by,
+        "rfq": ev.rfq, "rfq_status": ev.rfq_status,
+        "supplier_list": [{"name": s.name, "organisation": s.organisation, "eligibility": s.eligibility} for s in sups],
+        "document_list": [{"id": d.id, "supplier": d.supplier, "name": d.name, "version": d.version, "status": d.status,
+                           "error": d.error, "pages": d.pages, "size": d.size, "source": d.source, "warnings": d.warnings,
+                           "spans": len(d.spans or []), "created_at": d.created_at} for d in docs],
+        "analysis": ({"version": lv.version, "trigger": lv.trigger, "created_at": lv.created_at, "changes": lv.change_summary, **lv.snapshot}
+                     if lv else None),
+    }
+
+
+class CriteriaBody(BaseModel):
+    criteria: dict
+
+
+@app.put("/api/events/{event_id}/criteria")
+def put_criteria(event_id: int, body: CriteriaBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    workflow.update_criteria(db, user, event_for(db, user, event_id), body.criteria)
+    return {"ok": True}
+
+
+@app.post("/api/events/{event_id}/criteria/approve")
+def approve_criteria(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver")
+    ev = workflow.approve_criteria(db, user, event_for(db, user, event_id))
+    return {"fingerprint": ev.criteria_hash, "version": ev.criteria_version}
+
+
+class RfqBody(BaseModel):
+    markdown: str | None = Field(default=None, max_length=50000)
+
+
+@app.post("/api/events/{event_id}/rfq/approve")
+def approve_rfq(event_id: int, body: RfqBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    workflow.approve_rfq(db, user, event_for(db, user, event_id), body.markdown)
+    return {"ok": True}
+
+
+@app.get("/api/events/{event_id}/rfq.{fmt}")
+def export_rfq(event_id: int, fmt: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = event_for(db, user, event_id)
+    if not ev.rfq:
+        raise HTTPException(409, "Approve the criteria to generate the request")
+    md = ev.rfq["markdown"]
+    if fmt == "md":
+        return Response(md, media_type="text/markdown", headers={"Content-Disposition": f'attachment; filename="RFQ-{ev.id}.md"'})
+    if fmt == "docx":
+        return Response(rfq_docx(md), media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        headers={"Content-Disposition": f'attachment; filename="RFQ-{ev.id}.docx"'})
+    raise HTTPException(404, "Unknown format")
+
+
+class SupplierBody(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    organisation: str = Field(default="", max_length=160)
+
+
+@app.post("/api/events/{event_id}/suppliers")
+def add_supplier(event_id: int, body: SupplierBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    s = workflow.add_supplier(db, event_for(db, user, event_id), body.name, body.organisation)
+    return {"name": s.name}
+
+
+@app.post("/api/events/{event_id}/documents")
+async def upload(event_id: int, supplier: str = Form(...), file: UploadFile = File(...),
+                 user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    ev = event_for(db, user, event_id)
+    data = await file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "The file is larger than 10 MB")
+    d = workflow.add_document(db, user, ev, supplier, file.filename or "document", data)
+    return {"id": d.id, "status": d.status, "error": d.error}
+
+
+@app.get("/api/documents/{doc_id}")
+def get_document(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    d = db.get(Document, doc_id)
+    if not d:
+        raise HTTPException(404, "Not found")
+    event_for(db, user, d.event_id)
+    return {"id": d.id, "name": d.name, "supplier": d.supplier, "version": d.version, "status": d.status, "error": d.error,
+            "pages": d.pages, "spans": d.spans or [], "source": d.source, "is_pdf": d.name.lower().endswith(".pdf"),
+            "sha256": d.sha256, "warnings": d.warnings}
+
+
+@app.get("/api/documents/{doc_id}/page/{page}")
+def page_image(doc_id: int, page: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    d = db.get(Document, doc_id)
+    if not d or not d.name.lower().endswith(".pdf"):
+        raise HTTPException(404, "Not found")
+    event_for(db, user, d.event_id)
+    import fitz
+
+    pdf = fitz.open(d.path)
+    if not 1 <= page <= len(pdf):
+        raise HTTPException(404, "No such page")
+    pix = pdf[page - 1].get_pixmap(dpi=110)
+    return Response(pix.tobytes("png"), media_type="image/png")
+
+
+# ---------------- analysis ----------------
+
+@app.post("/api/events/{event_id}/analyse")
+def analyse(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    dv = workflow.analyse(db, user, event_for(db, user, event_id), "Buyer ran the analysis")
+    return {"version": dv.version, "state": dv.state}
+
+
+class WhatIf(BaseModel):
+    overrides: dict[str, str]
+
+
+@app.post("/api/events/{event_id}/whatif")
+def whatif(event_id: int, body: WhatIf, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    return workflow.whatif(db, event_for(db, user, event_id), body.overrides)
+
+
+@app.get("/api/events/{event_id}/versions")
+def versions(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = event_for(db, user, event_id)
+    return [{"version": v.version, "trigger": v.trigger, "state": v.state, "state_label": v.snapshot["decision"]["state_label"],
+             "recommended": v.recommended, "changes": v.change_summary, "created_at": v.created_at,
+             "totals": {s: x["display"] + ("" if x["complete"] else " + unknown") for s, x in v.snapshot["suppliers"].items()},
+             "explanation": v.snapshot["decision"]["explanation"]}
+            for v in db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version)).all()]
+
+
+# ---------------- clarifications ----------------
+
+def clar_dict(c: Clarification) -> dict:
+    return {"id": c.id, "supplier": c.supplier, "question": c.question, "status": c.status, "detail": c.detail,
+            "approved_by": c.approved_by, "response": c.response, "created_at": c.created_at, "updated_at": c.updated_at}
+
+
+@app.get("/api/events/{event_id}/clarifications")
+def clarifications(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = event_for(db, user, event_id)
+    return [clar_dict(c) for c in db.scalars(select(Clarification).where(Clarification.event_id == ev.id).order_by(Clarification.id)).all()]
+
+
+class ClarAction(BaseModel):
+    action: str
+    text: str | None = Field(default=None, max_length=2000)
+
+
+@app.post("/api/clarifications/{cid}")
+def act_clarification(cid: int, body: ClarAction, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    c = db.get(Clarification, cid)
+    if not c:
+        raise HTTPException(404, "Not found")
+    event_for(db, user, c.event_id)
+    return clar_dict(workflow.decide_clarification(db, user, c, body.action, body.text))
+
+
+@app.get("/api/supplier/inbox")
+def inbox(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "supplier")
+    rows = db.scalars(select(Clarification).join(Event, Event.id == Clarification.event_id)
+                      .where(Clarification.supplier == user.supplier_name, Event.workspace_id == user.workspace_id,
+                             Clarification.status.in_(["sent", "answered"])).order_by(Clarification.id.desc())).all()
+    # Suppliers see the question, never the buyer's thresholds or rival information.
+    return [{"id": c.id, "event_id": c.event_id, "question": c.question, "status": c.status, "response": c.response,
+             "sent_at": c.updated_at} for c in rows]
+
+
+class Reply(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+
+
+@app.post("/api/supplier/clarifications/{cid}/reply")
+def reply(cid: int, body: Reply, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "supplier")
+    c = db.get(Clarification, cid)
+    if not c or db.get(Event, c.event_id).workspace_id != user.workspace_id:
+        raise HTTPException(404, "Not found")
+    dv = workflow.supplier_reply(db, user, c, body.text)
+    return {"received": True, "decision_version": dv.version}
+
+
+# ---------------- award, report, audit ----------------
+
+class AwardBody(BaseModel):
+    action: str
+    version: int
+    supplier: str | None = None
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+@app.post("/api/events/{event_id}/award")
+def award(event_id: int, body: AwardBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = workflow.award(db, user, event_for(db, user, event_id), body.action, body.version, body.supplier, body.reason)
+    return ev.award
+
+
+@app.get("/api/events/{event_id}/approvals")
+def approvals(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = event_for(db, user, event_id)
+    return [{"gate": a.gate, "outcome": a.outcome, "reason": a.reason, "actor": a.actor, "role": a.role, "ref": a.ref,
+             "created_at": a.created_at} for a in db.scalars(select(Approval).where(Approval.event_id == ev.id).order_by(Approval.id)).all()]
+
+
+@app.get("/api/events/{event_id}/audit")
+def get_audit(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = event_for(db, user, event_id)
+    rows = db.scalars(select(AuditEntry).where(AuditEntry.event_id == ev.id).order_by(AuditEntry.seq)).all()
+    return {"verification": audit.verify(db, ev.id),
+            "entries": [{"seq": r.seq, "actor": r.actor, "action": r.action, "detail": r.detail, "hash": r.hash,
+                         "prev_hash": r.prev_hash, "created_at": r.created_at} for r in rows]}
+
+
+@app.get("/api/events/{event_id}/report")
+def report(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ev = event_for(db, user, event_id)
+    lv = latest_version(db, ev)
+    if not lv:
+        raise HTTPException(409, "No analysis yet")
+    from .report import build_report
+
+    return build_report(ev, lv, versions(event_id, user, db), approvals(event_id, user, db))
+
+
+@app.get("/api/events/{event_id}/report.md")
+def report_md(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from .report import to_markdown
+
+    r = report(event_id, user, db)
+    return Response(to_markdown(r), media_type="text/markdown",
+                    headers={"Content-Disposition": f'attachment; filename="DecisionProof-report-{event_id}.md"'})
+
+
+# ---------------- traces, reliability, settings ----------------
+
+@app.get("/api/traces")
+def traces(event_id: int | None = None, limit: int = 200, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    if event_id is not None:
+        event_for(db, user, event_id)
+    qy = select(TraceSpan).order_by(TraceSpan.id.desc()).limit(min(limit, 1000))
+    if event_id is not None:
+        qy = qy.where(TraceSpan.event_id == event_id)
+    return [{"trace_id": t.trace_id, "span_id": t.span_id, "parent_id": t.parent_id, "name": t.name, "kind": t.kind,
+             "start": t.start, "duration_ms": t.duration_ms, "status": t.status, "attributes": t.attributes,
+             "exported": bool(t.exported_to_future_agi)} for t in db.scalars(qy).all()]
+
+
+@app.get("/api/reliability")
+def reliability(user: User = Depends(current_user)):
+    p = ROOT / "eval" / "results" / "latest.json"
+    if not p.exists():
+        return {"available": False, "detail": "No evaluation has been run yet. Run `make eval`."}
+    return {"available": True, **json.loads(p.read_text())}
+
+
+@app.get("/api/settings/status")
+def status(user: User = Depends(current_user)):
+    return {
+        "future_agi_tracing": tracing.STATUS,
+        "future_agi_evals": {"local_engine": True, "cloud": bool(os.getenv("FI_API_KEY"))},
+        "language_model": {"provider": llm.PROVIDER, "available": llm.available(),
+                           "detail": "Optional. The decision engine runs without a model."},
+        "database": "postgresql" if os.getenv("DATABASE_URL", "").startswith("postgres") else "sqlite",
+        "rates": {"version": DEMO_RATES_VERSION, "to_gbp": {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()},
+                  "label": "Demonstration rates, not live market rates"},
+        "upload_limit_mb": MAX_BYTES // (1024 * 1024),
+        "trace_masking": os.getenv("MASK_TRACE_VALUES", "false"),
+        "external_messages": "Disabled. Supplier communication is a sandbox.",
+    }
+
+
+# ---------------- demonstration mode ----------------
+
+@app.post("/api/demo/reset")
+def demo_reset(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    ev = seed.reset_demo(db, user)
+    return {"event_id": ev.id}
+
+
+@app.post("/api/demo/{event_id}/load-responses")
+def demo_load(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    ev = event_for(db, user, event_id)
+    if not ev.is_demo:
+        raise HTTPException(409, "Only the demonstration event can load synthetic responses")
+    docs = seed.load_demo_responses(db, user, ev)
+    dv = workflow.analyse(db, user, ev, "Supplier responses received")
+    return {"documents": [{"name": d.name, "status": d.status} for d in docs], "version": dv.version, "state": dv.state}
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True}

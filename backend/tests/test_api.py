@@ -1,0 +1,169 @@
+import io
+
+from conftest import login
+
+
+def test_requires_sign_in(client):
+    assert client.get("/api/events").status_code == 401
+    assert client.get("/api/events", headers={"Authorization": "Bearer nonsense"}).status_code == 401
+
+
+def test_full_demo_flow(client, h, demo_event):
+    ev = demo_event
+    e = client.get(f"/api/events/{ev}", headers=h["buyer"]).json()
+    assert e["analysis"]["decision"]["state"] == "insufficient_evidence"
+    clar = client.get(f"/api/events/{ev}/clarifications", headers=h["buyer"]).json()
+    assert len(clar) == 1 and clar[0]["supplier"] == "Supplier D" and clar[0]["status"] == "draft"
+    # supplier cannot see drafts
+    assert client.get("/api/supplier/inbox", headers=h["Supplier D"]).json() == []
+    assert client.post(f"/api/clarifications/{clar[0]['id']}", headers=h["buyer"], json={"action": "approve"}).json()["status"] == "sent"
+    inbox = client.get("/api/supplier/inbox", headers=h["Supplier D"]).json()
+    assert len(inbox) == 1 and "threshold" not in inbox[0] and "detail" not in inbox[0]
+    assert client.get("/api/supplier/inbox", headers=h["Supplier A"]).json() == []
+    assert client.post(f"/api/supplier/clarifications/{clar[0]['id']}/reply", headers=h["Supplier A"], json={"text": "£1"}).status_code == 403
+    r = client.post(f"/api/supplier/clarifications/{clar[0]['id']}/reply", headers=h["Supplier D"],
+                    json={"text": "Our fixed price for data migration is £7,500."})
+    assert r.status_code == 200
+    vs = client.get(f"/api/events/{ev}/versions", headers=h["buyer"]).json()
+    assert vs[-1]["recommended"] == "Supplier A" and vs[-1]["state"] == "verified_recommendation"
+    assert any("from unknown to £7,500" in c for c in vs[-1]["changes"])
+    # award gate
+    assert client.post(f"/api/events/{ev}/award", headers=h["buyer"], json={"action": "approve", "version": vs[-1]["version"]}).status_code == 403
+    assert client.post(f"/api/events/{ev}/award", headers=h["approver"], json={"action": "approve", "version": vs[0]["version"]}).status_code == 409
+    ok = client.post(f"/api/events/{ev}/award", headers=h["approver"], json={"action": "approve", "version": vs[-1]["version"]})
+    assert ok.status_code == 200 and ok.json()["supplier"] == "Supplier A"
+    assert client.post(f"/api/events/{ev}/award", headers=h["approver"], json={"action": "approve", "version": vs[-1]["version"]}).status_code == 409
+    audit = client.get(f"/api/events/{ev}/audit", headers=h["auditor"]).json()
+    assert audit["verification"]["valid"] is True
+
+
+def test_cannot_approve_without_justified_recommendation(client, h, demo_event):
+    v = client.get(f"/api/events/{demo_event}/versions", headers=h["buyer"]).json()[-1]["version"]
+    r = client.post(f"/api/events/{demo_event}/award", headers=h["approver"], json={"action": "approve", "version": v})
+    assert r.status_code in (400, 409)
+    short = client.post(f"/api/events/{demo_event}/award", headers=h["approver"],
+                        json={"action": "override", "version": v, "supplier": "Supplier A", "reason": "ok"})
+    assert short.status_code == 422
+    good = client.post(f"/api/events/{demo_event}/award", headers=h["approver"],
+                       json={"action": "override", "version": v, "supplier": "Supplier A",
+                             "reason": "Board accepted the migration risk in writing on 15 December."})
+    assert good.status_code == 200 and good.json()["outcome"] == "override"
+
+
+def test_whatif_validation_and_no_persistence(client, h, demo_event):
+    url = f"/api/events/{demo_event}/whatif"
+    for bad in ["-5", "abc", "NaN", "Infinity", "1e20"]:
+        assert client.post(url, headers=h["buyer"], json={"overrides": {"Supplier D::migration": bad}}).status_code == 400
+    r = client.post(url, headers=h["buyer"], json={"overrides": {"Supplier D::migration": "3000"}}).json()
+    assert r["decision"]["recommended"] == "Supplier D"
+    vs = client.get(f"/api/events/{demo_event}/versions", headers=h["buyer"]).json()
+    assert len(vs) == 1  # a what-if is never saved as a decision version
+
+
+def test_workspace_isolation(client, users, demo_event):
+    from app.db import SessionLocal, User
+
+    with SessionLocal() as db:
+        oid = db.query(User).filter(User.name == "Outside buyer").one().id
+    outsider = login(client, oid)
+    assert client.get(f"/api/events/{demo_event}", headers=outsider).status_code == 404
+    assert client.post(f"/api/events/{demo_event}/whatif", headers=outsider, json={"overrides": {}}).status_code == 404
+    assert all(e["id"] != demo_event for e in client.get("/api/events", headers=outsider).json())
+
+
+def test_supplier_cannot_read_event(client, h, demo_event):
+    assert client.get(f"/api/events/{demo_event}", headers=h["Supplier D"]).status_code == 404
+    assert client.get("/api/events", headers=h["Supplier D"]).status_code == 403
+
+
+def test_auditor_is_read_only(client, h, demo_event):
+    assert client.post(f"/api/events/{demo_event}/analyse", headers=h["auditor"]).status_code == 403
+    assert client.get(f"/api/events/{demo_event}/report", headers=h["auditor"]).status_code == 200
+
+
+def test_upload_validation(client, h, demo_event):
+    url = f"/api/events/{demo_event}/documents"
+    r = client.post(url, headers=h["buyer"], data={"supplier": "Supplier A"}, files={"file": ("evil.exe", b"MZ..", "application/octet-stream")})
+    assert r.status_code == 200 and r.json()["status"] == "unreadable"
+    big = b"a" * (10 * 1024 * 1024 + 10)
+    assert client.post(url, headers=h["buyer"], data={"supplier": "Supplier A"}, files={"file": ("big.txt", big, "text/plain")}).status_code == 413
+    r = client.post(url, headers=h["buyer"], data={"supplier": "Supplier Z"}, files={"file": ("x.txt", b"Licence \xc2\xa31", "text/plain")})
+    assert r.status_code in (400, 404)
+    r = client.post(url, headers=h["buyer"], data={"supplier": "Supplier A"}, files={"file": ("../../etc/passwd.txt", b"hello", "text/plain")})
+    assert r.status_code == 200
+    d = client.get(f"/api/documents/{r.json()['id']}", headers=h["buyer"]).json()
+    assert "/" not in d["name"] and ".." not in d["name"]
+
+
+def test_duplicate_upload_ignored(client, h, demo_event):
+    from app.demo.generate import demo_set
+
+    name, data = dict(demo_set())["Supplier A"][0]
+    before = len(client.get(f"/api/events/{demo_event}", headers=h["buyer"]).json()["document_list"])
+    client.post(f"/api/events/{demo_event}/documents", headers=h["buyer"], data={"supplier": "Supplier A"}, files={"file": (name, data, "application/pdf")})
+    after = len(client.get(f"/api/events/{demo_event}", headers=h["buyer"]).json()["document_list"])
+    assert before == after
+
+
+def test_criteria_reapproval_versions(client, h, demo_event):
+    e = client.get(f"/api/events/{demo_event}", headers=h["buyer"]).json()
+    crit = dict(e["criteria"]); crit["term_months"] = 24
+    assert client.put(f"/api/events/{demo_event}/criteria", headers=h["buyer"], json={"criteria": crit}).status_code == 200
+    e2 = client.get(f"/api/events/{demo_event}", headers=h["buyer"]).json()
+    assert e2["criteria_version"] == e["criteria_version"] + 1 and e2["criteria_approved_by"] is None
+
+
+def test_audit_tamper_detected(client, h, demo_event):
+    from app.db import AuditEntry, SessionLocal
+
+    with SessionLocal() as db:
+        row = db.query(AuditEntry).filter(AuditEntry.event_id == demo_event).order_by(AuditEntry.seq).first()
+        row.detail = {"tampered": True}
+        db.commit()
+    v = client.get(f"/api/events/{demo_event}/audit", headers=h["auditor"]).json()["verification"]
+    assert v["valid"] is False
+
+
+def test_traces_recorded(client, h, demo_event):
+    spans = client.get(f"/api/traces?event_id={demo_event}", headers=h["buyer"]).json()
+    kinds = {s["kind"] for s in spans}
+    assert {"AGENT", "TOOL", "GUARDRAIL"} <= kinds or {"TOOL", "GUARDRAIL"} <= kinds
+    assert all(not s["exported"] for s in spans)  # no Future AGI keys in tests: nothing claims export
+
+
+def test_rfq_exports(client, h, demo_event):
+    assert "not stated, never as zero" in client.get(f"/api/events/{demo_event}/rfq.md", headers=h["buyer"]).text
+    r = client.get(f"/api/events/{demo_event}/rfq.docx", headers=h["buyer"])
+    assert r.status_code == 200 and r.content[:2] == b"PK"
+
+
+def test_pdf_page_render(client, h, demo_event):
+    docs = client.get(f"/api/events/{demo_event}", headers=h["buyer"]).json()["document_list"]
+    pdf = [d for d in docs if d["name"].endswith(".pdf")][0]
+    r = client.get(f"/api/documents/{pdf['id']}/page/1", headers=h["buyer"])
+    assert r.status_code == 200 and r.content[:4] == b"\x89PNG"
+    assert client.get(f"/api/documents/{pdf['id']}/page/99", headers=h["buyer"]).status_code == 404
+
+
+def test_security_headers(client):
+    r = client.get("/api/health")
+    assert r.headers["X-Content-Type-Options"] == "nosniff" and r.headers["X-Frame-Options"] == "DENY"
+
+
+def test_settings_status_honest(client, h):
+    s = client.get("/api/settings/status", headers=h["buyer"]).json()
+    assert s["future_agi_tracing"]["future_agi"] == "not_configured"
+    assert s["language_model"]["available"] is False
+
+
+def test_expired_session_rejected(client, users):
+    from datetime import datetime, timedelta, timezone
+    from app.db import SessionLocal, SessionToken
+    import hashlib
+
+    hdr = login(client, users["Priya Shah"]["id"])
+    h = hashlib.sha256(hdr["Authorization"][7:].encode()).hexdigest()
+    with SessionLocal() as db:
+        db.get(SessionToken, h).created_at = datetime.now(timezone.utc) - timedelta(hours=13)
+        db.commit()
+    assert client.get("/api/me", headers=hdr).status_code == 401

@@ -1,0 +1,371 @@
+"""The DecisionProof agent workflow: explicit state, persisted checkpoints and human approval gates.
+
+Stages: intake -> criteria_approved -> rfq_sent -> collecting -> analysed -> clarifying -> awarded.
+Each step is traced. The deterministic engine decides; the optional model only drafts and proposes.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+from decimal import Decimal
+from pathlib import Path
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from . import audit, llm
+from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, User, now)
+from .engine.challenge import criteria_fingerprint
+from .engine.intake import draft_spec, normalise_weights
+from .engine.pipeline import Analysis, DocInput, run
+from .engine.rfq import build_rfq
+from .engine.types import CATEGORY_LABEL
+from .ingestion.readers import Span, UnreadableDocument, read_document
+from .money import DEMO_RATES_VERSION, fmt, q
+from .tracing import mask, span
+
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", Path(__file__).resolve().parents[1] / "data" / "uploads"))
+
+
+class WorkflowError(Exception):
+    def __init__(self, msg: str, status: int = 400):
+        super().__init__(msg)
+        self.status = status
+
+
+# ---------------- intake and criteria ----------------
+
+def create_event(db: Session, user: User, title: str, requirement: str, demo: bool = False) -> Event:
+    with span("agent.intake", "AGENT", None, **{"decisionproof.step": "requirement_intake"}):
+        spec = draft_spec(requirement)
+        ev = Event(workspace_id=user.workspace_id, title=title.strip()[:200], requirement=requirement.strip(), spec=spec,
+                   criteria=spec["criteria"], stage="intake", is_demo=1 if demo else 0)
+        db.add(ev)
+        db.flush()
+        audit.record(db, ev.id, user.name, "event_created", {"title": ev.title, "requirements": len(spec["functional"]),
+                                                              "open_questions": len(spec["questions"])})
+    return ev
+
+
+def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event:
+    if ev.criteria_hash:
+        # Approved criteria are versioned, never silently altered.
+        ev.criteria_version += 1
+        ev.criteria_hash = None
+        ev.criteria_approved_by = None
+        audit.record(db, ev.id, user.name, "criteria_reopened", {"version": ev.criteria_version})
+    mode = criteria.get("mode", "cost")
+    if mode not in ("cost", "weighted"):
+        raise WorkflowError("Mode must be cost or weighted")
+    normalise_weights(criteria.get("weights", {"cost": "100"}))
+    term = int(criteria.get("term_months", 36))
+    if not 1 <= term <= 120:
+        raise WorkflowError("Term must be between 1 and 120 months")
+    ev.criteria = {**ev.criteria, **criteria, "term_months": term}
+    audit.record(db, ev.id, user.name, "criteria_edited", {"criteria": ev.criteria})
+    return ev
+
+
+def approve_criteria(db: Session, user: User, ev: Event) -> Event:
+    with span("gate.criteria_approval", "GUARDRAIL", ev.id, **{"decisionproof.actor_role": user.role}):
+        ev.criteria_hash = criteria_fingerprint(ev.criteria)
+        ev.criteria_approved_by = user.name
+        ev.rfq = build_rfq(ev.title, ev.requirement, ev.spec, ev.criteria)
+        ev.stage = "criteria_approved"
+        db.add(Approval(event_id=ev.id, gate="criteria", outcome="approved", actor=user.name, role=user.role,
+                        ref=f"v{ev.criteria_version}:{ev.criteria_hash}"))
+        audit.record(db, ev.id, user.name, "criteria_approved", {"version": ev.criteria_version, "fingerprint": ev.criteria_hash})
+    return ev
+
+
+def approve_rfq(db: Session, user: User, ev: Event, edited_markdown: str | None = None) -> Event:
+    if not ev.criteria_hash:
+        raise WorkflowError("Approve the evaluation criteria first", 409)
+    if edited_markdown:
+        ev.rfq = {**(ev.rfq or {}), "markdown": edited_markdown[:50000]}
+    ev.rfq_status = "sent"
+    ev.stage = "collecting"
+    db.add(Approval(event_id=ev.id, gate="rfq", outcome="approved", actor=user.name, role=user.role))
+    sups = db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()
+    audit.record(db, ev.id, user.name, "rfq_sent_sandbox",
+                 {"recipients": [s.name for s in sups], "note": "Sandbox only. No external message was sent."})
+    return ev
+
+
+# ---------------- documents ----------------
+
+def add_supplier(db: Session, ev: Event, name: str, organisation: str = "") -> Supplier:
+    name = name.strip()[:120]
+    if not name:
+        raise WorkflowError("Supplier name is required")
+    existing = db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.name == name)).first()
+    if existing:
+        return existing
+    s = Supplier(event_id=ev.id, name=name, organisation=organisation[:160])
+    db.add(s)
+    db.flush()
+    return s
+
+
+def add_document(db: Session, user: User, ev: Event, supplier: str, filename: str, data: bytes, source: str = "upload",
+                 context: dict | None = None) -> Document:
+    if not db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.name == supplier)).first():
+        raise WorkflowError("Unknown supplier for this event", 404)
+    safe = "".join(ch for ch in os.path.basename(filename) if ch.isalnum() or ch in "._- ")[:180] or "document"
+    digest = hashlib.sha256(data).hexdigest()
+    dup = db.scalars(select(Document).where(Document.event_id == ev.id, Document.supplier == supplier, Document.sha256 == digest)).first()
+    if dup:
+        audit.record(db, ev.id, user.name, "duplicate_document_ignored", {"document": safe, "same_as": dup.name})
+        return dup
+    version = (db.scalar(select(func.max(Document.version)).where(Document.event_id == ev.id, Document.supplier == supplier)) or 0) + 1
+    folder = UPLOAD_DIR / f"w{ev.workspace_id}" / f"e{ev.id}"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{digest[:16]}_{safe}"
+    with span("tool.read_document", "TOOL", ev.id, **{"decisionproof.document": safe, "decisionproof.supplier": mask(supplier),
+                                                      "decisionproof.bytes": len(data)}) as sp:
+        try:
+            res = read_document(safe, data)
+            status, err, spans_json, pages, warns = "processed", None, [s.__dict__ for s in res.spans], res.pages, res.warnings
+            sp.set_attribute("decisionproof.spans", len(res.spans))
+        except UnreadableDocument as exc:
+            status, err, spans_json, pages, warns = "unreadable", str(exc), None, 0, []
+            sp.set_attribute("decisionproof.error_category", "unreadable_document")
+    path.write_bytes(data)
+    doc = Document(event_id=ev.id, supplier=supplier, name=safe, version=version, sha256=digest, size=len(data),
+                   path=str(path), status=status, error=err, pages=pages, spans=spans_json, warnings=warns,
+                   source=source, uploaded_by=user.name, context=context)
+    db.add(doc)
+    db.flush()
+    audit.record(db, ev.id, user.name, "document_added", {"document": safe, "supplier": supplier, "version": version,
+                                                          "status": status, "sha256": digest[:16]})
+    return doc
+
+
+# ---------------- analysis ----------------
+
+def _inputs(db: Session, ev: Event) -> tuple[list[DocInput], list[str]]:
+    docs = db.scalars(select(Document).where(Document.event_id == ev.id).order_by(Document.id)).all()
+    sups = [s.name for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id).order_by(Supplier.id)).all()]
+    ins = []
+    for d in docs:
+        spans = None if d.spans is None else [Span(**s) for s in d.spans]
+        ins.append(DocInput(str(d.id), d.name, d.supplier, d.version, spans, d.error, (d.context or {}).get("categories", [])))
+    return ins, sups
+
+
+def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None) -> Analysis:
+    docs, sups = _inputs(db, ev)
+    c = ev.criteria
+    elig = {s.name: s.eligibility for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()}
+    weights = normalise_weights(c.get("weights", {})) if c.get("mode") == "weighted" else None
+    scores = {k: {kk: Decimal(str(vv)) for kk, vv in v.items()} for k, v in (c.get("scores") or {}).items()}
+    return run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
+               elig, overrides, ev.criteria_hash, criteria_fingerprint(c) if ev.criteria_hash else None,
+               c.get("mode", "cost"), weights, scores)
+
+
+def snapshot(a: Analysis) -> dict:
+    return {
+        "decision": a.decision.to_dict(),
+        "suppliers": {s: {"known_total": str(q(sc.known_total)), "display": fmt(sc.known_total), "complete": sc.complete,
+                          "unknowns": sc.unknowns, "assumptions": sc.assumptions, "notes": sc.notes,
+                          "headline": None if sc.headline is None else str(q(sc.headline)),
+                          "optional_total": str(q(sc.optional_total)),
+                          "components": {c: comp.to_dict() for c, comp in sc.components.items()}}
+                      for s, sc in a.costs.items()},
+        "lines": [{"id": l.id, "supplier": l.supplier, "category": l.category, "label": CATEGORY_LABEL.get(l.category, l.category),
+                   "basis": l.basis, "amount": None if l.amount is None else str(l.amount), "currency": l.currency,
+                   "qualifiers": l.qualifiers, "status": l.status, "note": l.note, "duplicate_of": l.duplicate_of,
+                   "evidence": l.evidence.to_dict() if l.evidence else None} for l in a.lines],
+        "findings": [f.to_dict() for f in a.findings],
+        "questions": a.questions,
+        "injections": a.injections,
+        "notes": a.notes,
+        "rates_version": DEMO_RATES_VERSION,
+    }
+
+
+def _explain_change(prev: dict | None, cur: dict) -> list[str]:
+    if not prev:
+        return ["First analysis of the supplier documents."]
+    out = []
+    pd, cd = prev["decision"], cur["decision"]
+    for s, sc in cur["suppliers"].items():
+        ps = prev["suppliers"].get(s)
+        if not ps:
+            out.append(f"{s} was added to the comparison.")
+            continue
+        for c, comp in sc["components"].items():
+            pc = ps["components"].get(c)
+            if pc and pc["term_amount"] != comp["term_amount"]:
+                was = "unknown" if pc["term_amount"] is None else fmt(Decimal(pc["term_amount"]))
+                now_ = "unknown" if comp["term_amount"] is None else fmt(Decimal(comp["term_amount"]))
+                out.append(f"{s} {comp['label'].lower()} changed from {was} to {now_}.")
+        if ps["known_total"] != sc["known_total"] or ps["complete"] != sc["complete"]:
+            out.append(f"{s} total is now {sc['display']}{'' if sc['complete'] else ' plus unknown costs'}.")
+    if pd["state"] != cd["state"]:
+        out.append(f"Decision status changed from {pd['state_label'].lower()} to {cd['state_label'].lower()}.")
+    if pd.get("recommended") != cd.get("recommended"):
+        out.append(f"Recommendation changed from {pd.get('recommended') or 'none'} to {cd.get('recommended') or 'none'}.")
+    out.append(cd["explanation"])
+    return out
+
+
+def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
+    with span("agent.analyse", "AGENT", ev.id, **{"decisionproof.trigger": trigger}) as root:
+        with span("tool.extract_and_verify", "TOOL", ev.id):
+            a = compute(db, ev)
+        with span("tool.normalise_and_calculate", "TOOL", ev.id,
+                  **{"decisionproof.suppliers": len(a.costs), "decisionproof.lines": len(a.lines),
+                     "decisionproof.gate_failures": sum(1 for l in a.lines if l.evidence and l.evidence.gate == "failed")}):
+            pass
+        with span("agent.challenge", "EVALUATOR", ev.id,
+                  **{"decisionproof.findings_critical": sum(1 for f in a.findings if f.severity == "critical"),
+                     "decisionproof.findings_total": len(a.findings)}):
+            pass
+        for inj in a.injections:
+            with span("guardrail.embedded_instruction", "GUARDRAIL", ev.id, **{"decisionproof.document": inj["document"],
+                                                                              "decisionproof.action": "neutralised"}):
+                pass
+        snap = snapshot(a)
+        prev = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
+        changes = _explain_change(prev.snapshot if prev else None, snap)
+        root.set_attribute("decisionproof.state", a.decision.state)
+        root.set_attribute("decisionproof.recommended", mask(a.decision.recommended or "none"))
+        if prev and prev.snapshot == snap:
+            return prev
+        dv = DecisionVersion(event_id=ev.id, version=(prev.version + 1) if prev else 1, trigger=trigger[:200],
+                             state=a.decision.state, recommended=a.decision.recommended, snapshot=snap, change_summary=changes)
+        db.add(dv)
+        if prev and (prev.state != dv.state or prev.recommended != dv.recommended):
+            with span("decision.changed", "CHAIN", ev.id, **{"decisionproof.from_state": prev.state, "decisionproof.to_state": dv.state}):
+                pass
+        ev.stage = "analysed"
+        _sync_clarifications(db, ev, a)
+        audit.record(db, ev.id, user.name, "analysis_completed",
+                     {"version": dv.version, "state": dv.state, "recommended": dv.recommended, "trigger": trigger})
+        db.flush()
+    return dv
+
+
+def whatif(db: Session, ev: Event, overrides: dict[str, str]) -> dict:
+    vals = {}
+    for k, v in overrides.items():
+        try:
+            d = Decimal(str(v))
+        except Exception:
+            raise WorkflowError(f"{k}: not a number")
+        if not d.is_finite() or d < 0:
+            raise WorkflowError(f"{k}: must be zero or more")
+        if d > Decimal("1e12"):
+            raise WorkflowError(f"{k}: too large")
+        vals[k] = d
+    with span("tool.what_if", "TOOL", ev.id, **{"decisionproof.overrides": len(vals)}):
+        a = compute(db, ev, vals)
+    snap = snapshot(a)
+    return {"decision": snap["decision"], "suppliers": snap["suppliers"], "hypothetical": True,
+            "note": "What-if values are not evidence and are never saved."}
+
+
+def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
+    existing = {c.key: c for c in db.scalars(select(Clarification).where(Clarification.event_id == ev.id)).all()}
+    live = set()
+    for qn in a.questions:
+        if not qn["ask"]:
+            continue
+        key = f"{qn['supplier']}::{','.join(qn['categories']) or qn['impact']}"
+        live.add(key)
+        if key in existing:
+            c = existing[key]
+            if c.status == "draft":
+                c.detail = qn
+            continue
+        text = qn["question"]
+        polished = llm.complete("Rewrite this supplier clarification question in plain, polite British English. Keep every fact. Reply with the question only.",
+                                text, ev.id, "draft_clarification")
+        db.add(Clarification(event_id=ev.id, supplier=qn["supplier"], key=key, detail=qn, question=(polished or text)[:2000]))
+    for key, c in existing.items():
+        if key not in live and c.status == "draft":
+            c.status = "withdrawn"
+
+
+# ---------------- clarification and supplier sandbox ----------------
+
+def decide_clarification(db: Session, user: User, c: Clarification, action: str, text: str | None) -> Clarification:
+    if c.status != "draft":
+        raise WorkflowError(f"This clarification is already {c.status}", 409)
+    if action == "approve":
+        if text:
+            c.question = text.strip()[:2000]
+        c.status = "sent"
+        c.approved_by = user.name
+        db.add(Approval(event_id=c.event_id, gate="clarification", outcome="approved", actor=user.name, role=user.role, ref=str(c.id)))
+        audit.record(db, c.event_id, user.name, "clarification_sent_sandbox",
+                     {"to": c.supplier, "question": c.question, "shared_with_all_bidders": True,
+                      "note": "Sandbox only. No external message was sent."})
+    elif action == "reject":
+        c.status = "rejected"
+        db.add(Approval(event_id=c.event_id, gate="clarification", outcome="rejected", actor=user.name, role=user.role, ref=str(c.id)))
+        audit.record(db, c.event_id, user.name, "clarification_rejected", {"id": c.id})
+    else:
+        raise WorkflowError("Unknown action")
+    c.updated_at = now()
+    return c
+
+
+def supplier_reply(db: Session, user: User, c: Clarification, text: str) -> DecisionVersion:
+    if user.role != "supplier" or user.supplier_name != c.supplier:
+        raise WorkflowError("Only the addressed supplier can answer this clarification", 403)
+    if c.status != "sent":
+        raise WorkflowError("This clarification is not awaiting an answer", 409)
+    text = text.strip()
+    if not text or len(text) > 5000:
+        raise WorkflowError("Reply must be between 1 and 5,000 characters")
+    ev = db.get(Event, c.event_id)
+    with span("tool.receive_supplier_reply", "TOOL", ev.id, **{"decisionproof.supplier": mask(c.supplier)}):
+        doc = add_document(db, user, ev, c.supplier, f"clarification_{c.id}_reply_{c.supplier.replace(' ', '_')}.txt",
+                           text.encode(), source="sandbox_reply",
+                           context={"categories": c.detail.get("categories", []), "clarification": c.id})
+    c.status, c.response, c.response_document_id, c.updated_at = "answered", text, doc.id, now()
+    audit.record(db, ev.id, user.name, "clarification_answered", {"id": c.id, "document": doc.name})
+    return analyse(db, user, ev, f"{c.supplier} answered a clarification")
+
+
+# ---------------- award ----------------
+
+def award(db: Session, user: User, ev: Event, action: str, version: int, supplier: str | None, reason: str | None) -> Event:
+    if user.role not in ("approver",):
+        raise WorkflowError("Only an approver can decide the award", 403)
+    latest = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
+    if not latest:
+        raise WorkflowError("Analyse the supplier documents first", 409)
+    if latest.version != version:
+        raise WorkflowError("The decision changed since you opened it. Review the latest version.", 409)
+    if ev.award:
+        raise WorkflowError("This event already has a recorded decision", 409)
+    reason = (reason or "").strip()
+    state = latest.state
+    if action == "approve":
+        if state not in ("verified_recommendation", "conditional_recommendation", "decision_sensitive") or not latest.recommended:
+            raise WorkflowError("There is no justified recommendation to approve. Override with a reason, or resolve the open questions.", 409)
+        chosen, outcome = latest.recommended, "approved"
+    elif action == "override":
+        if len(reason) < 15:
+            raise WorkflowError("An override needs a reason of at least 15 characters", 422)
+        if supplier not in latest.snapshot["suppliers"]:
+            raise WorkflowError("Choose one of the suppliers in this event", 422)
+        chosen, outcome = supplier, "override"
+    elif action == "reject":
+        if len(reason) < 15:
+            raise WorkflowError("A rejection needs a reason of at least 15 characters", 422)
+        chosen, outcome = None, "rejected"
+    else:
+        raise WorkflowError("Unknown action")
+    ev.award = {"outcome": outcome, "supplier": chosen, "reason": reason or None, "by": user.name, "role": user.role,
+                "decision_version": version, "state_at_decision": state, "at": now().isoformat()}
+    ev.stage = "awarded" if outcome != "rejected" else "rejected"
+    db.add(Approval(event_id=ev.id, gate="award", outcome=outcome, reason=reason or None, actor=user.name, role=user.role,
+                    ref=f"decision v{version}"))
+    with span("gate.award", "GUARDRAIL", ev.id, **{"decisionproof.outcome": outcome, "decisionproof.state": state}):
+        audit.record(db, ev.id, user.name, f"award_{outcome}", ev.award)
+    return ev

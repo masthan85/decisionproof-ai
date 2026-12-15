@@ -1,0 +1,41 @@
+# Decision engine
+
+The engine is deterministic Python. No language model computes, ranks or approves anything. All money is `Decimal`, rounded to the penny only for display; the independent checker repeats every total with `fractions.Fraction`.
+
+## Pipeline
+
+1. **Read** (`ingestion/readers.py`). Each document becomes spans of text with a locator: PDF page and bounding box, spreadsheet sheet and cell, Word paragraph or table row, CSV row, text line, or OCR line. Files are checked by extension and magic bytes, capped at 10 MB, and white or sub-2-point PDF text is marked as hidden.
+2. **Extract** (`ingestion/extract.py`). Rule-based extraction finds cost lines: category, amount, currency, basis (one-off, per month, per year, per term), and qualifiers such as estimated, subject to, optional or from. "Included" and "to be confirmed" are recorded as such. Hidden text is never used for prices.
+3. **Gate** (`ingestion/guard.py`). For every extracted line the provenance gate re-opens the source at the cited locator and checks the quote is there and contains the amount (or the inclusion wording). A line that fails is replaced by an unknown. Instructions embedded in documents are recorded and ignored.
+4. **Normalise** (`engine/normalise.py`). Each component is converted to the base currency at versioned demonstration rates and scaled over the contract term. Later document versions supersede earlier ones per category. Duplicates count once. Conflicting figures for one cost are marked as contradictory. Every required cost that no document states becomes an unknown.
+5. **Decide** (`engine/decision.py`). See below.
+6. **Challenge** (`engine/challenge.py`). Independent checks: second calculation path, citation present and passed, unknown never zero, misleading headline prices, gaps that can and cannot change the result, contradictions, embedded instructions, criteria changed after approval, unsupported certification claims, unreadable documents, replies that go beyond the question asked.
+7. **Clarify** (`engine/clarify.py`). One question per supplier, only for gaps that can change the winner, ranked by how close the decision is.
+
+## Decision rules (cost mode)
+
+Let *known(s)* be a supplier's total of stated costs, and *complete(s)* whether every required cost is stated.
+
+- **Break-even threshold.** For each incomplete supplier *s*, let *r* be the cheapest *complete* rival. If *known(r) − known(s) > 0*, *s* can still win, and the threshold is that gap: *s* beats *r* only if its missing costs total less than the gap; equal means a tie. If no rival is complete, the engine says no ranking is possible yet. (Before defect D-010 the rival could itself be incomplete, which made the "only if" statement untrue.)
+- **States**, checked in this order:
+  - *Conflicting evidence*: the leader or the cheapest complete supplier has contradictory figures.
+  - *Insufficient evidence*: any gap can change the winner, or no supplier is complete.
+  - *Human review required*: two complete suppliers tie exactly.
+  - *Decision sensitive*: a rival's estimated figure, if lower, could overtake the winner.
+  - *Conditional recommendation*: the winner's total rests on an assumption (an estimate, a currency conversion, a qualifier) or on a what-if value.
+  - *Verified recommendation*: everything else. Every figure in the winner's total is cited and passed the gate, and no open gap can change the result.
+  - *No eligible supplier*: every supplier fails a mandatory requirement.
+  - *Approved* and *Rejected* are recorded by the approver on the event, not computed.
+- **Headline findings.** For every pair where one supplier's headline licence price is lower but its full total is higher, the engine states both differences.
+
+## Weighted mode
+
+Optional multi-criteria scoring. Cost scores 10 × cheapest ÷ supplier total; other criteria use buyer-entered scores out of 10; weights are normalised to 1. Thresholds for unknown costs are found by bisection, and the engine reports the range of cost weight over which the leader stays first. Weighted results are always shown separately from the cost-only result.
+
+## What-if
+
+A judge or buyer can supply a value for any unknown (`Supplier D::migration`). The value is validated (finite, zero or more, at most 10¹²), used for that request only, never stored, and marked as an assumption. A result that depends on a what-if is never "Verified" (defect D-011).
+
+## Not done by the engine
+
+It does not read prose quality, judge technical fit or negotiate. Those stay with people, and the weighted mode only uses scores that people enter.
