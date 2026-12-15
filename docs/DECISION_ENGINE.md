@@ -4,13 +4,13 @@ The engine is deterministic Python. No language model computes, ranks or approve
 
 ## Pipeline
 
-1. **Read** (`ingestion/readers.py`). Each document becomes spans of text with a locator: PDF page and bounding box, spreadsheet sheet and cell, Word paragraph or table row, CSV row, text line, or OCR line. Files are checked by extension and magic bytes, capped at 10 MB, and white or sub-2-point PDF text is marked as hidden.
-2. **Extract** (`ingestion/extract.py`). Rule-based extraction finds cost lines: category, amount, currency, basis (one-off, per month, per year, per term), and qualifiers such as estimated, subject to, optional or from. "Included" and "to be confirmed" are recorded as such. Hidden text is never used for prices.
-3. **Gate** (`ingestion/guard.py`). For every extracted line the provenance gate re-opens the source at the cited locator and checks the quote is there and contains the amount (or the inclusion wording). A line that fails is replaced by an unknown. Instructions embedded in documents are recorded and ignored.
-4. **Normalise** (`engine/normalise.py`). Each component is converted to the base currency at versioned demonstration rates and scaled over the contract term. Later document versions supersede earlier ones per category. Duplicates count once. Conflicting figures for one cost are marked as contradictory. Every required cost that no document states becomes an unknown.
-5. **Decide** (`engine/decision.py`). See below.
-6. **Challenge** (`engine/challenge.py`). Independent checks: second calculation path, citation present and passed, unknown never zero, misleading headline prices, gaps that can and cannot change the result, contradictions, embedded instructions, criteria changed after approval, unsupported certification claims, unreadable documents, replies that go beyond the question asked.
-7. **Clarify** (`engine/clarify.py`). One question per supplier, only for gaps that can change the winner, ranked by how close the decision is.
+1. **Read** (`packages/evidence-engine/evidence_engine/readers.py`). Each document becomes spans of text with a locator: PDF page and bounding box, spreadsheet sheet and cell, Word paragraph or table row, CSV row, text line, or OCR line. Files are checked by extension and magic bytes, capped at 10 MB, and white or sub-2-point PDF text is marked as hidden.
+2. **Extract** (`agents/extraction/extraction_agent/extract.py`). Rule-based extraction finds cost lines: category, amount, currency, basis (one-off, per month, per year, per term), and qualifiers such as estimated, subject to, optional or from. "Included" and "to be confirmed" are recorded as such. Hidden text is never used for prices.
+3. **Gate** (`agents/verification/verification_agent/guard.py`). For every extracted line the provenance gate re-opens the source at the cited locator and checks the quote is there and contains the amount (or the inclusion wording). A line that fails is replaced by an unknown. Instructions embedded in documents are recorded and ignored.
+4. **Normalise** (`packages/financial-engine/financial_engine/normalise.py`). Each component is converted to the base currency at versioned demonstration rates and scaled over the contract term. Later document versions supersede earlier ones per category. Duplicates count once. Conflicting figures for one cost are marked as contradictory. Every required cost that no document states becomes an unknown.
+5. **Decide** (`packages/decision-engine/decision_engine/decision.py`). See below.
+6. **Challenge** (`agents/challenger/challenger_agent/challenge.py`). Independent checks: second calculation path, citation present and passed, unknown never zero, misleading headline prices, gaps that can and cannot change the result, contradictions, embedded instructions, criteria changed after approval, unsupported certification claims, unreadable documents, replies that go beyond the question asked.
+7. **Clarify** (`agents/clarification/clarification_agent/clarify.py`). One question per supplier, only for gaps that can change the winner, ranked by how close the decision is.
 
 ## Decision rules (cost mode)
 

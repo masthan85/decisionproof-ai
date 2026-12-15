@@ -1,6 +1,6 @@
 # Data model
 
-SQLAlchemy 2 models in `backend/app/db.py`; schema migration in `backend/migrations` (Alembic). SQLite by default, PostgreSQL 16 tested.
+SQLAlchemy 2 models in `apps/api/app/db.py`; schema migration in `apps/api/migrations` (Alembic). SQLite by default, PostgreSQL 16 tested.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Judges' questions and answers
 
-1. **Is the demo hardcoded?** No. The results come from the five files in `demo-data/suppliers`, read by the same code a real upload uses. Type any value on the break-even rail, or upload a changed file, and the result changes. Tests check the totals are derived from the documents.
+1. **Is the demo hardcoded?** No. The results come from the five files in `demo/suppliers`, read by the same code a real upload uses. Type any value on the break-even rail, or upload a changed file, and the result changes. Tests check the totals are derived from the documents.
 2. **Where is the AI?** In reading messy documents into cited cost lines, deciding what is missing, planning which question is worth asking, and challenging the result. The judgement calls a model is bad at (arithmetic, ranking, approval) are deliberately deterministic.
 3. **So it doesn't use an LLM?** The decision path does not need one, which is how it avoids hallucination. An optional model rewords questions; an adapter for proposing extra lines exists but is not enabled in this build.
 4. **How does it avoid hallucination?** Every figure must be found at its cited location before it counts; unknowns are never zero; the product refuses to recommend when evidence is missing or conflicting; a second calculation path checks every total; documents cannot change rules.

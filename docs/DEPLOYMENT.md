@@ -3,9 +3,10 @@
 ## Local without Docker (tested)
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
-cd backend && ../.venv/bin/alembic upgrade head && ../.venv/bin/uvicorn app.api:app --port 8000
-cd frontend && npm ci && npm run build && npm start
+python3 -m venv .venv && .venv/bin/pip install -r requirements-local.txt
+cd apps/api && ../../.venv/bin/alembic upgrade head && ../../.venv/bin/uvicorn app.api:app --port 8000
+# in another terminal, from the repository root
+npm ci && npm run build && npm start -w apps/web
 ```
 
 SQLite is used unless `DATABASE_URL` is set. For PostgreSQL: `DATABASE_URL=postgresql+psycopg://user:password@host:5432/decisionproof`, then `alembic upgrade head` (tested on PostgreSQL 16).
@@ -17,7 +18,7 @@ cp .env.example .env    # set POSTGRES_PASSWORD
 docker compose up --build
 ```
 
-Ports are bound to 127.0.0.1 only. The API container runs migrations on start and runs as a non-root user.
+Ports are bound to 127.0.0.1 only. Both images build from the repository root (`infrastructure/docker`). The API container runs migrations on start and runs as a non-root user.
 
 ## Hosting for judges (requires the author's approval and may cost money)
 

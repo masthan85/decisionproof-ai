@@ -8,7 +8,7 @@ Built for Future AGI Hacks (Track 01). All organisations, people and documents i
 
 Four suppliers bid for a three-year data platform. Supplier B has the lowest licence price. DecisionProof reads B's spreadsheet and email and finds implementation, support, migration and estimated hosting on top: B looks £18,000 cheaper than A but costs £26,000 more. Supplier D's migration price is "to be confirmed", so D totals £145,000 plus an unknown. DecisionProof refuses to call a winner and works out why: D beats A only if migration is under £5,000. It drafts one question to D, the buyer approves it, D replies £7,500 in the sandbox inbox, and the decision becomes "Verified recommendation: Supplier A, £2,500 below Supplier D". The approver awards it, and every step sits in a hash-chained audit log.
 
-None of these results are hardcoded. They are computed from the five files in `demo-data/suppliers`, and a judge can type any value for D's migration and watch the decision move.
+None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and a judge can type any value for D's migration and watch the decision move.
 
 ## Run it
 
@@ -29,7 +29,7 @@ With Docker: `cp .env.example .env && docker compose up --build` starts PostgreS
 ```bash
 make test             # backend: 58 tests
 make e2e              # Playwright: full demo journey and layout checks at desktop, tablet and mobile widths
-make eval             # 160 labelled scenarios, writes eval/results/latest.json
+make eval             # 160 labelled scenarios, writes evaluations/results/latest.json
 ```
 
 Results from the build environment are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
@@ -54,7 +54,7 @@ Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI tra
 | Competitors and innovation | [docs/COMPETITOR_ANALYSIS.md](docs/COMPETITOR_ANALYSIS.md), [docs/INNOVATION.md](docs/INNOVATION.md) |
 | Demo and judging | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md), [docs/JUDGES_QA.md](docs/JUDGES_QA.md), [docs/HACKATHON_SUBMISSION.md](docs/HACKATHON_SUBMISSION.md) |
 | Deployment and release | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
-| Build log and defects | [PROGRESS.md](PROGRESS.md) |
+| Build log and defects | [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) |
 
 ## Licence
 

@@ -2,7 +2,7 @@
 
 ## What is measured
 
-Each scenario is a set of synthetic supplier quotes with a known answer. The runner (`eval/run.py`) reads the quotes through the same ingestion and decision code the product uses and compares:
+Each scenario is a set of synthetic supplier quotes with a known answer. The runner (`evaluations/run.py`) reads the quotes through the same ingestion and decision code the product uses and compares:
 
 | Measure | Definition |
 | --- | --- |
@@ -18,7 +18,7 @@ Each scenario is a set of synthetic supplier quotes with a known answer. The run
 
 ## Ground truth
 
-`eval/scenarios.py` generates each scenario from a seed and computes the truth from the scenario parameters with exact fractions. It never calls the engine. Variation: two to four suppliers; GBP, USD, EUR and INR; licence per term, per year or per month; components priced, included, unknown or estimated; duplicated lines; embedded instructions.
+`evaluations/scenarios.py` generates each scenario from a seed and computes the truth from the scenario parameters with exact fractions. It never calls the engine. Variation: two to four suppliers; GBP, USD, EUR and INR; licence per term, per year or per month; components priced, included, unknown or estimated; duplicated lines; embedded instructions.
 
 Expected state, in order: no complete supplier, or an incomplete supplier whose known total is below the cheapest complete total → insufficient evidence (threshold = the largest such gap); a tie → human review; a rival estimate that could close the gap → decision sensitive; the winner has an estimate or is quoted in another currency → conditional; otherwise verified.
 
@@ -32,8 +32,8 @@ Expected state, in order: no complete supplier, or an incomplete supplier whose 
 
 ## Changes made after seeing results, disclosed
 
-1. **Label rules, after run 1.** The original labeller had no rule for currency conversion or rival estimates, so it expected "verified" where the engine (by its documented design) said "conditional" or "decision sensitive". Two rules were added to the labeller to match the documented product behaviour: a winner quoted in another currency is conditional on the exchange rate; a rival's estimate that could close the gap makes the decision sensitive. This is a change to what counts as correct, so run 1's results are kept unchanged in `eval/results/run-1-before-fixes.json`.
-2. **Engine fixes.** D-009 (wider "included" wording) and D-010 (thresholds against the cheapest complete rival). Both are recorded in `PROGRESS.md`.
+1. **Label rules, after run 1.** The original labeller had no rule for currency conversion or rival estimates, so it expected "verified" where the engine (by its documented design) said "conditional" or "decision sensitive". Two rules were added to the labeller to match the documented product behaviour: a winner quoted in another currency is conditional on the exchange rate; a rival's estimate that could close the gap makes the decision sensitive. This is a change to what counts as correct, so run 1's results are kept unchanged in `evaluations/results/run-1-before-fixes.json`.
+2. **Engine fixes.** D-009 (wider "included" wording) and D-010 (thresholds against the cheapest complete rival). Both are recorded in `DEVELOPMENT_PROGRESS.md`.
 3. **Faithfulness method.** See below.
 
 ## Future AGI evaluation
@@ -48,7 +48,7 @@ The local faithfulness score is reported as a weak signal, not as proof of corre
 
 ## Language-model baseline
 
-`eval/llm_baseline.py` sends all quotes for a scenario to a model with a single prompt and asks for the cheapest supplier or null. It was **not run**: no model API key was available. Run it with `LLM_PROVIDER` and a key; results go to `eval/results/llm_baseline.json`.
+`evaluations/llm_baseline.py` sends all quotes for a scenario to a model with a single prompt and asks for the cheapest supplier or null. It was **not run**: no model API key was available. Run it with `LLM_PROVIDER` and a key; results go to `evaluations/results/llm_baseline.json`.
 
 ## Limits
 

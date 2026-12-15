@@ -1,6 +1,6 @@
 # Evaluation results
 
-All numbers below were produced by `eval/run.py` in the build environment on 15 December 2026. Raw outputs are in `eval/results/`. Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) first: it explains which changes were made after seeing results.
+All numbers below were produced by `evaluations/run.py` in the build environment on 15 December 2026. Raw outputs are in `evaluations/results/`. Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) first: it explains which changes were made after seeing results.
 
 ## Clean first runs (the numbers to quote)
 

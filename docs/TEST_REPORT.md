@@ -1,10 +1,10 @@
 # Test report
 
-Executed in the build environment on 15 December 2026 (Python 3.13, Node 22, Chrome stable). Counts are from the final runs; earlier failing runs and their fixes are logged in `PROGRESS.md`.
+Executed in the build environment on 15 December 2026 (Python 3.13, Node 22, Chrome stable). Counts are from the final runs; earlier failing runs and their fixes are logged in `DEVELOPMENT_PROGRESS.md`.
 
 ## Backend (pytest)
 
-`cd backend && python -m pytest -q tests`
+`python -m pytest -q tests/python` (from the repository root)
 
 | Database | Result |
 | --- | --- |
@@ -19,7 +19,7 @@ Coverage by area:
 
 ## Browser (Playwright)
 
-`cd frontend && CHROME_PATH=/usr/bin/google-chrome npx playwright test`
+`cd apps/web && CHROME_PATH=/usr/bin/google-chrome npx playwright test` (specs in `tests/e2e`)
 
 | Project | Viewport | Result |
 | --- | --- | --- |
@@ -42,4 +42,4 @@ The journey test drives the whole demo through the interface: start the demonstr
 
 ## Defects found by testing
 
-Eleven defects were found and fixed during the build (D-001 to D-011 in `PROGRESS.md`). The most important: a supplier reply was read as a licence change (D-002), held-out wording for "included" was missed (D-009), thresholds were compared with an incomplete rival (D-010), and a what-if value could produce "Verified" (D-011, found by reviewing the interface).
+Eleven defects were found and fixed during the build (D-001 to D-011 in `DEVELOPMENT_PROGRESS.md`). The most important: a supplier reply was read as a licence change (D-002), held-out wording for "included" was missed (D-009), thresholds were compared with an incomplete rival (D-010), and a what-if value could produce "Verified" (D-011, found by reviewing the interface).

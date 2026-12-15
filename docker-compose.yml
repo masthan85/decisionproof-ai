@@ -9,16 +9,16 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U decisionproof"], interval: 5s, retries: 10 }
   api:
-    build: ./backend
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
     env_file: [.env]
     environment:
       DATABASE_URL: postgresql+psycopg://decisionproof:${POSTGRES_PASSWORD:-change-me-locally}@db:5432/decisionproof
       CORS_ORIGINS: http://localhost:3000
     depends_on: { db: { condition: service_healthy } }
     ports: ["127.0.0.1:8000:8000"]
-    volumes: [uploads:/app/data]
+    volumes: [uploads:/srv/apps/api/data]
   web:
-    build: { context: ./frontend, args: { NEXT_PUBLIC_API_URL: http://localhost:8000 } }
+    build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile, args: { NEXT_PUBLIC_API_URL: http://localhost:8000 } }
     depends_on: [api]
     ports: ["127.0.0.1:3000:3000"]
 volumes: { pgdata: {}, uploads: {} }

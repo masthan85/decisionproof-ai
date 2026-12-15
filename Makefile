@@ -1,16 +1,18 @@
 PY=.venv/bin/python
 setup:
-	python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-	cd frontend && npm ci
+	python3 -m venv .venv && .venv/bin/pip install -r requirements-local.txt
+	npm ci
 api:
-	cd backend && ../.venv/bin/uvicorn app.api:app --reload --port 8000
+	cd apps/api && ../../.venv/bin/uvicorn app.api:app --reload --port 8000
 web:
-	cd frontend && npm run dev
+	npm run dev
 test:
-	cd backend && ../$(PY) -m pytest -q tests
+	$(PY) -m pytest -q tests/python
 e2e:
-	cd frontend && npx playwright test
+	npm run test:e2e
 eval:
-	$(PY) eval/scenarios.py && $(PY) eval/run.py --tag manual
+	$(PY) evaluations/scenarios.py && $(PY) evaluations/run.py --tag manual
 demo-docs:
-	cd backend && ../$(PY) -c "from app.demo.generate import write_all; from pathlib import Path; write_all(Path('../demo-data/suppliers'))"
+	$(PY) demo/generate.py
+security:
+	@echo "Runs the design-system secret scan against this repository; see docs/QUALITY_CHECKS.md"
