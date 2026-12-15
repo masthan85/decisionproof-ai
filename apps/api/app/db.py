@@ -60,6 +60,7 @@ class Event(Base):
     rfq: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     rfq_status: Mapped[str] = mapped_column(String(20), default="draft")  # draft | approved | sent
     stage: Mapped[str] = mapped_column(String(30), default="intake")
+    award_version: Mapped[int | None] = mapped_column(Integer, nullable=True)  # atomic award claim
     award: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     is_demo: Mapped[int] = mapped_column(Integer, default=0)

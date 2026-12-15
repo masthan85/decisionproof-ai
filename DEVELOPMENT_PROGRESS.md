@@ -62,6 +62,8 @@ FastAPI with demonstration sign-in, role checks, workspace isolation, versioned 
 | D-011 | Interface review of the what-if result | A what-if of £7,500 produced "Verified recommendation: Supplier A", although the real figure could still be lower | Any result that depends on a what-if is at most Conditional; tests extended | 58/58 tests, Playwright boundary checks |
 | D-012 | Playwright layout test | Screens overflowed sideways on mobile and tablet (grid column sized to content; wide trace tables) | minmax(0, 1fr) grid, scrollable tables | 6/6 Playwright |
 
+| D-013 | New concurrency test (master instructions) | Four simultaneous approvals of the same decision version all succeeded on SQLite | Atomic award claim: conditional update on `events.award_version`; migration fc48662fca5e | 68/68 on SQLite and PostgreSQL |
+
 ## Phase 3: evaluation (complete; see evaluations/results)
 
 160 labelled synthetic scenarios: 80 development, 40 held-out (first run exposed D-009, so it is no longer clean), 40 second held-out written after run 1 and never used for tuning. Label rules revised once after run 1 to match two documented product rules (foreign-currency winner is conditional; a rival estimate that could close the gap makes the decision sensitive). Run 1 results before any change are kept in eval/results/run-1-before-fixes.json.

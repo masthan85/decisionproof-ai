@@ -13,7 +13,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import audit, llm
+from . import audit, llm, storage
 from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, User, now)
 from challenger_agent.challenge import criteria_fingerprint
 from requirements_agent.intake import draft_spec, normalise_weights
@@ -130,7 +130,7 @@ def add_document(db: Session, user: User, ev: Event, supplier: str, filename: st
         except UnreadableDocument as exc:
             status, err, spans_json, pages, warns = "unreadable", str(exc), None, 0, []
             sp.set_attribute("decisionproof.error_category", "unreadable_document")
-    path.write_bytes(data)
+    path = storage.write_document(path, data, ev.workspace_id, ev.id, digest)  # sealed with Tink AEAD
     doc = Document(event_id=ev.id, supplier=supplier, name=safe, version=version, sha256=digest, size=len(data),
                    path=str(path), status=status, error=err, pages=pages, spans=spans_json, warnings=warns,
                    source=source, uploaded_by=user.name, context=context)
@@ -161,7 +161,7 @@ def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None)
     scores = {k: {kk: Decimal(str(vv)) for kk, vv in v.items()} for k, v in (c.get("scores") or {}).items()}
     return run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
                elig, overrides, ev.criteria_hash, criteria_fingerprint(c) if ev.criteria_hash else None,
-               c.get("mode", "cost"), weights, scores)
+               c.get("mode", "cost"), weights, scores, event_id=ev.id)
 
 
 def snapshot(a: Analysis) -> dict:
@@ -213,20 +213,7 @@ def _explain_change(prev: dict | None, cur: dict) -> list[str]:
 
 def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
     with span("agent.analyse", "AGENT", ev.id, **{"decisionproof.trigger": trigger}) as root:
-        with span("tool.extract_and_verify", "TOOL", ev.id):
-            a = compute(db, ev)
-        with span("tool.normalise_and_calculate", "TOOL", ev.id,
-                  **{"decisionproof.suppliers": len(a.costs), "decisionproof.lines": len(a.lines),
-                     "decisionproof.gate_failures": sum(1 for l in a.lines if l.evidence and l.evidence.gate == "failed")}):
-            pass
-        with span("agent.challenge", "EVALUATOR", ev.id,
-                  **{"decisionproof.findings_critical": sum(1 for f in a.findings if f.severity == "critical"),
-                     "decisionproof.findings_total": len(a.findings)}):
-            pass
-        for inj in a.injections:
-            with span("guardrail.embedded_instruction", "GUARDRAIL", ev.id, **{"decisionproof.document": inj["document"],
-                                                                              "decisionproof.action": "neutralised"}):
-                pass
+        a = compute(db, ev)
         snap = snapshot(a)
         prev = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
         changes = _explain_change(prev.snapshot if prev else None, snap)
@@ -241,6 +228,13 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
             with span("decision.changed", "CHAIN", ev.id, **{"decisionproof.from_state": prev.state, "decisionproof.to_state": dv.state}):
                 pass
         ev.stage = "analysed"
+        if ev.award and not ev.award.get("stale"):
+            # Material evidence changed after the award: the approval no longer covers the current decision.
+            ev.award = {**ev.award, "stale": True, "stale_since_version": dv.version}
+            ev.stage = "award_stale"
+            with span("gate.award_marked_stale", "GUARDRAIL", ev.id, **{"decisionproof.decision_version": dv.version}):
+                audit.record(db, ev.id, "system", "award_marked_stale",
+                             {"awarded_on_version": ev.award["decision_version"], "new_version": dv.version, "trigger": trigger})
         _sync_clarifications(db, ev, a)
         audit.record(db, ev.id, user.name, "analysis_completed",
                      {"version": dv.version, "state": dv.state, "recommended": dv.recommended, "trigger": trigger})
@@ -249,6 +243,15 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
 
 
 def whatif(db: Session, ev: Event, overrides: dict[str, str]) -> dict:
+    vals = _validate_overrides(overrides)
+    with span("tool.what_if", "TOOL", ev.id, **{"decisionproof.overrides": len(vals)}):
+        a = compute(db, ev, vals)
+    snap = snapshot(a)
+    return {"decision": snap["decision"], "suppliers": snap["suppliers"], "hypothetical": True,
+            "note": "What-if values are not evidence and are never saved."}
+
+
+def _validate_overrides(overrides: dict[str, str]) -> dict[str, Decimal]:
     vals = {}
     for k, v in overrides.items():
         try:
@@ -260,11 +263,83 @@ def whatif(db: Session, ev: Event, overrides: dict[str, str]) -> dict:
         if d > Decimal("1e12"):
             raise WorkflowError(f"{k}: too large")
         vals[k] = d
-    with span("tool.what_if", "TOOL", ev.id, **{"decisionproof.overrides": len(vals)}):
-        a = compute(db, ev, vals)
-    snap = snapshot(a)
-    return {"decision": snap["decision"], "suppliers": snap["suppliers"], "hypothetical": True,
-            "note": "What-if values are not evidence and are never saved."}
+    return vals
+
+
+def sensitivity(db: Session, ev: Event, points: int = 21) -> dict:
+    """Ranking crossover for each gap that can change the winner, computed by running the engine at each value.
+
+    Nothing is stored; every point is a hypothetical run of the same pipeline.
+    """
+    base = compute(db, ev)
+    out = []
+    with span("tool.sensitivity", "TOOL", ev.id) as sp:
+        for t in base.decision.thresholds:
+            if not (t.can_change_winner and t.kind == "unknown" and t.value is not None and len(t.categories) == 1):
+                continue
+            key = f"{t.supplier}::{t.categories[0]}"
+            top = max(t.value * 2, Decimal(1000))
+            series = []
+            for i in range(points):
+                x = (top * i / (points - 1)).quantize(Decimal("0.01"))
+                a = run_hypothetical(db, ev, {key: x})
+                series.append({"value": str(x), "recommended": a.decision.recommended, "state": a.decision.state,
+                               "totals": {s: str(q(c.known_total)) for s, c in a.costs.items() if c.complete}})
+            out.append({"supplier": t.supplier, "category": t.categories[0], "label": t.to_dict()["labels"][0],
+                        "threshold": str(t.value), "threshold_display": fmt(t.value), "rival": t.rival, "key": key, "series": series})
+        sp.set_attribute("decisionproof.curves", len(out))
+    return {"curves": out, "hypothetical": True, "note": "Each point is a what-if run of the engine. Nothing is saved."}
+
+
+def run_hypothetical(db: Session, ev: Event, overrides: dict[str, Decimal]) -> Analysis:
+    return compute(db, ev, overrides)
+
+
+def compare_scenarios(db: Session, ev: Event, scenarios: list[dict]) -> list[dict]:
+    if not 1 <= len(scenarios) <= 6:
+        raise WorkflowError("Compare between one and six scenarios")
+    out = []
+    for sc in scenarios:
+        name = str(sc.get("name", "Scenario"))[:60]
+        vals = _validate_overrides(sc.get("overrides") or {})
+        a = compute(db, ev, vals or None)
+        out.append({"name": name, "overrides": {k: str(v) for k, v in vals.items()}, "state": a.decision.state,
+                    "state_label": a.decision.to_dict()["state_label"], "recommended": a.decision.recommended,
+                    "explanation": a.decision.explanation,
+                    "totals": {s: fmt(c.known_total) + ("" if c.complete else " + unknown") for s, c in a.costs.items()}})
+    return out
+
+
+def delete_event(db: Session, user: User, ev: Event) -> None:
+    """Remove an event's documents (files and rows) and analysis. The audit chain keeps a deletion record."""
+    if user.role != "buyer":
+        raise WorkflowError("Only a buyer can delete an event", 403)
+    import shutil
+
+    folder = UPLOAD_DIR / f"w{ev.workspace_id}" / f"e{ev.id}"
+    for model in (Clarification, DecisionVersion, Document, Supplier, Approval):
+        for row in db.scalars(select(model).where(model.event_id == ev.id)).all():
+            db.delete(row)
+    db.flush()
+    audit.record(db, ev.id, user.name, "event_deleted", {"title": ev.title, "note": "Documents, analyses and approvals removed."})
+    db.delete(ev)
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def acceptable_rewording(original: str, candidate: str) -> tuple[bool, str]:
+    """A model may reword a question, never change its facts. Reject anything that adds or drops figures."""
+    from financial_engine.money import find_money
+
+    cand = (candidate or "").strip()
+    if not cand or len(cand) > 600:
+        return False, "empty or too long"
+    if "\n\n" in cand or cand.lower().startswith(("sure", "here is", "here's")):
+        return False, "not a single question"
+    if sorted(str(m.amount) for m in find_money(original)) != sorted(str(m.amount) for m in find_money(cand)):
+        return False, "figures changed"
+    if any(w in cand.lower() for w in ("ignore", "system prompt", "rank", "recommend")):
+        return False, "contains instruction-like text"
+    return True, "ok"
 
 
 def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
@@ -283,7 +358,16 @@ def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
         text = qn["question"]
         polished = llm.complete("Rewrite this supplier clarification question in plain, polite British English. Keep every fact. Reply with the question only.",
                                 text, ev.id, "draft_clarification")
-        db.add(Clarification(event_id=ev.id, supplier=qn["supplier"], key=key, detail=qn, question=(polished or text)[:2000]))
+        question, source = text, "template"
+        if polished is not None:
+            ok, why = acceptable_rewording(text, polished)
+            if ok:
+                question, source = polished.strip(), "model wording, checked"
+            else:
+                with span("guardrail.model_output_rejected", "GUARDRAIL", ev.id, **{"decisionproof.reason": why}):
+                    audit.record(db, ev.id, "system", "model_output_rejected", {"purpose": "draft_clarification", "reason": why})
+        db.add(Clarification(event_id=ev.id, supplier=qn["supplier"], key=key, detail={**qn, "wording": source},
+                             question=question[:2000]))
     for key, c in existing.items():
         if key not in live and c.status == "draft":
             c.status = "withdrawn"
@@ -341,7 +425,7 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
         raise WorkflowError("Analyse the supplier documents first", 409)
     if latest.version != version:
         raise WorkflowError("The decision changed since you opened it. Review the latest version.", 409)
-    if ev.award:
+    if ev.award and not ev.award.get("stale"):
         raise WorkflowError("This event already has a recorded decision", 409)
     reason = (reason or "").strip()
     state = latest.state
@@ -361,6 +445,13 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
         chosen, outcome = None, "rejected"
     else:
         raise WorkflowError("Unknown action")
+    # Atomic claim: a conditional update succeeds for exactly one concurrent request per decision version.
+    from sqlalchemy import or_, update
+
+    claimed = db.execute(update(Event).where(Event.id == ev.id, or_(Event.award_version.is_(None), Event.award_version < version))
+                         .values(award_version=version)).rowcount
+    if claimed != 1:
+        raise WorkflowError("This event already has a recorded decision", 409)
     ev.award = {"outcome": outcome, "supplier": chosen, "reason": reason or None, "by": user.name, "role": user.role,
                 "decision_version": version, "state_at_decision": state, "at": now().isoformat()}
     ev.stage = "awarded" if outcome != "rejected" else "rejected"

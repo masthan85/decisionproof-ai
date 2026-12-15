@@ -17,6 +17,8 @@ from decision_engine.decision import Decision, analyse
 from financial_engine.normalise import SupplierCost, normalise
 from evidence_engine.types import CostLine
 
+from .tracing import mask, span
+
 
 @dataclass
 class DocInput:
@@ -43,7 +45,9 @@ class Analysis:
 def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base: str = "GBP",
         required: list[str] | None = None, eligibility: dict[str, str] | None = None,
         overrides: dict[str, Decimal] | None = None, approved_hash: str | None = None,
-        current_hash: str | None = None, mode: str = "cost", weights=None, scores=None) -> Analysis:
+        current_hash: str | None = None, mode: str = "cost", weights=None, scores=None,
+        event_id: int | None = None) -> Analysis:
+    """One analysis. Each step is its own span, so a trace shows the run step by step."""
     lines: list[CostLine] = []
     injections: list[dict] = []
     notes: list[dict] = []
@@ -53,7 +57,10 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
             notes.append({"kind": "unreadable", "document": d.name, "supplier": d.supplier, "detail": d.error})
             continue
         spans_by_doc[d.id] = d.spans
-        ls, ns = extract_lines(d.supplier, d.id, d.name, d.version, d.spans, d.context_categories)
+        with span("agent.extraction", "AGENT", event_id, **{"decisionproof.document": mask(d.name),
+                  "decisionproof.supplier": d.supplier, "decisionproof.passages": len(d.spans)}) as sp:
+            ls, ns = extract_lines(d.supplier, d.id, d.name, d.version, d.spans, d.context_categories)
+            sp.set_attribute("decisionproof.cost_lines", len(ls))
         if d.context_categories:
             # A clarification reply may only answer what was asked. Any other price change needs a revised quote.
             outside = [l for l in ls if l.category not in d.context_categories]
@@ -64,16 +71,25 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         for n in ns:
             n.update({"document": d.name, "supplier": d.supplier})
         notes.extend(ns)
-        for inj in screen_spans(d.spans):
+        with span("guardrail.instruction_screen", "GUARDRAIL", event_id, **{"decisionproof.supplier": d.supplier}) as sp:
+            found = screen_spans(d.spans)
+            sp.set_attribute("decisionproof.instructions_found", len(found))
+            sp.set_attribute("decisionproof.action", "recorded and ignored" if found else "none")
+        for inj in found:
             inj.update({"document": d.name, "supplier": d.supplier})
             injections.append(inj)
         lines.extend(ls)
-    for i, l in enumerate(lines, start=1):
-        l.id = i
-        ok, why = provenance_gate(l, spans_by_doc.get(l.evidence.document_id, []))
-        l.evidence.gate = "passed" if ok else "failed"
-        l.evidence.gate_reason = why
-    costs = normalise(lines, suppliers, term_months, base, required)
+    with span("guardrail.provenance_gate", "GUARDRAIL", event_id, **{"decisionproof.lines": len(lines)}) as sp:
+        for i, l in enumerate(lines, start=1):
+            l.id = i
+            ok, why = provenance_gate(l, spans_by_doc.get(l.evidence.document_id, []))
+            l.evidence.gate = "passed" if ok else "failed"
+            l.evidence.gate_reason = why
+        sp.set_attribute("decisionproof.gate_failures", sum(1 for l in lines if l.evidence.gate == "failed"))
+    with span("tool.financial_normalisation", "TOOL", event_id, **{"decisionproof.term_months": term_months,
+              "decisionproof.base_currency": base}) as sp:
+        costs = normalise(lines, suppliers, term_months, base, required)
+        sp.set_attribute("decisionproof.unknown_costs", sum(len(c.unknowns) for c in costs.values()))
     # What-if overrides replace an unknown with a hypothetical value. They are never stored as evidence.
     if overrides:
         for key, val in overrides.items():
@@ -87,7 +103,12 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                 costs[s].known_total += Decimal(val)
                 costs[s].unknowns.remove(cat)
                 costs[s].assumptions.append(f"{cat.capitalize()} uses a what-if value, not supplier evidence.")
-    decision = analyse(costs, eligibility, mode, weights, scores)
+    with span("tool.decision_engine", "TOOL", event_id, **{"decisionproof.mode": mode,
+              "decisionproof.what_if": bool(overrides)}) as sp:
+        decision = analyse(costs, eligibility, mode, weights, scores)
+        sp.set_attribute("decisionproof.state", decision.state)
+        sp.set_attribute("decisionproof.thresholds_that_can_change_winner",
+                         sum(1 for t in decision.thresholds if t.can_change_winner))
     if overrides and decision.state == "verified_recommendation":
         # A result that depends on a what-if value is never "verified", even when the what-if supplier loses:
         # the real figure could still be lower.
@@ -95,24 +116,30 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         decision.state = "conditional_recommendation"
         decision.explanation += f" This holds only if the what-if value for {names} is right; it is not evidence."
         decision.next_action = "Get the real figure from the supplier before approving."
-    findings = challenge(lines, costs, decision, term_months, approved_hash, current_hash, injections)
-    for d in docs:
-        for sp in d.spans or []:
-            if CERT.search(sp.text) and not CERT_EVIDENCE.search(sp.text) and not sp.hidden:
-                findings.append(Finding("unsupported_certification", "minor", "Certification claimed without evidence",
-                                        f"{d.supplier} states “{sp.text[:140]}” but provides no certificate or registration number.",
-                                        d.supplier))
-    for n in notes:
-        if n["kind"] == "unreadable":
-            findings.append(Finding("unreadable_document", "major", "Document could not be read",
-                                    f"{n['supplier']}: {n['document']} ({n['detail']}). Nothing from it is used.", n["supplier"]))
-        elif n["kind"] == "ambiguous":
-            findings.append(Finding("ambiguous_service", "major", "Ambiguous service description",
-                                    f"{n['supplier']}: “{n['text'][:140]}”. {n['detail']}", n["supplier"]))
-        elif n["kind"] == "reply_out_of_scope":
-            findings.append(Finding("reply_out_of_scope", "major", "Reply went beyond the question",
-                                    f"{n['supplier']}: {n['detail']}", n["supplier"]))
-    questions = plan(costs, decision, [s for s, e in (eligibility or {}).items() if e == "unclear"])
+    with span("agent.challenger", "EVALUATOR", event_id) as challenger_span:
+        findings = challenge(lines, costs, decision, term_months, approved_hash, current_hash, injections)
+        for d in docs:
+            for sp in d.spans or []:
+                if CERT.search(sp.text) and not CERT_EVIDENCE.search(sp.text) and not sp.hidden:
+                    findings.append(Finding("unsupported_certification", "minor", "Certification claimed without evidence",
+                                            f"{d.supplier} states “{sp.text[:140]}” but provides no certificate or registration number.",
+                                            d.supplier))
+        for n in notes:
+            if n["kind"] == "unreadable":
+                findings.append(Finding("unreadable_document", "major", "Document could not be read",
+                                        f"{n['supplier']}: {n['document']} ({n['detail']}). Nothing from it is used.", n["supplier"]))
+            elif n["kind"] == "ambiguous":
+                findings.append(Finding("ambiguous_service", "major", "Ambiguous service description",
+                                        f"{n['supplier']}: “{n['text'][:140]}”. {n['detail']}", n["supplier"]))
+            elif n["kind"] == "reply_out_of_scope":
+                findings.append(Finding("reply_out_of_scope", "major", "Reply went beyond the question",
+                                        f"{n['supplier']}: {n['detail']}", n["supplier"]))
+        challenger_span.set_attribute("decisionproof.findings_total", len(findings))
+        challenger_span.set_attribute("decisionproof.findings_blocking", sum(1 for f in findings if f.severity in ("critical", "major")))
+    with span("agent.clarification", "AGENT", event_id) as sp:
+        questions = plan(costs, decision, [s for s, e in (eligibility or {}).items() if e == "unclear"])
+        sp.set_attribute("decisionproof.questions", len(questions))
+        sp.set_attribute("decisionproof.questions_that_can_change_winner", sum(1 for q in questions if q.get("ask")))
     return Analysis(lines, costs, decision, findings, questions, injections, notes)
 
 

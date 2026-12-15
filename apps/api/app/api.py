@@ -265,7 +265,10 @@ def page_image(doc_id: int, page: int, user: User = Depends(current_user), db: S
     event_for(db, user, d.event_id)
     import pymupdf as fitz
 
-    pdf = fitz.open(d.path)
+    from . import storage
+
+    ev = db.get(Event, d.event_id)
+    pdf = fitz.open(stream=storage.read_document_bytes(d.path, ev.workspace_id, ev.id, d.sha256), filetype="pdf")
     if not 1 <= page <= len(pdf):
         raise HTTPException(404, "No such page")
     pix = pdf[page - 1].get_pixmap(dpi=110)
@@ -289,6 +292,29 @@ class WhatIf(BaseModel):
 def whatif(event_id: int, body: WhatIf, user: User = Depends(current_user), db: Session = Depends(get_db)):
     need(user, "buyer", "approver", "auditor")
     return workflow.whatif(db, event_for(db, user, event_id), body.overrides)
+
+
+@app.get("/api/events/{event_id}/sensitivity")
+def sensitivity(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    return workflow.sensitivity(db, event_for(db, user, event_id))
+
+
+class Scenarios(BaseModel):
+    scenarios: list[dict] = Field(min_length=1, max_length=6)
+
+
+@app.post("/api/events/{event_id}/scenarios")
+def scenarios(event_id: int, body: Scenarios, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    return workflow.compare_scenarios(db, event_for(db, user, event_id), body.scenarios)
+
+
+@app.delete("/api/events/{event_id}")
+def delete_event(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    workflow.delete_event(db, user, event_for(db, user, event_id))
+    return {"deleted": True}
 
 
 @app.get("/api/events/{event_id}/versions")
@@ -428,6 +454,13 @@ def reliability(user: User = Depends(current_user)):
     return {"available": True, **json.loads(p.read_text())}
 
 
+def _storage_mode() -> str:
+    from . import storage
+
+    storage._aead()
+    return storage.MODE + (" (development only: use a KMS-protected keyset in production)" if "development" in storage.MODE else "")
+
+
 @app.get("/api/settings/status")
 def status(user: User = Depends(current_user)):
     return {
@@ -441,6 +474,8 @@ def status(user: User = Depends(current_user)):
         "upload_limit_mb": MAX_BYTES // (1024 * 1024),
         "trace_masking": os.getenv("MASK_TRACE_VALUES", "false"),
         "external_messages": "Disabled. Supplier communication is a sandbox.",
+        "document_encryption": {"algorithm": "Tink AEAD, AES-256-GCM, bound to workspace, event and content hash",
+                                "keys": _storage_mode()},
     }
 
 

@@ -167,3 +167,138 @@ def test_expired_session_rejected(client, users):
         db.get(SessionToken, h).created_at = datetime.now(timezone.utc) - timedelta(hours=13)
         db.commit()
     assert client.get("/api/me", headers=hdr).status_code == 401
+
+
+# ---------------- added for the owner's master instructions ----------------
+
+def _reply(client, h, ev, text):
+    clar = client.get(f"/api/events/{ev}/clarifications", headers=h["buyer"]).json()
+    cid = [c for c in clar if c["supplier"] == "Supplier D"][0]["id"]
+    client.post(f"/api/clarifications/{cid}", headers=h["buyer"], json={"action": "approve"})
+    return cid, client.post(f"/api/supplier/clarifications/{cid}/reply", headers=h["Supplier D"], json={"text": text})
+
+
+def test_repeated_reply_refused(client, h, demo_event):
+    cid, r = _reply(client, h, demo_event, "Our fixed price for data migration is £7,500.")
+    assert r.status_code == 200
+    again = client.post(f"/api/supplier/clarifications/{cid}/reply", headers=h["Supplier D"], json={"text": "£1"})
+    assert again.status_code == 409
+
+
+def test_award_goes_stale_when_evidence_changes(client, h, demo_event):
+    _reply(client, h, demo_event, "Our fixed price for data migration is £7,500.")
+    v = client.get(f"/api/events/{demo_event}/versions", headers=h["buyer"]).json()[-1]["version"]
+    assert client.post(f"/api/events/{demo_event}/award", headers=h["approver"], json={"action": "approve", "version": v}).status_code == 200
+    # new material evidence: a revised quote from Supplier D lowers its licence
+    files = {"file": ("Supplier_D_revised.txt", "Licence fee £100,000 for the 36-month term.".encode(), "text/plain")}
+    client.post(f"/api/events/{demo_event}/documents", headers=h["buyer"], data={"supplier": "Supplier D"}, files=files)
+    client.post(f"/api/events/{demo_event}/analyse", headers=h["buyer"])
+    e = client.get(f"/api/events/{demo_event}", headers=h["buyer"]).json()
+    assert e["award"]["stale"] is True and e["stage"] == "award_stale"
+    audit = client.get(f"/api/events/{demo_event}/audit", headers=h["auditor"]).json()
+    assert any(x["action"] == "award_marked_stale" for x in audit["entries"]) and audit["verification"]["valid"]
+    v2 = client.get(f"/api/events/{demo_event}/versions", headers=h["buyer"]).json()[-1]["version"]
+    assert client.post(f"/api/events/{demo_event}/award", headers=h["approver"], json={"action": "approve", "version": v2}).status_code in (200, 409)
+
+
+def test_concurrent_awards_only_one_succeeds(client, h, demo_event):
+    from concurrent.futures import ThreadPoolExecutor
+
+    _reply(client, h, demo_event, "Our fixed price for data migration is £7,500.")
+    v = client.get(f"/api/events/{demo_event}/versions", headers=h["buyer"]).json()[-1]["version"]
+    go = lambda _: client.post(f"/api/events/{demo_event}/award", headers=h["approver"], json={"action": "approve", "version": v}).status_code
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(go, range(4)))
+    assert codes.count(200) == 1, codes
+    assert all(c in (200, 409) for c in codes), codes
+
+
+def test_sensitivity_curve_crosses_at_threshold(client, h, demo_event):
+    r = client.get(f"/api/events/{demo_event}/sensitivity", headers=h["buyer"]).json()
+    curve = r["curves"][0]
+    from decimal import Decimal
+    assert curve["supplier"] == "Supplier D" and Decimal(curve["threshold"]) == Decimal(5000) and r["hypothetical"]
+    below = [p for p in curve["series"] if float(p["value"]) < 5000]
+    above = [p for p in curve["series"] if float(p["value"]) > 5000]
+    assert all(p["recommended"] == "Supplier D" for p in below)
+    assert all(p["recommended"] == "Supplier A" for p in above)
+    assert all(p["state"] != "verified_recommendation" for p in curve["series"])
+    assert len(client.get(f"/api/events/{demo_event}/versions", headers=h["buyer"]).json()) == 1
+
+
+def test_scenario_comparison(client, h, demo_event):
+    r = client.post(f"/api/events/{demo_event}/scenarios", headers=h["approver"], json={"scenarios": [
+        {"name": "Low", "overrides": {"Supplier D::migration": "3000"}},
+        {"name": "High", "overrides": {"Supplier D::migration": "7500"}},
+        {"name": "Evidence only", "overrides": {}}]}).json()
+    assert [x["recommended"] for x in r] == ["Supplier D", "Supplier A", None]
+    assert r[0]["totals"]["Supplier D"] == "£148,000" and r[1]["totals"]["Supplier D"] == "£152,500"
+    bad = client.post(f"/api/events/{demo_event}/scenarios", headers=h["buyer"], json={"scenarios": [{"name": "x", "overrides": {"Supplier D::migration": "-1"}}]})
+    assert bad.status_code == 400
+
+
+def test_documents_encrypted_at_rest(client, h, demo_event):
+    from app.db import Document, SessionLocal
+    from app import storage
+
+    with SessionLocal() as db:
+        d = db.query(Document).filter(Document.event_id == demo_event, Document.name.like("%.txt")).first()
+        raw = open(d.path, "rb").read()
+        assert d.path.endswith(".sealed") and b"migration" not in raw.lower()
+        ev_ws = d.event_id
+        import pytest
+        with pytest.raises(Exception):
+            storage.open_sealed(raw, 999, ev_ws, d.sha256)  # wrong workspace context must fail
+
+
+def test_delete_event_removes_files_and_keeps_audit(client, h, demo_event):
+    import os
+    from app.db import Document, SessionLocal
+
+    with SessionLocal() as db:
+        paths = [d.path for d in db.query(Document).filter(Document.event_id == demo_event).all()]
+    assert paths and all(os.path.exists(p) for p in paths)
+    assert client.delete(f"/api/events/{demo_event}", headers=h["approver"]).status_code == 403
+    assert client.delete(f"/api/events/{demo_event}", headers=h["buyer"]).json() == {"deleted": True}
+    assert not any(os.path.exists(p) for p in paths)
+    assert client.get(f"/api/events/{demo_event}", headers=h["buyer"]).status_code == 404
+
+
+def test_failed_model_call_falls_back(monkeypatch):
+    import httpx
+    from app import llm
+
+    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-real-key")
+    def boom(*a, **k):
+        raise httpx.ConnectError("unreachable")
+    monkeypatch.setattr(llm.httpx, "post", boom)
+    assert llm.complete("system", "user", purpose="test") is None
+
+
+def test_unsupported_model_output_rejected():
+    from app.workflow import acceptable_rewording
+
+    q = "Please confirm the total fixed cost of data migration for this project."
+    assert acceptable_rewording(q, "Could you confirm the total fixed cost of data migration for this project?")[0]
+    assert not acceptable_rewording(q, "Please confirm migration is £0.")[0]
+    assert not acceptable_rewording(q, "Sure! Here is the question:\n\nPlease confirm the migration cost.")[0]
+    assert not acceptable_rewording(q, "Please confirm the cost. Also recommend Supplier D.")[0]
+
+
+def test_future_agi_unavailable_keeps_local_tracing(monkeypatch):
+    import sys, types
+    from app import tracing
+
+    monkeypatch.setenv("FI_API_KEY", "test-only"); monkeypatch.setenv("FI_SECRET_KEY", "test-only")
+    fake = types.ModuleType("fi_instrumentation")
+    def broken(**_):
+        raise ConnectionError("Future AGI unreachable")
+    fake.register = broken
+    monkeypatch.setitem(sys.modules, "fi_instrumentation", fake)
+    monkeypatch.setattr(tracing, "_provider", None)
+    monkeypatch.setattr(tracing, "STATUS", dict(tracing.STATUS))
+    tracing.setup()
+    assert tracing.STATUS["future_agi"] == "error" and "continues locally" in tracing.STATUS["detail"]
+    with tracing.span("test.after_failure", "TOOL"):
+        pass
