@@ -10,12 +10,23 @@ Four suppliers bid for a three-year data platform. Supplier B has the lowest lic
 
 None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and a judge can type any value for D's migration and watch the decision move.
 
+## Repository layout
+
+```
+apps/web          Next.js interface          apps/api        FastAPI workflow, gates, audit, tracing
+agents/           requirements, extraction, verification, challenger, clarification
+packages/         evidence-engine, financial-engine, decision-engine, ui
+evaluations/      labelled scenarios, runner, Future AGI evaluator, results
+demo/             synthetic supplier documents and presenter scripts
+infrastructure/   Dockerfiles            tests/          pytest and Playwright        docs/
+```
+
 ## Run it
 
 Requirements: Python 3.12+, Node 22, and optionally Tesseract for scanned documents.
 
 ```bash
-make setup            # virtual environment and npm packages
+make setup            # virtual environment with every package, and the npm workspace
 make api              # FastAPI on http://localhost:8000 (SQLite by default)
 make web              # Next.js on http://localhost:3000
 ```
@@ -54,7 +65,8 @@ Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI tra
 | Competitors and innovation | [docs/COMPETITOR_ANALYSIS.md](docs/COMPETITOR_ANALYSIS.md), [docs/INNOVATION.md](docs/INNOVATION.md) |
 | Demo and judging | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md), [docs/JUDGES_QA.md](docs/JUDGES_QA.md), [docs/HACKATHON_SUBMISSION.md](docs/HACKATHON_SUBMISSION.md) |
 | Deployment and release | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
-| Build log and defects | [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) |
+| Build log, decisions and defects | [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) |
+| Quality, security and privacy checks | [docs/QUALITY_CHECKS.md](docs/QUALITY_CHECKS.md) |
 
 ## Licence
 

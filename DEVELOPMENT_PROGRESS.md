@@ -1,6 +1,39 @@
-# Build progress
+# Development progress
 
-Persistent record of what is built, what was run and what is still open. Updated at the end of each phase.
+Persistent record of implementation status, architectural decisions, outstanding work and test results. Every session updates it before finishing.
+
+## Current status (15 December 2026)
+
+Working application on `main`. Backend tests 58/58 (SQLite and PostgreSQL 16), Playwright 6/6 (Chromium, three sizes), evaluation 160/160, secret scan clean, npm audit clean, pip-audit clean for the API. Future AGI cloud export, the language-model baseline, Firefox/WebKit and Docker Compose are not yet verified.
+
+## Owner's master instructions: status
+
+| Instruction | Status |
+| --- | --- |
+| 1. Inspect the design system (skills, docs, scripts, architecture, design, security, encryption, privacy) | Done; see docs/QUALITY_CHECKS.md and docs/DESIGN_SYSTEM.md |
+| 2. Use its task selection | Done: route "implement" with incremental implementation |
+| 3. Apply selected capabilities across the lifecycle | Done for design, engineering, accessibility, security, privacy, review |
+| 4. Project AGENTS.md | Done |
+| 5. DEVELOPMENT_PROGRESS.md | This file |
+| 6. Clean modular repository (frontend, backend, agents, evaluations, tests, docs) | Done: owner's layout adopted on 15 December |
+| 7. Incremental development with meaningful commits | From the restructure onward. The first build was pushed as a single commit, because the repository was created after the code; it cannot be split honestly after the fact |
+| 8. Design system unchanged and private; no redistribution or dependency | Done: same commit before and after; nothing copied; no install dependency |
+| 9. Design system quality, security and privacy checks plus application tests | Done; results in docs/QUALITY_CHECKS.md |
+| 10. Private during development; review before public release; no visibility change without approval | Private; release review checklist in docs/RELEASE_CHECKLIST.md |
+
+## Architectural decisions
+
+| Decision | Reason |
+| --- | --- |
+| Deterministic engine, no model in the decision path | A model must not produce authoritative figures; this is the anti-hallucination guarantee |
+| Plain Python orchestration with state in the database, not LangGraph | Linear workflow with human gates; state and checkpoints already live in decision versions, approvals and clarifications |
+| Engines and agents as separate Python packages | Enforces dependency direction and lets each be tested and reused independently |
+| PyMuPDF rather than Docling | Needs line-level bounding boxes for the evidence viewer; lighter dependency |
+| No vector store | Evidence must be exact text at an exact location; similarity retrieval adds uncertainty |
+| Reply scoped to the question asked | Found by defect D-002; stops a reply silently changing other prices |
+| Thresholds against the cheapest complete rival | Found by defect D-010; otherwise the "only if" statement can be false |
+| What-if never verified | Found by defect D-011 |
+| ai-evaluation kept out of the API image | Its latest release pins litellm versions with advisories |
 
 ## Phase 1: decision engine (complete)
 
@@ -29,7 +62,7 @@ FastAPI with demonstration sign-in, role checks, workspace isolation, versioned 
 | D-011 | Interface review of the what-if result | A what-if of £7,500 produced "Verified recommendation: Supplier A", although the real figure could still be lower | Any result that depends on a what-if is at most Conditional; tests extended | 58/58 tests, Playwright boundary checks |
 | D-012 | Playwright layout test | Screens overflowed sideways on mobile and tablet (grid column sized to content; wide trace tables) | minmax(0, 1fr) grid, scrollable tables | 6/6 Playwright |
 
-## Phase 3: evaluation (complete; see eval/results)
+## Phase 3: evaluation (complete; see evaluations/results)
 
 160 labelled synthetic scenarios: 80 development, 40 held-out (first run exposed D-009, so it is no longer clean), 40 second held-out written after run 1 and never used for tuning. Label rules revised once after run 1 to match two documented product rules (foreign-currency winner is conditional; a rival estimate that could close the gap makes the decision sensitive). Run 1 results before any change are kept in eval/results/run-1-before-fixes.json.
 
@@ -42,6 +75,10 @@ Next.js 15 with TypeScript and Tailwind 4. Screens: sign-in, events and guided d
 ## Phase 5: tests, documents and packaging (complete)
 
 58 backend tests on SQLite and PostgreSQL 16; 6 Playwright tests in Chromium at three sizes; documentation set in `docs/`; Alembic migration; Docker files; 12-hour session expiry added.
+
+## Phase 6: owner's layout and design-system checks (complete, 15 December)
+
+Commits: e4797e7 Python restructure into apps/api, packages and agents; 8115385 npm workspace with packages/ui; 19d120b infrastructure, demo scenarios and doc paths; 22054a5 design-system checks and dependency patches. After each: tests 58/58; after the web slice and the Next.js upgrade: Playwright 6/6; evaluation unchanged at 160/160.
 
 ## Not done or not verified
 
