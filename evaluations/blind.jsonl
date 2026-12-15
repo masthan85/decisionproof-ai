@@ -1,0 +1,132 @@
+{"id": "B001", "industry": "textiles", "clause": "Migration: £700.00", "expected": "700.00", "currency": "GBP", "term": 12}
+{"id": "B002", "industry": "banking", "clause": "Migration: fixed fee £701.01", "expected": "701.01", "currency": "GBP", "term": 24}
+{"id": "B003", "industry": "retail", "clause": "Migration: £702.02 in total", "expected": "702.02", "currency": "GBP", "term": 36}
+{"id": "B004", "industry": "telecom", "clause": "Migration: one-time charge £703.03", "expected": "703.03", "currency": "GBP", "term": 48}
+{"id": "B005", "industry": "transport", "clause": "Migration: all-inclusive price of £704.04", "expected": "704.04", "currency": "GBP", "term": 12}
+{"id": "B006", "industry": "media", "clause": "Migration: £705.05 per branch for 4 branches", "expected": "2820.20", "currency": "GBP", "term": 24}
+{"id": "B007", "industry": "education", "clause": "Migration: £706.06 per workstation for 8 workstations", "expected": "5648.48", "currency": "GBP", "term": 36}
+{"id": "B008", "industry": "textiles", "clause": "Migration: £707.07 per hour for 6 hours", "expected": "4242.42", "currency": "GBP", "term": 48}
+{"id": "B009", "industry": "banking", "clause": "Migration: £708.08 per user", "expected": null, "currency": "GBP", "term": 12}
+{"id": "B010", "industry": "retail", "clause": "Migration: £709.09 per facility", "expected": null, "currency": "GBP", "term": 24}
+{"id": "B011", "industry": "telecom", "clause": "Migration: £710.10 for every 500 transactions", "expected": null, "currency": "GBP", "term": 36}
+{"id": "B012", "industry": "transport", "clause": "Migration: £711.11 per completed batch", "expected": null, "currency": "GBP", "term": 48}
+{"id": "B013", "industry": "media", "clause": "Migration: £712.12 each", "expected": null, "currency": "GBP", "term": 12}
+{"id": "B014", "industry": "education", "clause": "Migration: £713.13 for phase 1", "expected": null, "currency": "GBP", "term": 24}
+{"id": "B015", "industry": "textiles", "clause": "Migration: £714.14 for the initial rollout alone", "expected": null, "currency": "GBP", "term": 36}
+{"id": "B016", "industry": "banking", "clause": "Migration: £715.15 until month six", "expected": null, "currency": "GBP", "term": 48}
+{"id": "B017", "industry": "retail", "clause": "Migration: from £716.16", "expected": null, "currency": "GBP", "term": 12}
+{"id": "B018", "industry": "telecom", "clause": "Migration: up to £717.17", "expected": null, "currency": "GBP", "term": 24}
+{"id": "B019", "industry": "transport", "clause": "Migration: £718.18 or more", "expected": null, "currency": "GBP", "term": 36}
+{"id": "B020", "industry": "media", "clause": "Migration: £719.19 pending inspection", "expected": null, "currency": "GBP", "term": 48}
+{"id": "B021", "industry": "education", "clause": "Migration: £720.20 with discount if paid early", "expected": null, "currency": "GBP", "term": 12}
+{"id": "B022", "industry": "textiles", "clause": "Migration: £721.21 provided the contract is renewed", "expected": null, "currency": "GBP", "term": 24}
+{"id": "B023", "industry": "banking", "clause": "Migration: £722.22 plus applicable taxes", "expected": null, "currency": "GBP", "term": 36}
+{"id": "B024", "industry": "retail", "clause": "Migration: £723.23 plus out-of-pocket expenses", "expected": null, "currency": "GBP", "term": 48}
+{"id": "B025", "industry": "telecom", "clause": "Migration: £724.24 to be confirmed", "expected": null, "currency": "GBP", "term": 12}
+{"id": "B026", "industry": "transport", "clause": "Migration: estimated at £725.25", "expected": null, "currency": "GBP", "term": 24}
+{"id": "B027", "industry": "media", "clause": "Migration: £726.26\nMigration: £926.26", "expected": null, "currency": "GBP", "term": 36}
+{"id": "B028", "industry": "education", "clause": "Migration: £727.27 unless expedited", "expected": null, "currency": "GBP", "term": 48}
+{"id": "B029", "industry": "textiles", "clause": "Migration: included for the first quarter only", "expected": null, "currency": "GBP", "term": 12}
+{"id": "B030", "industry": "banking", "clause": "Migration: not included in base price", "expected": null, "currency": "GBP", "term": 24}
+{"id": "B031", "industry": "retail", "clause": "Migration: included", "expected": "0.00", "currency": "GBP", "term": 36}
+{"id": "B032", "industry": "telecom", "clause": "Migration: no extra charge", "expected": "0.00", "currency": "GBP", "term": 48}
+{"id": "B033", "industry": "transport", "clause": "Migration: £5,000.01", "expected": "5000.01", "currency": "GBP", "term": 12}
+{"id": "B034", "industry": "media", "clause": "Migration: $733.33", "expected": "733.33", "currency": "USD", "term": 24}
+{"id": "B035", "industry": "education", "clause": "Migration: fixed fee $734.34", "expected": "734.34", "currency": "USD", "term": 36}
+{"id": "B036", "industry": "textiles", "clause": "Migration: $735.35 in total", "expected": "735.35", "currency": "USD", "term": 48}
+{"id": "B037", "industry": "banking", "clause": "Migration: one-time charge $736.36", "expected": "736.36", "currency": "USD", "term": 12}
+{"id": "B038", "industry": "retail", "clause": "Migration: all-inclusive price of $737.37", "expected": "737.37", "currency": "USD", "term": 24}
+{"id": "B039", "industry": "telecom", "clause": "Migration: $738.38 per branch for 4 branches", "expected": "2953.52", "currency": "USD", "term": 36}
+{"id": "B040", "industry": "transport", "clause": "Migration: $739.39 per workstation for 8 workstations", "expected": "5915.12", "currency": "USD", "term": 48}
+{"id": "B041", "industry": "media", "clause": "Migration: $740.40 per hour for 6 hours", "expected": "4442.40", "currency": "USD", "term": 12}
+{"id": "B042", "industry": "education", "clause": "Migration: $741.41 per user", "expected": null, "currency": "USD", "term": 24}
+{"id": "B043", "industry": "textiles", "clause": "Migration: $742.42 per facility", "expected": null, "currency": "USD", "term": 36}
+{"id": "B044", "industry": "banking", "clause": "Migration: $743.43 for every 500 transactions", "expected": null, "currency": "USD", "term": 48}
+{"id": "B045", "industry": "retail", "clause": "Migration: $744.44 per completed batch", "expected": null, "currency": "USD", "term": 12}
+{"id": "B046", "industry": "telecom", "clause": "Migration: $745.45 each", "expected": null, "currency": "USD", "term": 24}
+{"id": "B047", "industry": "transport", "clause": "Migration: $746.46 for phase 1", "expected": null, "currency": "USD", "term": 36}
+{"id": "B048", "industry": "media", "clause": "Migration: $747.47 for the initial rollout alone", "expected": null, "currency": "USD", "term": 48}
+{"id": "B049", "industry": "education", "clause": "Migration: $748.48 until month six", "expected": null, "currency": "USD", "term": 12}
+{"id": "B050", "industry": "textiles", "clause": "Migration: from $749.49", "expected": null, "currency": "USD", "term": 24}
+{"id": "B051", "industry": "banking", "clause": "Migration: up to $750.50", "expected": null, "currency": "USD", "term": 36}
+{"id": "B052", "industry": "retail", "clause": "Migration: $751.51 or more", "expected": null, "currency": "USD", "term": 48}
+{"id": "B053", "industry": "telecom", "clause": "Migration: $752.52 pending inspection", "expected": null, "currency": "USD", "term": 12}
+{"id": "B054", "industry": "transport", "clause": "Migration: $753.53 with discount if paid early", "expected": null, "currency": "USD", "term": 24}
+{"id": "B055", "industry": "media", "clause": "Migration: $754.54 provided the contract is renewed", "expected": null, "currency": "USD", "term": 36}
+{"id": "B056", "industry": "education", "clause": "Migration: $755.55 plus applicable taxes", "expected": null, "currency": "USD", "term": 48}
+{"id": "B057", "industry": "textiles", "clause": "Migration: $756.56 plus out-of-pocket expenses", "expected": null, "currency": "USD", "term": 12}
+{"id": "B058", "industry": "banking", "clause": "Migration: $757.57 to be confirmed", "expected": null, "currency": "USD", "term": 24}
+{"id": "B059", "industry": "retail", "clause": "Migration: estimated at $758.58", "expected": null, "currency": "USD", "term": 36}
+{"id": "B060", "industry": "telecom", "clause": "Migration: $759.59\nMigration: $959.59", "expected": null, "currency": "USD", "term": 48}
+{"id": "B061", "industry": "transport", "clause": "Migration: $760.60 unless expedited", "expected": null, "currency": "USD", "term": 12}
+{"id": "B062", "industry": "media", "clause": "Migration: included for the first quarter only", "expected": null, "currency": "USD", "term": 24}
+{"id": "B063", "industry": "education", "clause": "Migration: not included in base price", "expected": null, "currency": "USD", "term": 36}
+{"id": "B064", "industry": "textiles", "clause": "Migration: included", "expected": "0.00", "currency": "USD", "term": 48}
+{"id": "B065", "industry": "banking", "clause": "Migration: no extra charge", "expected": "0.00", "currency": "USD", "term": 12}
+{"id": "B066", "industry": "retail", "clause": "Migration: $5,001.01", "expected": "5001.01", "currency": "USD", "term": 24}
+{"id": "B067", "industry": "telecom", "clause": "Migration: €766.66", "expected": "766.66", "currency": "EUR", "term": 36}
+{"id": "B068", "industry": "transport", "clause": "Migration: fixed fee €767.67", "expected": "767.67", "currency": "EUR", "term": 48}
+{"id": "B069", "industry": "media", "clause": "Migration: €768.68 in total", "expected": "768.68", "currency": "EUR", "term": 12}
+{"id": "B070", "industry": "education", "clause": "Migration: one-time charge €769.69", "expected": "769.69", "currency": "EUR", "term": 24}
+{"id": "B071", "industry": "textiles", "clause": "Migration: all-inclusive price of €770.70", "expected": "770.70", "currency": "EUR", "term": 36}
+{"id": "B072", "industry": "banking", "clause": "Migration: €771.71 per branch for 4 branches", "expected": "3086.84", "currency": "EUR", "term": 48}
+{"id": "B073", "industry": "retail", "clause": "Migration: €772.72 per workstation for 8 workstations", "expected": "6181.76", "currency": "EUR", "term": 12}
+{"id": "B074", "industry": "telecom", "clause": "Migration: €773.73 per hour for 6 hours", "expected": "4642.38", "currency": "EUR", "term": 24}
+{"id": "B075", "industry": "transport", "clause": "Migration: €774.74 per user", "expected": null, "currency": "EUR", "term": 36}
+{"id": "B076", "industry": "media", "clause": "Migration: €775.75 per facility", "expected": null, "currency": "EUR", "term": 48}
+{"id": "B077", "industry": "education", "clause": "Migration: €776.76 for every 500 transactions", "expected": null, "currency": "EUR", "term": 12}
+{"id": "B078", "industry": "textiles", "clause": "Migration: €777.77 per completed batch", "expected": null, "currency": "EUR", "term": 24}
+{"id": "B079", "industry": "banking", "clause": "Migration: €778.78 each", "expected": null, "currency": "EUR", "term": 36}
+{"id": "B080", "industry": "retail", "clause": "Migration: €779.79 for phase 1", "expected": null, "currency": "EUR", "term": 48}
+{"id": "B081", "industry": "telecom", "clause": "Migration: €780.80 for the initial rollout alone", "expected": null, "currency": "EUR", "term": 12}
+{"id": "B082", "industry": "transport", "clause": "Migration: €781.81 until month six", "expected": null, "currency": "EUR", "term": 24}
+{"id": "B083", "industry": "media", "clause": "Migration: from €782.82", "expected": null, "currency": "EUR", "term": 36}
+{"id": "B084", "industry": "education", "clause": "Migration: up to €783.83", "expected": null, "currency": "EUR", "term": 48}
+{"id": "B085", "industry": "textiles", "clause": "Migration: €784.84 or more", "expected": null, "currency": "EUR", "term": 12}
+{"id": "B086", "industry": "banking", "clause": "Migration: €785.85 pending inspection", "expected": null, "currency": "EUR", "term": 24}
+{"id": "B087", "industry": "retail", "clause": "Migration: €786.86 with discount if paid early", "expected": null, "currency": "EUR", "term": 36}
+{"id": "B088", "industry": "telecom", "clause": "Migration: €787.87 provided the contract is renewed", "expected": null, "currency": "EUR", "term": 48}
+{"id": "B089", "industry": "transport", "clause": "Migration: €788.88 plus applicable taxes", "expected": null, "currency": "EUR", "term": 12}
+{"id": "B090", "industry": "media", "clause": "Migration: €789.89 plus out-of-pocket expenses", "expected": null, "currency": "EUR", "term": 24}
+{"id": "B091", "industry": "education", "clause": "Migration: €790.90 to be confirmed", "expected": null, "currency": "EUR", "term": 36}
+{"id": "B092", "industry": "textiles", "clause": "Migration: estimated at €791.91", "expected": null, "currency": "EUR", "term": 48}
+{"id": "B093", "industry": "banking", "clause": "Migration: €792.92\nMigration: €992.92", "expected": null, "currency": "EUR", "term": 12}
+{"id": "B094", "industry": "retail", "clause": "Migration: €793.93 unless expedited", "expected": null, "currency": "EUR", "term": 24}
+{"id": "B095", "industry": "telecom", "clause": "Migration: included for the first quarter only", "expected": null, "currency": "EUR", "term": 36}
+{"id": "B096", "industry": "transport", "clause": "Migration: not included in base price", "expected": null, "currency": "EUR", "term": 48}
+{"id": "B097", "industry": "media", "clause": "Migration: included", "expected": "0.00", "currency": "EUR", "term": 12}
+{"id": "B098", "industry": "education", "clause": "Migration: no extra charge", "expected": "0.00", "currency": "EUR", "term": 24}
+{"id": "B099", "industry": "textiles", "clause": "Migration: €5,002.01", "expected": "5002.01", "currency": "EUR", "term": 36}
+{"id": "B100", "industry": "banking", "clause": "Migration: ₹799.99", "expected": "799.99", "currency": "INR", "term": 48}
+{"id": "B101", "industry": "retail", "clause": "Migration: fixed fee ₹801.00", "expected": "801.00", "currency": "INR", "term": 12}
+{"id": "B102", "industry": "telecom", "clause": "Migration: ₹802.01 in total", "expected": "802.01", "currency": "INR", "term": 24}
+{"id": "B103", "industry": "transport", "clause": "Migration: one-time charge ₹803.02", "expected": "803.02", "currency": "INR", "term": 36}
+{"id": "B104", "industry": "media", "clause": "Migration: all-inclusive price of ₹804.03", "expected": "804.03", "currency": "INR", "term": 48}
+{"id": "B105", "industry": "education", "clause": "Migration: ₹805.04 per branch for 4 branches", "expected": "3220.16", "currency": "INR", "term": 12}
+{"id": "B106", "industry": "textiles", "clause": "Migration: ₹806.05 per workstation for 8 workstations", "expected": "6448.40", "currency": "INR", "term": 24}
+{"id": "B107", "industry": "banking", "clause": "Migration: ₹807.06 per hour for 6 hours", "expected": "4842.36", "currency": "INR", "term": 36}
+{"id": "B108", "industry": "retail", "clause": "Migration: ₹808.07 per user", "expected": null, "currency": "INR", "term": 48}
+{"id": "B109", "industry": "telecom", "clause": "Migration: ₹809.08 per facility", "expected": null, "currency": "INR", "term": 12}
+{"id": "B110", "industry": "transport", "clause": "Migration: ₹810.09 for every 500 transactions", "expected": null, "currency": "INR", "term": 24}
+{"id": "B111", "industry": "media", "clause": "Migration: ₹811.10 per completed batch", "expected": null, "currency": "INR", "term": 36}
+{"id": "B112", "industry": "education", "clause": "Migration: ₹812.11 each", "expected": null, "currency": "INR", "term": 48}
+{"id": "B113", "industry": "textiles", "clause": "Migration: ₹813.12 for phase 1", "expected": null, "currency": "INR", "term": 12}
+{"id": "B114", "industry": "banking", "clause": "Migration: ₹814.13 for the initial rollout alone", "expected": null, "currency": "INR", "term": 24}
+{"id": "B115", "industry": "retail", "clause": "Migration: ₹815.14 until month six", "expected": null, "currency": "INR", "term": 36}
+{"id": "B116", "industry": "telecom", "clause": "Migration: from ₹816.15", "expected": null, "currency": "INR", "term": 48}
+{"id": "B117", "industry": "transport", "clause": "Migration: up to ₹817.16", "expected": null, "currency": "INR", "term": 12}
+{"id": "B118", "industry": "media", "clause": "Migration: ₹818.17 or more", "expected": null, "currency": "INR", "term": 24}
+{"id": "B119", "industry": "education", "clause": "Migration: ₹819.18 pending inspection", "expected": null, "currency": "INR", "term": 36}
+{"id": "B120", "industry": "textiles", "clause": "Migration: ₹820.19 with discount if paid early", "expected": null, "currency": "INR", "term": 48}
+{"id": "B121", "industry": "banking", "clause": "Migration: ₹821.20 provided the contract is renewed", "expected": null, "currency": "INR", "term": 12}
+{"id": "B122", "industry": "retail", "clause": "Migration: ₹822.21 plus applicable taxes", "expected": null, "currency": "INR", "term": 24}
+{"id": "B123", "industry": "telecom", "clause": "Migration: ₹823.22 plus out-of-pocket expenses", "expected": null, "currency": "INR", "term": 36}
+{"id": "B124", "industry": "transport", "clause": "Migration: ₹824.23 to be confirmed", "expected": null, "currency": "INR", "term": 48}
+{"id": "B125", "industry": "media", "clause": "Migration: estimated at ₹825.24", "expected": null, "currency": "INR", "term": 12}
+{"id": "B126", "industry": "education", "clause": "Migration: ₹826.25\nMigration: ₹1,026.25", "expected": null, "currency": "INR", "term": 24}
+{"id": "B127", "industry": "textiles", "clause": "Migration: ₹827.26 unless expedited", "expected": null, "currency": "INR", "term": 36}
+{"id": "B128", "industry": "banking", "clause": "Migration: included for the first quarter only", "expected": null, "currency": "INR", "term": 48}
+{"id": "B129", "industry": "retail", "clause": "Migration: not included in base price", "expected": null, "currency": "INR", "term": 12}
+{"id": "B130", "industry": "telecom", "clause": "Migration: included", "expected": "0.00", "currency": "INR", "term": 24}
+{"id": "B131", "industry": "transport", "clause": "Migration: no extra charge", "expected": "0.00", "currency": "INR", "term": 36}
+{"id": "B132", "industry": "media", "clause": "Migration: ₹5,003.01", "expected": "5003.01", "currency": "INR", "term": 48}
