@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from . import audit
+from .personas import PEOPLE
 from .db import (Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, Workspace)
 import json
 import os
@@ -22,15 +23,6 @@ DEMO_REQUIREMENT = ("We need an enterprise data platform implementation covering
                     "data migration, reporting, support and three years of hosting for approximately 500 users.")
 DEMO_ORGS = {"Supplier A": "Northbridge Analytics Ltd", "Supplier B": "Calderbrook Systems",
              "Supplier C": "Fenwick Digital plc", "Supplier D": "Ostara Cloud Services"}
-PEOPLE = [
-    ("Priya Shah", "Procurement Manager", "buyer", None),
-    ("Daniel Okafor", "Finance Director", "approver", None),
-    ("Ruth Ellison", "Independent Auditor", "auditor", None),
-    ("Supplier A bids team", "Northbridge Analytics (synthetic)", "supplier", "Supplier A"),
-    ("Supplier B bids team", "Calderbrook Systems (synthetic)", "supplier", "Supplier B"),
-    ("Supplier C bids team", "Fenwick Digital (synthetic)", "supplier", "Supplier C"),
-    ("Supplier D bids team", "Ostara Cloud Services (synthetic)", "supplier", "Supplier D"),
-]
 
 
 def ensure_demo(db: Session) -> Workspace:

@@ -108,3 +108,7 @@ Real step-by-step spans in the orchestrator; stale approvals; atomic award claim
 ## Not done or not verified
 
 Future AGI cloud export and evaluators (need keys); language-model baseline (needs a key); Firefox and WebKit runs (browsers not downloadable here); Docker Compose run (no daemon); OCR test fixture; real-document pilot; deployment (needs approval).
+
+## 16 December 2026 | Persona sandbox
+
+[Rehearsal guide](docs/PERSONA_LAB.md). Shared the seven existing fictional demo identities with a temporary SQLite evaluation ledger. Eight independent mixed-document engine cases passed including unresolved rate and partial scope, three offices, fixed fee and the penny boundaries. Reopened the database and checked integrity. Added three multi-session HTTP journeys for clarification, duplicate replies, approval authority, version checks and audit. These remain unverified here. API start failed on missing SQLAlchemy and the test command on missing pytest. No PostgreSQL, browser, model or cloud execution in this run.
