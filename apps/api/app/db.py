@@ -39,6 +39,14 @@ class User(Base):
     supplier_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
 
+class LocalProfile(Base):
+    __tablename__ = "local_profiles"
+    username: Mapped[str] = mapped_column(String(48), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    salt: Mapped[str] = mapped_column(String(32))
+    verifier: Mapped[str] = mapped_column(String(64))
+
+
 class SessionToken(Base):
     __tablename__ = "session_tokens"
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)

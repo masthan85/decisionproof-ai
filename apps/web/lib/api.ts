@@ -1,6 +1,6 @@
 export const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-export type User = { id: number; name: string; title: string; role: string; supplier: string | null };
+export type User = { local?: boolean; id: number; name: string; title: string; role: string; supplier: string | null };
 
 export function session(): { token: string; user: User } | null {
   if (typeof window === "undefined") return null;

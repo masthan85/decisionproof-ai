@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import audit, llm, seed, tracing, workflow
-from .db import (Workspace, Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
+from .db import (LocalProfile, Workspace, Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
                  Supplier, TraceSpan, User, init_db)
 from requirements_agent.rfq import rfq_docx
 from evidence_engine.readers import MAX_BYTES
@@ -136,6 +136,55 @@ def login(body: Login, db: Session = Depends(get_db)):
     token = secrets.token_urlsafe(32)
     db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=u.id))
     return {"token": token, "user": {"id": u.id, "name": u.name, "title": u.title, "role": u.role, "supplier": u.supplier_name}}
+
+
+class Account(BaseModel):
+    username: str = Field(pattern=r"^[a-zA-Z0-9_.-]{3,48}$")
+    password: str = Field(min_length=12, max_length=128)
+    name: str = Field(default="", max_length=80)
+    purpose: str = Field(default="Personal", pattern="^(Personal|Business|Procurement)$")
+
+
+@app.post("/api/auth/local/{action}")
+def local_account(action: str, body: Account, db: Session = Depends(get_db)):
+    from sqlalchemy.exc import IntegrityError
+    if action not in ("register", "login") or not DEMO_SIGN_IN:
+        raise HTTPException(404, "Local accounts are unavailable")
+    username = body.username.lower()
+    profile = db.get(LocalProfile, username)
+    salt = profile.salt if profile else secrets.token_hex(16)
+    digest = hashlib.scrypt(body.password.encode(), salt=bytes.fromhex(salt), n=2**15,
+                            r=8, p=3, maxmem=96*1024*1024).hex()
+    if action == "register":
+        if not body.name.strip():
+            raise HTTPException(400, "Enter your display name")
+        if profile:
+            raise HTTPException(409, "Choose another username or sign in")
+        ws = Workspace(name=body.name.strip(), is_demo=0)
+        db.add(ws)
+        db.flush()
+        user = User(name=body.name.strip(), title=body.purpose, role="buyer", workspace_id=ws.id)
+        db.add(user)
+        db.flush()
+        db.add(LocalProfile(username=username, user_id=user.id, salt=salt, verifier=digest))
+        try:
+            db.flush()
+        except IntegrityError:
+            raise HTTPException(409, "Choose another username")
+    else:
+        if not profile or not secrets.compare_digest(digest, profile.verifier):
+            raise HTTPException(403, "Check your username and password")
+        user = db.get(User, profile.user_id)
+    token = secrets.token_urlsafe(32)
+    db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id))
+    return {"token": token, "user": {"id": user.id, "name": user.name, "title": user.title,
+                                    "role": "buyer", "supplier": None, "local": True}}
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.delete(db.get(SessionToken, hashlib.sha256(request.headers["authorization"][7:].strip().encode()).hexdigest()))
+    return {"signed_out": True}
 
 
 @app.get("/api/me")
@@ -514,6 +563,8 @@ def status(user: User = Depends(current_user)):
 @app.post("/api/demo/reset")
 def demo_reset(user: User = Depends(current_user), db: Session = Depends(get_db)):
     need(user, "buyer")
+    if not db.get(Workspace, user.workspace_id).is_demo:
+        raise HTTPException(403, "Use the separate demo workspace")
     ev = seed.reset_demo(db, user)
     return {"event_id": ev.id}
 

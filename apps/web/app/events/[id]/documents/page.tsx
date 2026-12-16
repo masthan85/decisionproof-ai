@@ -1,4 +1,5 @@
 "use client";
+import PurchaseSteps from "@/components/PurchaseSteps";
 import { use, useState } from "react";
 import Shell, { useUser } from "@/components/Shell";
 import { useEvent } from "@/components/useEvent";
@@ -27,7 +28,7 @@ export default function Documents({ params }: { params: Promise<{ id: string }> 
     setBusy(true); try { await api(`/api/events/${id}/analyse`, { method: "POST" }); setMsg("Analysis updated."); await reload(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
   async function addSupplier(e: React.FormEvent) {
-    e.preventDefault(); try { await api(`/api/events/${id}/suppliers`, { method: "POST", json: { name: newSup } }); setNewSup(""); await reload(); } catch (e: any) { setErr(e.message); }
+    e.preventDefault(); try { await api(`/api/events/${id}/suppliers`, { method: "POST", json: { name: newSup } }); setSupplier(newSup.trim()); setNewSup(""); await reload(); } catch (e: any) { setErr(e.message); }
   }
   const buyer = user?.role === "buyer";
   return (
@@ -37,6 +38,13 @@ export default function Documents({ params }: { params: Promise<{ id: string }> 
         <p className="measure t-muted">Documents are treated as untrusted data. Instructions inside them are recorded and ignored; they cannot change the criteria, weights or approvals.</p>
         {(error || err) && <p role="alert" className="notice hold">{error || err}</p>}
         {msg && <p role="status" className="notice">{msg}</p>}
+        {buyer && data && <PurchaseSteps data={data} page="documents" />}
+        {buyer && (
+          <form className="row" onSubmit={addSupplier}>
+            <label className="field" style={{ maxWidth: 260 }}><span>Add a supplier</span><input className="input" value={newSup} onChange={(e) => setNewSup(e.target.value)} required maxLength={120} /></label>
+            <button className="btn" style={{ alignSelf: "flex-end" }}>Add supplier</button>
+          </form>
+        )}
         {buyer && data && (
           <form className="sheet pad stack" onSubmit={upload}>
             <h2 className="t-h2">Add a document</h2>
@@ -50,13 +58,8 @@ export default function Documents({ params }: { params: Promise<{ id: string }> 
                 <input className="input" type="file" accept=".pdf,.xlsx,.docx,.csv,.txt,.eml,.md,.png,.jpg,.jpeg" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required /></label>
             </div>
             <div className="row"><button className="btn primary" disabled={busy || !file || !supplier}>{busy ? "Reading…" : "Upload and read"}</button>
-              <button type="button" className="btn" onClick={analyse} disabled={busy}>Run the analysis</button></div>
-          </form>
-        )}
-        {buyer && (
-          <form className="row" onSubmit={addSupplier}>
-            <label className="field" style={{ maxWidth: 260 }}><span>Add a supplier</span><input className="input" value={newSup} onChange={(e) => setNewSup(e.target.value)} required maxLength={120} /></label>
-            <button className="btn" style={{ alignSelf: "flex-end" }}>Add supplier</button>
+              <button type="button" className="btn" onClick={analyse} disabled={busy || !data.document_list.length}>Run the analysis</button>
+              {data.analysis && <a className="btn" href={`/events/${id}`}>View comparison</a>}</div>
           </form>
         )}
         {data && (

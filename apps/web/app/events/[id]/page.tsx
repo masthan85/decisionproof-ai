@@ -1,4 +1,5 @@
 "use client";
+import PurchaseSteps from "@/components/PurchaseSteps";
 import Link from "next/link";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import Shell, { useUser } from "@/components/Shell";
@@ -194,6 +195,7 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
               <button className="btn" onClick={analyse} disabled={busy}>{busy ? "Analysing…" : "Analyse again"}</button>
             )}
           </div>
+          {!data.is_demo && user?.role === "buyer" && <PurchaseSteps data={data} page="decision" />}
           {data.award?.stale && (
             <p className="notice caution"><strong>The approval is stale.</strong> New evidence changed the decision after {data.award.by} approved
               version {data.award.decision_version}. The award needs a fresh approval of the current version.</p>

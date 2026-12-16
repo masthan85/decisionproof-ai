@@ -1,5 +1,11 @@
 # Development progress
 
+## Welcome and buying journey | 16 December 2026
+
+[First purchase guide and sources](docs/FIRST_PURCHASE.md). Added guest comparison, selectable retailers, manual offers, optional isolated local buyer profiles and contextual business purchase navigation. Demo roles moved to a dialog. HTTP 403 responses prevented direct automated price refresh. Prices are dated examples with source links. Retail calculations are separate from the procurement award engine. Local accounts are for testing only. No production authentication or live inventory integration.
+
+Windows checks passed: TypeScript, 118 backend tests plus 32 subtests, Chrome retail flow on desktop/tablet/mobile, desktop profile creation and resumption, demo award, layout and guided demo. The original Linux visual baseline predates this redesign and needs review. Firefox and WebKit not run.
+
 ## Commercial reliability | 16 December 2026
 
 [Replay and integration instructions](docs/COMMERCIAL_REPLAY.md). Windows local run on synthetic mixed documents passed 31/31 labelled regression checks with no crashes or incorrect verified decisions. Median 77.01 ms and p95 170.02 ms on that run. Seven archived quote failures paired with current results. The financial engine is unchanged. Session grouping, role checks and a standalone Python evaluator added. 117 backend tests and 32 subtests passed. TypeScript check passed. Chrome reliability comparison and filters passed on desktop, tablet and mobile. Windows persona cleanup fixed by running pytest in a child process. Browser expectations now account for B's estimated hosting. Cloud evaluation and delivery, AI-driven simulation, paid model comparison and Firefox/WebKit remain unverified. No deployment.

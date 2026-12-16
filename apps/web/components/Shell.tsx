@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import Hallmark from "@decisionproof/ui/Hallmark";
-import { saveSession, session, type User } from "@/lib/api";
+import { api, saveSession, session, type User } from "@/lib/api";
 
 export function useUser(): User | null {
   const [u, setU] = useState<User | null>(null);
@@ -37,6 +37,7 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
           <>{link("/inbox", "Clarification inbox")}</>
         ) : (
           <>
+            {link("/", "Find a product")}
             {link("/events", "Sourcing events")}
             {eventId && (
               <>
@@ -61,8 +62,8 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
         <div style={{ padding: "0 10px" }} className="t-small">
           <div>{user?.name}</div>
           <div className="t-muted">{user?.title}</div>
-          <button className="btn quiet" style={{ paddingLeft: 0 }} onClick={() => { saveSession(null); router.replace("/"); }}>
-            Switch person
+          <button className="btn quiet" style={{ paddingLeft: 0 }} onClick={async () => { try { await api("/api/auth/logout", {method:"POST"}); } finally { saveSession(null); router.replace("/"); } }}>
+            {user?.local ? "Sign out" : "Switch person"}
           </button>
         </div>
       </nav>

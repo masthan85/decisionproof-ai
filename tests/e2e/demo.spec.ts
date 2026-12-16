@@ -4,6 +4,7 @@ const SHOTS = process.env.SHOT_DIR;
 
 async function signIn(page: Page, button: RegExp) {
   await page.goto("/");
+  await page.getByRole("button",{name:/Choose a demo role/}).click();
   await page.getByRole("button", { name: button }).click();
 }
 async function shot(page: Page, name: string) {
@@ -66,6 +67,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
 
   // 6. supplier D replies in its sandbox inbox
   await page.getByRole("button", { name: "Switch person" }).click();
+  await page.getByRole("button",{name:/Choose a demo role/}).click();
   await page.getByRole("button", { name: "Open inbox as Supplier D" }).click();
   await page.waitForURL("**/inbox");
   await page.getByRole("textbox", { name: "Your reply" }).fill("Our fixed price for data migration is £7,500.");
@@ -74,6 +76,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
 
   // 7. approver sees the updated decision and awards
   await page.getByRole("button", { name: "Switch person" }).click();
+  await page.getByRole("button",{name:/Choose a demo role/}).click();
   await page.getByRole("button", { name: "Continue as Daniel" }).click();
   await page.waitForURL("**/events");
   await page.goto(eventUrl);
@@ -86,6 +89,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
 
   // 8. auditor checks the chain and cannot act
   await page.getByRole("button", { name: "Switch person" }).click();
+  await page.getByRole("button",{name:/Choose a demo role/}).click();
   await page.getByRole("button", { name: "Continue as Ruth" }).click();
   await page.waitForURL("**/events");
   await page.goto(eventUrl + "/history");
@@ -147,6 +151,7 @@ test("guided demonstration: question, simulated reply, reversal, scenarios and n
 test("visual regression: sign-in page", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desktop", "Baseline kept for one browser and size");
   await page.goto("/");
+  await page.getByRole("button",{name:/Choose a demo role/}).click();
   await page.getByText("Ostara Cloud Services (synthetic)").waitFor();
   await expect(page).toHaveScreenshot("sign-in.png", { fullPage: true, maxDiffPixelRatio: 0.01 });
 });

@@ -1,4 +1,5 @@
 "use client";
+import PurchaseSteps from "@/components/PurchaseSteps";
 import { use, useEffect, useState } from "react";
 import Shell, { useUser } from "@/components/Shell";
 import { useEvent } from "@/components/useEvent";
@@ -28,6 +29,7 @@ export default function Setup({ params }: { params: Promise<{ id: string }> }) {
       {data && crit && (
         <div className="stack">
           <h1 className="t-h1">Requirement and criteria</h1>
+          {buyer && <PurchaseSteps data={data} page="setup" />}
           <section className="sheet pad stack">
             <h2 className="t-h2">What the buyer asked for</h2>
             <p className="measure">{data.requirement}</p>
@@ -98,6 +100,7 @@ export default function Setup({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               </>
             )}
+            {buyer && data.rfq_status === "approved" && <a className="btn primary" href={`/events/${id}/documents`}>Continue to supplier quotes</a>}
           </section>
         </div>
       )}

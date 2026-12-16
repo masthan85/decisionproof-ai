@@ -8,6 +8,23 @@ import { api, STATE_TONE, when } from "@/lib/api";
 type Ev = { id: number; title: string; stage: string; is_demo: boolean; state: string | null; state_label: string | null;
   recommended: string | null; suppliers: number; documents: number; created_at: string; award: any };
 
+const samples = [
+  ["Data platform", "We need a data platform for 500 users over three years. Include implementation, data migration, reporting, hosting and support."],
+  ["CRM software", "We need CRM licences for 80 users over two years. Include implementation, data migration, training and ongoing support."],
+  ["Cloud hosting", "We need cloud hosting for three years. Include migration, licence fees, support and the cost of moving our data at the end of the contract."],
+  ["Analytics tools", "We need reporting and analytics software for 50 users for one year. Include licences, dashboard setup, training and support."],
+];
+
+function resume(e: Ev, role?: string) {
+  if (role === "auditor" || (e.award && !e.award.stale)) return ["View history", "/history"];
+  if (role === "approver") return e.state ? ["Review decision", "/report"] : ["View progress", ""];
+  if (e.award?.stale) return ["Check new evidence", ""];
+  if (e.stage === "intake") return ["Review criteria", "/setup"];
+  if (e.stage === "criteria_approved") return ["Review request", "/setup"];
+  if (!e.state) return [e.documents ? "Check documents" : "Add quotes", "/documents"];
+  return ["View decision", ""];
+}
+
 export default function Events() {
   const [events, setEvents] = useState<Ev[]>([]);
   const [error, setError] = useState("");
@@ -41,35 +58,55 @@ export default function Events() {
       router.push(`/events/${r.id}/setup`);
     } catch (e: any) { setError(e.message); setBusy(""); }
   }
+  const [query, setQuery] = useState("");
+  const visible = events.filter(e => e.title.toLowerCase().includes(query.trim().toLowerCase()));
   const buyer = user?.role === "buyer";
   return (
     <Shell>
       <div className="stack">
-        <h1 className="t-h1">Sourcing events</h1>
+        <h1 className="t-h1">{buyer ? "Compare business quotes" : user?.role === "auditor" ? "Review purchase history" : "Review purchases"}</h1>
         {error && <p role="alert" className="notice hold">{error}</p>}
-        {buyer && (
-          <section className="sheet pad stack" aria-labelledby="demo">
-            <h2 id="demo" className="t-h2">Run the guided demonstration</h2>
-            <p className="measure t-muted">
-              Creates a fresh event for an enterprise data platform, approves the criteria and request for quotation, and
-              loads four synthetic supplier responses: a PDF, a spreadsheet with an email, a PDF carrying a hidden instruction,
-              and a Word document with a missing migration price. Every result after that is computed live.
-            </p>
-            <div><button className="btn primary" onClick={startDemo} disabled={!!busy}>{busy === "demo" ? "Preparing the event…" : "Start the demonstration"}</button></div>
-          </section>
-        )}
+        {buyer && <>
+          <form className="sheet pad stack" onSubmit={create}>
+            <label className="field"><span>Describe your purchase</span>
+              <textarea className="input" rows={3} value={req} onChange={e => setReq(e.target.value)} required minLength={20} maxLength={8000}
+                placeholder="For example, we need cloud hosting for three offices over two years, including migration and support." /></label>
+            <div className="row">
+              <span className="t-small t-muted">Try an editable example</span>
+              {samples.map(([name, brief]) => <button type="button" className="btn dp-example" key={name}
+                onClick={() => {
+                  if (req.trim() && !samples.some(s => s[1] === req) && !window.confirm("Replace your description with this example?")) return;
+                  setReq(brief);
+                  if (!title || samples.some(s => s[0] === title)) setTitle(name);
+                }}>{name}</button>)}
+            </div>
+            <label className="field"><span>Purchase name</span>
+              <input className="input" placeholder="A short name to find this later" value={title} onChange={e => setTitle(e.target.value)} required minLength={3} maxLength={200} /></label>
+            <div className="dp-start">
+              <button className="btn primary" disabled={!!busy}>{busy === "new" ? "Preparing…" : "Create purchase and review criteria"}</button>
+              <span className="t-small t-muted">You can add quotes after reviewing the request. Nothing is sent to suppliers.</span>
+            </div>
+          </form>
+          {!user?.local && <section className="dp-demo">
+            <div><h2 className="t-h3">Want to see how it works first?</h2>
+            <p className="t-small">Compare four sample bids and investigate a missing price. Starting again resets the sample case.</p></div>
+            <button className="btn" onClick={startDemo} disabled={!!busy}>{busy === "demo" ? "Preparing…" : "Start the demonstration"}</button>
+          </section>}
+        </>}
         <section aria-labelledby="list">
-          <h2 id="list" className="t-h2">All events</h2>
-          {events.length === 0 ? (
-            <p className="t-muted" style={{ marginTop: 8 }}>No events yet. {buyer ? "Start the demonstration or create an event below." : "A buyer creates events."}</p>
-          ) : (
+          <div className="row between">
+            <h2 id="list" className="t-h2">Your purchases</h2>
+            <input className="input dp-search" type="search" aria-label="Find a purchase" placeholder="Search by purchase name" value={query} onChange={e => setQuery(e.target.value)} />
+          </div>
+          {!visible.length ? <p className="t-muted" role="status">{query ? "No matching purchases. Try a shorter name." : "No purchases yet."}</p> : (
             <div className="sheet scroll-x" style={{ marginTop: 10 }}>
               <table className="ledger">
-                <thead><tr><th>Event</th><th>Status</th><th>Recommended</th><th>Documents</th><th>Created</th>{buyer && <th><span className="sr-only">Actions</span></th>}</tr></thead>
+                <thead><tr><th>Purchase</th><th>Next step</th><th>Status</th><th>Recommended</th><th>Documents</th><th>Created</th>{buyer && <th><span className="sr-only">Actions</span></th>}</tr></thead>
                 <tbody>
-                  {events.map((e) => (
+                  {visible.map((e) => (
                     <tr key={e.id}>
                       <td><Link href={`/events/${e.id}`}>{e.title}</Link>{e.is_demo && <span className="t-small t-muted"> (synthetic)</span>}</td>
+                      <td><Link href={`/events/${e.id}${resume(e, user?.role)[1]}`}>{resume(e, user?.role)[0]}</Link></td>
                       <td>{e.award?.stale ? <span className="stamp tone-caution">Approval stale</span> : e.award ? <span className="stamp tone-proof">Awarded to {e.award.supplier ?? "none"}</span> : e.state ?
                         <span className={`stamp tone-${STATE_TONE[e.state] ?? "neutral"}`}>{e.state_label}</span> : <span className="t-muted">{e.stage}</span>}</td>
                       <td>{e.recommended ?? "None yet"}</td>
@@ -86,16 +123,6 @@ export default function Events() {
             </div>
           )}
         </section>
-        {buyer && (
-          <form className="sheet pad stack" onSubmit={create} aria-labelledby="new">
-            <h2 id="new" className="t-h2">Create an event</h2>
-            <label className="field"><span>Title</span>
-              <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={200} /></label>
-            <label className="field"><span>What do you need to buy? Describe it in your own words.</span>
-              <textarea className="input" rows={4} value={req} onChange={(e) => setReq(e.target.value)} required minLength={20} maxLength={8000} /></label>
-            <div><button className="btn" disabled={!!busy}>{busy === "new" ? "Creating…" : "Create event"}</button></div>
-          </form>
-        )}
       </div>
     </Shell>
   );
