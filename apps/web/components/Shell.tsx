@@ -11,6 +11,23 @@ export function useUser(): User | null {
   return u;
 }
 
+const marks: Record<string,string> = {
+  "Start here":"M3 10L12 3L21 10V21H15V14H9V21H3Z",
+  "Compare products":"M3 4H12L21 13L13 21L3 11ZM8 8h.1",
+  "Purchases":"M3 7H21V21H3ZM8 7V3H16V7M3 12H21M11 12V14H13V12",
+  "Decision":"M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 17L16 19L21 13",
+  "Requirement and criteria":"M4 6L6 8L10 4M13 6H21M4 15L6 17L10 13M13 15H21",
+  "Supplier documents":"M3 6H10L12 9H21V20H3ZM3 11H21",
+  "Scenarios":"M3 7H10M14 7H21M3 17H6M10 17H21M10 5H14V9H10ZM6 15H10V19H6Z",
+  "Challenge and risks":"M12 3L22 20H2ZM12 10V14M12 17V17.2",
+  "Clarifications":"M3 4H21V17H10L5 21V17H3ZM8 9H16M8 12H13",
+  "Report and approval":"M5 3H15L19 7V21H5ZM9 13L11 15L16 10",
+  "History and audit":"M3 5V10H8M3 10A9 9 0 1 1 5 18M12 7V12L16 14",
+  "Agent trace":"M2 12H7L10 4L14 20L17 12H22",
+  "Reliability":"M4 20V12M10 20V4M16 20V9M22 20H2",
+  "Settings":"M3 7H21M3 17H21M8 4V10M16 14V20"
+};
+
 export default function Shell({ children, eventId, title }: { children: ReactNode; eventId?: number; title?: string }) {
   const [expanded,setExpanded]=useState(false);
   const path = usePathname();
@@ -20,7 +37,9 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
     if (!session()) router.replace("/");
   }, [router]);
   const link = (href: string, label: string) => (
-    <Link href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>
+    <Link href={href} aria-current={path === href ? "page" : undefined} onClick={()=>setExpanded(false)}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={marks[label] || marks.Clarifications}/></svg>
+      {label}</Link>
   );
   const supplier = user?.role === "supplier";
   return (
@@ -28,13 +47,7 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
       <a className="skip" href="#content">Skip to content</a>
       <div className="compact-bar"><Link href="/#start-here">DecisionProof</Link><button className="btn" aria-controls="main-navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Close menu":"Menu"}</button></div>
       <nav id="main-navigation" className="rail" aria-label="Main" data-expanded={expanded}>
-        <div className="row" style={{ padding: "0 10px 14px", gap: 10 }}>
-          <Hallmark />
-          <div>
-            <div className="t-h3">DecisionProof</div>
-            <div className="t-small t-muted brand-sub">Every recommendation must survive a challenge</div>
-          </div>
-        </div>
+        <div className="work-brand"><Hallmark/> DecisionProof</div>
         {supplier ? (
           <>{link("/inbox", "Clarification inbox")}</>
         ) : (
@@ -44,7 +57,7 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
             {link("/events", "Purchases")}
             {eventId && (
               <>
-                <div className="group">{title ?? "This event"}</div>
+                <div className="group">Purchase review</div>
                 {link(`/events/${eventId}`, "Decision")}
                 {link(`/events/${eventId}/setup`, "Requirement and criteria")}
                 {link(`/events/${eventId}/documents`, "Supplier documents")}
@@ -61,7 +74,7 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
             {link("/settings", "Settings")}
           </>
         )}
-        <div className="group">Signed in</div>
+        <div className="group user-label">Signed in</div>
         <div style={{ padding: "0 10px" }} className="t-small">
           <div>{user?.name}</div>
           <div className="t-muted">{user?.title}</div>
@@ -70,7 +83,11 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
           </button>
         </div>
       </nav>
-      <main id="content" className="main">{children}</main>
+      <main id="content" className="main">
+        {eventId && <nav className="trail" aria-label="Breadcrumb"><Link href="/events">Purchases</Link>
+          <span aria-hidden="true">/</span>{path===`/events/${eventId}` ? "Decision" :
+          <Link href={`/events/${eventId}`}>{title || "Decision"}</Link>}</nav>}
+        {children}</main>
     </div>
   );
 }

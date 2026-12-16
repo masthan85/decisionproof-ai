@@ -1,5 +1,11 @@
 # Development progress
 
+## Purchase review and navigation | 16 December 2026
+
+Grouped workspace navigation, added status counts and search filters, and moved supplier costs directly below the verdict. The demo shows one next action at a time. Shortcuts lead to pricing, changes and checks. Narrow screens use labelled purchase rows.
+
+TypeScript passed. Chrome passed eight checks across desktop (approval, keyboard and width, guided replies, registration and resume), mobile (guided replies) and all three viewport sizes (filter and search). Python passed 118 tests and 32 subtests. Reviewed local screenshots. Figma access was unavailable, so the changes use application components only.
+
 ## Guided entry and purchase navigation | 16 December 2026
 
 Start here offers three original illustrated paths, a two-question guide and a worked installation example. Product and service paths lead to the appropriate price entry or business brief. Purchases now separates Create new from the saved list. See docs/FIRST_PURCHASE.md. No award, pricing engine or authentication changes.

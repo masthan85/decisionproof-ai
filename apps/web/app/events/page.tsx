@@ -76,7 +76,9 @@ export default function Events() {
   }
   const [query, setQuery] = useState("");
   const stages: Record<string,string> = {intake:"Draft",criteria_approved:"Criteria approved",collecting:"Collecting quotes",analysed:"Analysed",rejected:"Rejected"};
-  const visible = events.filter(e => e.title.toLowerCase().includes(query.trim().toLowerCase()));
+  const [filter,setFilter]=useState("All");
+  const group=(e:Ev)=>e.award?.stale?"Recheck":e.award?"Closed":"In progress";
+  const visible = events.filter(e => (filter==="All" || group(e)===filter) && e.title.toLowerCase().includes(query.trim().toLowerCase()));
   const buyer = user?.role === "buyer";
   return (
     <Shell>
@@ -127,9 +129,15 @@ export default function Events() {
             <h2 id="list" className="t-h2">Your purchases</h2>
             <input className="input dp-search" type="search" aria-label="Find a purchase" placeholder="Search by purchase name" value={query} onChange={e => setQuery(e.target.value)} />
           </div>
-          {!visible.length ? <p className="t-muted" role="status">{query ? "No matching purchases. Try a shorter name." : "No purchases yet."}</p> : (
-            <div className="sheet scroll-x" style={{ marginTop: 10 }}>
-              <table className="ledger">
+          <div className="purchase-filters" role="group" aria-label="Purchase status">
+            {["All","In progress","Recheck","Closed"].map(f=>
+              <button key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setConfirmDelete(null);}}>
+                {f} <span>{f==="All"?events.length:events.filter(e=>group(e)===f).length}</span>
+              </button>)}
+          </div>
+          {!visible.length ? <p className="t-muted" role="status">{query || filter!=="All" ? "No matching purchases. Try a different name or status." : "No purchases yet."}</p> : (
+            <div className="sheet scroll-x purchase-wrap" style={{ marginTop: 10 }}>
+              <table className="ledger purchase-list">
                 <thead><tr><th>Purchase</th><th>Next step</th><th>Status</th><th>Recommended</th><th>Documents</th><th>Created</th>{buyer && <th><span className="sr-only">Actions</span></th>}</tr></thead>
                 <tbody>
                   {visible.map((e) => (
@@ -138,9 +146,9 @@ export default function Events() {
                       <td><Link href={`/events/${e.id}${resume(e, user?.role)[1]}`}>{resume(e, user?.role)[0]}</Link></td>
                       <td>{e.award?.stale ? <span className="stamp tone-caution">Approval stale</span> : e.award?.outcome === "rejected" ? <span className="stamp tone-hold">Rejected</span> : e.award ? <span className="stamp tone-proof">Awarded to {e.award.supplier ?? "none"}</span> : e.state ?
                         <span className={`stamp tone-${STATE_TONE[e.state] ?? "neutral"}`}>{e.state_label}</span> : <span className="t-muted">{stages[e.stage] ?? e.stage.replaceAll("_"," ")}</span>}</td>
-                      <td>{e.recommended ?? "None yet"}</td>
-                      <td>{e.documents}</td>
-                      <td className="t-muted">{when(e.created_at)}</td>
+                      <td data-label="Recommended">{e.recommended ?? "None yet"}</td>
+                      <td data-label="Documents">{e.documents}</td>
+                      <td data-label="Created" className="t-muted">{when(e.created_at)}</td>
                       {buyer && <td>{confirmDelete === e.id
                         ? <span className="row" style={{ justifyContent: "flex-end" }}><button className="btn danger" onClick={() => remove(e.id)}>Delete documents and analysis</button>
                             <button className="btn quiet" onClick={() => setConfirmDelete(null)}>Keep</button></span>

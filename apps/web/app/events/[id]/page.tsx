@@ -16,9 +16,9 @@ const gbp = (v: number) => "£" + v.toLocaleString("en-GB", { maximumFractionDig
 function Verdict({ d, version, when: at, hypothetical }: { d: Decision; version?: number; when?: string; hypothetical?: boolean }) {
   const tone = STATE_TONE[d.state] ?? "neutral";
   return (
-    <section className={`sheet pad verdict tone-${tone}`} aria-live="polite" aria-labelledby="verdict">
+    <section className={`sheet pad verdict tone-${tone}`} aria-live="polite" aria-labelledby={hypothetical?"scenario-state":"verdict"}>
       <div className="row between">
-        <span className={`stamp tone-${tone}`} id="verdict">{d.state_label}</span>
+        <span className={`stamp tone-${tone}`} id={hypothetical?"scenario-state":"verdict"}>{d.state_label}</span>
         <span className="t-small t-muted">
           {hypothetical ? "What-if result, not evidence" : `Decision version ${version}${at ? `, ${when(at)}` : ""}`}
         </span>
@@ -214,9 +214,19 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
           )}
           {a && (
             <>
-              <Verdict d={a.decision} version={a.version} when={a.created_at} />
+              <div className={data.is_demo && user?.role==="buyer" ? "decision-pair" : ""}>
+                <Verdict d={a.decision} version={a.version} when={a.created_at} />
+                {data.is_demo && user?.role === "buyer" && <GuidedDemo eventId={id} version={a.version} onChange={reload} />}
+              </div>
+              <nav className="review-index" aria-label="Review sections">
+                <a href="#ledger">Supplier costs</a>
+                {deciding && <a href="#be">Test a price</a>}
+                <a href="#chg">Changes</a>
+                <a href="#ch">Checks ({blockers.length} flagged)</a>
+              </nav>
+              <Ledger a={a} onOpen={(s, c) => setOpen({ s, c })} />
               {a.decision.headline_findings.length > 0 && (
-                <section className="sheet pad" aria-labelledby="hl">
+                <section className="sheet pad price-note" aria-labelledby="hl">
                   <h2 id="hl" className="t-h2">Headline prices that mislead</h2>
                   <ul className="list-plain">
                     {a.decision.headline_findings.map((h, i) => <li key={i} className="measure">{h}</li>)}
@@ -224,8 +234,6 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
                 </section>
               )}
               {deciding && <BreakEven eventId={id} t={deciding} base={a} />}
-              {data.is_demo && user?.role === "buyer" && <GuidedDemo eventId={id} version={a.version} onChange={reload} />}
-              <Ledger a={a} onOpen={(s, c) => setOpen({ s, c })} />
               <div className="grid-2">
                 <section className="sheet pad" aria-labelledby="chg">
                   <h2 id="chg" className="t-h2">What changed in version {a.version}</h2>

@@ -154,3 +154,68 @@ body:has(.welcome){background:var(--sheet)}
   .dp-nav nav {justify-content:space-between;font-size:.77rem;gap:5px}
   .sample-offer{font-size:.9rem}
 }
+
+/* Workspace navigation and decision hierarchy */
+.shell .rail a {display:flex;align-items:center;gap:9px;min-height:38px;padding:8px 9px;font-size:.9rem;line-height:1.35}
+.shell .rail a svg {flex:none}
+.shell .rail a[aria-current=page] {color:var(--proof);font-weight:620;border-radius:8px}
+.shell .rail .group {text-transform:uppercase;letter-spacing:.1em;font-size:.69rem;font-weight:680;margin:20px 0 6px}
+.work-brand {display:flex;gap:10px;align-items:center;font-size:1.24rem;font-weight:680;letter-spacing:-.045em;padding:6px 10px 24px}
+.user-label {border-top:1px solid var(--rule);padding-top:18px!important}
+.shell .main {margin-inline:auto}
+.trail {display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.86rem;color:var(--graphite);margin-bottom:18px}
+.trail a {text-decoration:none;color:var(--proof);font-weight:540}
+.trail a:hover,.review-index a:hover {text-decoration:underline}
+.shell h1.t-h1 {font-size:clamp(1.55rem,2.1vw,2.05rem);letter-spacing:-.037em;margin-bottom:5px}
+.shell .sheet {box-shadow:0 2px 3px color-mix(in srgb,var(--ink) 3%,transparent)}
+.purchase-filters,.review-index {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.purchase-filters {margin:16px 0}
+.purchase-filters button,.review-index a {font-size:.87rem;font-weight:540;cursor:pointer;padding:9px 13px;min-height:40px;border-radius:9px;color:var(--graphite);text-decoration:none}
+.purchase-filters button:hover,.review-index a:hover{background:var(--sheet);color:var(--ink)}
+.purchase-filters button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.purchase-filters span{font-variant-numeric:tabular-nums;margin-left:6px}
+.shell .purchase-list :is(td,th){text-align:left;vertical-align:middle}
+.purchase-list td:first-child a {font-weight:630;text-decoration:none}
+.purchase-list td:nth-child(2) a {color:var(--proof);font-weight:550;text-underline-offset:4px}
+.shell .ledger thead {background:color-mix(in srgb,var(--paper) 62%,var(--sheet))}
+.ledger tbody tr:hover {background:color-mix(in srgb,var(--proof-wash) 54%,var(--sheet))}
+.shell .ledger td,.shell .ledger th {padding:13px 15px}
+.decision-pair {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(275px,1fr);gap:16px}
+.decision-pair .verdict,.demo-next {padding:clamp(18px,2vw,26px)}
+.shell .verdict {background:var(--sheet);border-left-width:4px}
+.verdict .t-h1 {font-size:clamp(1.32rem,1.8vw,1.72rem);letter-spacing:-.025em}
+.demo-next {display:flex;align-items:flex-start;flex-direction:column;gap:12px;background:var(--proof-wash);border-color:color-mix(in srgb,var(--proof) 20%,var(--rule))}
+.demo-next p,.demo-next .btn {font-size:.9rem;line-height:1.48}
+.demo-next .btn {white-space:normal;text-align:left}
+.demo-next h2 {font-size:1.24rem;letter-spacing:-.025em}
+.review-index {border-bottom:1px solid var(--rule);padding-bottom:5px}
+.review-index a:first-child {color:var(--proof)}
+.shell :is(#ledger,#be,#chg,#ch) {scroll-margin-top:34px}
+.price-note {display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.price-note .t-h2 {font-size:1rem}
+.price-note ul {flex:1 1 360px}
+@media(min-width:901px){
+  .shell {grid-template-columns:248px minmax(0,1fr)}
+  .shell .rail {padding:18px 12px}
+  .shell .rail a:hover{background:var(--proof-wash)}
+}
+@media(max-width:1090px){.decision-pair{grid-template-columns:1fr}}
+@media(max-width:1120px){
+  .purchase-list,.purchase-list tbody,.purchase-list tr,.purchase-list td{display:block;width:100%}
+  .purchase-list thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .shell .purchase-list td{border:0;padding:6px 16px;overflow-wrap:anywhere}
+  .purchase-list tr{padding:10px 0;border-bottom:1px solid var(--rule)}
+  .purchase-list td[data-label]::before{content:attr(data-label);display:inline-block;width:110px;color:var(--graphite);font-size:.87rem}
+}
+@media(min-width:741px) and (max-width:900px){
+ .shell .rail {gap:3px;padding:12px}
+ .work-brand {padding:0 12px}
+ .shell .rail a {font-size:.84rem}
+}
+@media(max-width:740px){
+ .shell .rail a {font-size:.87rem;gap:7px;min-height:44px}
+ .shell .rail .group {margin-top:8px}
+ .review-index a,.purchase-filters button{padding:8px;font-size:.82rem}
+ .shell .ledger:not(.purchase-list) :is(th,td){padding:10px}
+ .review-index,.purchase-filters{gap:4px}
+}
