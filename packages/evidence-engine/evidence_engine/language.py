@@ -42,6 +42,8 @@ REVISION = re.compile(r"\brevis(?:ed|ion)\b|\bsupersed(?:es|ing)\b|\bupdated (?:
 
 def states_included(text: str) -> bool:
     """True only for a plain statement of inclusion. "Not included" and partial-term inclusion are not inclusion."""
+    if re.fullmatch(r"(?:data )?migration\s*:\s*provided free[. ]*", text.strip(), re.I):
+        return True
     if not INCLUDED.search(text) or NOT_INCLUDED.search(text):
         return False
     return not any(name == "partial_term" and pat.search(text) for name, pat, _ in QUALIFIERS)

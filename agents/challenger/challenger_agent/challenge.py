@@ -195,7 +195,7 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                 rate = any(w in ("per", "/") and words[i+1] not in ("year","annum","month","yr","mo")
                            for i,w in enumerate(words[:-1]))
                 if ((rate or (terms and terms.quantity)) and not quantified
-                        or {"each","phase","wave","stage","conditionally","contingent"} & set(words)):
+                        or {"each","phase","wave","stage","conditionally","contingent","deposit","retainer","advance","budgetary","starting","approximate","provisional","typically","roughly"} & set(words)):
                     out.append(Finding("scope_mismatch", "critical", "Unverified commercial scope",
                                        f"Check quantity and coverage for {label}.", s, [lid], "source review"))
                 if comp.kind == "included" and _NEG.search(plain):

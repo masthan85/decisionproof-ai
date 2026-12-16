@@ -29,12 +29,12 @@ def demo(clause=None, reply=False):
         text = ("Migration: " + clause).encode()
         docs.append(DocInput("reply", "reply.txt", "Supplier D", 2,
                              read_document("reply.txt", text).spans, context_categories=["migration"]))
-    return run(docs, list(manifest))
+    return run(docs, list(manifest), firm_only=True)
 
 
 class PricingReview(unittest.TestCase):
     def test_unresolved(self):
-        for phrase in ("£3,000 per office", "£3,000 per database", "£3,000 for each location",
+        for phrase in ("estimated at £3,000", "£3,000 per office", "£3,000 per database", "£3,000 for each location",
                        "£3,000 per 100 records", "£3,000 per consultant day", "£3,000 (first phase only)",
                        "3 x £3,000", "£3,000. Extras apply.", "£3,000\nPrice is per office",
                        "£3,000\nApplies separately to every country.", "£3,000 per office for 3 sites"):

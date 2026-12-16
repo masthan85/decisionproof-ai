@@ -19,7 +19,7 @@ from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter, SpanExportResult
 
 log = logging.getLogger("decisionproof.tracing")
-WORKFLOW_VERSION = "decisionproof-workflow-1.0"
+WORKFLOW_VERSION = "decisionproof-workflow-1.1"
 STATUS = {"future_agi": "not_configured", "detail": "Set FI_API_KEY and FI_SECRET_KEY to export traces to Future AGI."}
 _provider: TracerProvider | None = None
 _tracer = None
@@ -64,7 +64,8 @@ def flush() -> int:
                     start=datetime.fromtimestamp(s.start_time / 1e9, tz=timezone.utc),
                     duration_ms=round((s.end_time - s.start_time) / 1e6, 3),
                     status="error" if s.status.status_code.name == "ERROR" else "ok",
-                    attributes=attrs, exported_to_future_agi=1 if STATUS["future_agi"] == "configured" else 0))
+                    # Legacy column maps to export_configured in the API, never an acknowledgement.
+                    attributes=attrs, exported_to_future_agi=int(STATUS["future_agi"] == "configured")))
             db.commit()
     except Exception as exc:  # observability must never break the product
         log.warning("Could not store %d spans locally: %s", len(spans), type(exc).__name__)
@@ -84,7 +85,7 @@ def setup() -> None:
             _provider = register(project_name=os.getenv("FI_PROJECT_NAME", "decisionproof-ai"),
                                  project_type=ProjectType.OBSERVE, project_version_name=WORKFLOW_VERSION,
                                  set_global_tracer_provider=False, verbose=False)
-            STATUS.update(future_agi="configured", detail="Spans are exported to Future AGI and kept locally.")
+            STATUS.update(future_agi="configured", detail="Exporter configured. Confirm delivery in Future AGI.")
         except Exception as exc:  # never let observability break the product
             log.warning("Future AGI registration failed: %s", exc)
             STATUS.update(future_agi="error", detail=f"Registration failed: {type(exc).__name__}. Tracing continues locally.")
@@ -96,7 +97,7 @@ def setup() -> None:
 
 
 def mask(value):
-    if os.getenv("MASK_TRACE_VALUES", "false").lower() != "true":
+    if os.getenv("MASK_TRACE_VALUES", "true").lower() != "true":
         return value
     return "masked:" + hashlib.sha256(str(value).encode()).hexdigest()[:10]
 
@@ -106,7 +107,7 @@ def span(name: str, kind: str = "CHAIN", event_id: int | None = None, **attrs):
     """kind follows Future AGI span kinds: CHAIN, AGENT, TOOL, LLM, RETRIEVER, EVALUATOR, GUARDRAIL."""
     setup()
     t0 = time.perf_counter()
-    with _tracer.start_as_current_span(name) as sp:
+    with _tracer.start_as_current_span(name, record_exception=False, set_status_on_exception=False) as sp:
         sp.set_attribute("fi.span.kind", kind)
         sp.set_attribute("decisionproof.workflow_version", WORKFLOW_VERSION)
         if event_id is not None:
@@ -120,7 +121,7 @@ def span(name: str, kind: str = "CHAIN", event_id: int | None = None, **attrs):
         except Exception as exc:
             sp.set_attribute("decisionproof.tool_status", "error")
             sp.set_attribute("decisionproof.error_category", type(exc).__name__)
-            sp.set_status(trace.Status(trace.StatusCode.ERROR, str(exc)[:200]))
+            sp.set_status(trace.Status(trace.StatusCode.ERROR, type(exc).__name__))
             raise
         finally:
             sp.set_attribute("decisionproof.latency_ms", round((time.perf_counter() - t0) * 1000, 3))

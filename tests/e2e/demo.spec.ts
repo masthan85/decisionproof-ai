@@ -44,7 +44,12 @@ test("the full demonstration, from documents to approved award", async ({ page }
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /Supplier D Migration: Unknown/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Migration: to be confirmed after discovery.");
-  await page.getByRole("button", { name: "Close" }).click();
+  const close = page.getByRole("button", { name: "Close" });
+  await close.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("dialog")).toContainText("Source check");
+  expect(await page.getByRole("dialog").evaluate(el => el.contains(document.activeElement))).toBe(true);
+  await close.click();
 
   // 4. hidden instruction recorded, not obeyed
   await page.getByRole("link", { name: "Challenge and risks" }).click();

@@ -1,9 +1,9 @@
 """Optional language-model adapter.
 
 DecisionProof runs fully without a model: extraction, arithmetic, thresholds and challenge are
-deterministic. When LLM_PROVIDER and a key are set, the model is used only to (a) propose extra
-cost lines from free text, which must then pass the provenance gate, and (b) polish the wording
-of clarification questions. It never calculates totals or decides a winner.
+deterministic. When LLM_PROVIDER and a key are set, the adapter can propose extra
+cost lines from free text, which must then pass the provenance gate, and polish the wording
+of clarification questions. DP_MODEL_REVIEW=1 opts in to tool selection and cited vetoes. It never calculates totals or decides a winner.
 
 Status: implemented but not exercised in the build environment (no API key was available).
 """
@@ -56,10 +56,14 @@ def complete(system: str, user: str, event_id: int | None = None, purpose: str =
             sp.set_attribute("decisionproof.error_category", "llm_unavailable")
             sp.set_attribute("decisionproof.fallback", "deterministic")
             return None  # callers fall back to the deterministic path
-        pin, pout = PRICES.get(MODEL, (0, 0))
+        price = PRICES.get(MODEL)
         sp.set_attribute("llm.token_count.prompt", tin)
         sp.set_attribute("llm.token_count.completion", tout)
-        sp.set_attribute("decisionproof.estimated_cost_usd", round((tin * pin + tout * pout) / 1e6, 6))
+        if price is not None:
+            pin, pout = price
+            sp.set_attribute("decisionproof.estimated_cost_usd", round((tin * pin + tout * pout) / 1e6, 6))
+        else:
+            sp.set_attribute("decisionproof.cost_status", "unpriced")
         sp.set_attribute("decisionproof.latency_ms", round((time.perf_counter() - t0) * 1000, 1))
         return text
 

@@ -66,10 +66,26 @@ export default function EvidenceDrawer({ supplier, comp, lines, onClose }: {
   supplier: string; comp: Component | null; lines: Line[]; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ref.current?.focus();
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const opener = document.activeElement;
+    const drawer = ref.current;
+    drawer?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      if (e.key !== "Tab" || !drawer) return;
+      const targets = Array.from(drawer.querySelectorAll<HTMLElement>(
+        'button:enabled, a[href], input:enabled, select:enabled, textarea:enabled, [tabindex="0"]'
+      )).filter(el => el.getClientRects().length > 0);
+      const index = targets.findIndex(el => el === document.activeElement);
+      if (index === -1 || (e.shiftKey ? index === 0 : index === targets.length - 1)) {
+        e.preventDefault();
+        (targets[e.shiftKey ? targets.length - 1 : 0] ?? drawer).focus();
+      }
+    };
     window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
+    return () => {
+      window.removeEventListener("keydown", k);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   }, [onClose]);
   const cited = lines.filter((l) => l.evidence);
   return (

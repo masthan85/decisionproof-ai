@@ -1,7 +1,7 @@
 """The DecisionProof agent workflow: explicit state, persisted checkpoints and human approval gates.
 
 Stages: intake -> criteria_approved -> rfq_sent -> collecting -> analysed -> clarifying -> awarded.
-Each step is traced. The deterministic engine decides; the optional model only drafts and proposes.
+Each step is traced. The deterministic engine decides; the optional model may flag concerns but cannot approve.
 """
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import audit, llm, storage
-from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, User, now)
+from . import audit, llm, storage, investigation
+from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, now)
 from challenger_agent.challenge import criteria_fingerprint
 from requirements_agent.intake import draft_spec, normalise_weights
 from .orchestrator import Analysis, DocInput, run
@@ -48,6 +48,11 @@ def create_event(db: Session, user: User, title: str, requirement: str, demo: bo
 
 
 def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event:
+    _serialise(db, ev)
+    if ev.award and not ev.award.get("stale"):
+        ev.award = {**ev.award, "stale": True}
+        ev.stage = "award_stale"
+        audit.record(db, ev.id, user.name, "award_marked_stale", {"trigger": "criteria_edit"})
     if ev.criteria_hash:
         # Approved criteria are versioned, never silently altered.
         ev.criteria_version += 1
@@ -67,6 +72,7 @@ def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event
 
 
 def approve_criteria(db: Session, user: User, ev: Event) -> Event:
+    _serialise(db, ev)
     with span("gate.criteria_approval", "GUARDRAIL", ev.id, **{"decisionproof.actor_role": user.role}):
         ev.criteria_hash = criteria_fingerprint(ev.criteria)
         ev.criteria_approved_by = user.name
@@ -101,16 +107,41 @@ def add_supplier(db: Session, ev: Event, name: str, organisation: str = "") -> S
     existing = db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.name == name)).first()
     if existing:
         return existing
+    _serialise(db, ev)
+    if ev.award and not ev.award.get("stale"):
+        ev.award = {**ev.award, "stale": True}
+        ev.stage = "award_stale"
+        audit.record(db, ev.id, "system", "award_marked_stale", {"trigger": "supplier_added"})
     s = Supplier(event_id=ev.id, name=name, organisation=organisation[:160])
     db.add(s)
     db.flush()
     return s
 
 
+def _serialise(db, ev):
+    # Acquire the same event write lock for uploads, analysis and award, including SQLite.
+    from sqlalchemy import update
+    db.flush()
+    db.execute(update(Event).where(Event.id == ev.id).values(stage=Event.stage))
+    db.refresh(ev)
+
+
+def _documents(db, ev):
+    return {
+        "criteria_version": ev.criteria_version,
+        "approved": ev.criteria_hash,
+        "current": criteria_fingerprint(ev.criteria),
+        "suppliers": list(db.scalars(select(Supplier.name).where(Supplier.event_id == ev.id).order_by(Supplier.id))),
+        "documents": [[d.id, d.sha256] for d in db.execute(
+            select(Document.id, Document.sha256).where(Document.event_id == ev.id).order_by(Document.id))],
+    }
+
+
 def add_document(db: Session, user: User, ev: Event, supplier: str, filename: str, data: bytes, source: str = "upload",
                  context: dict | None = None) -> Document:
     if not db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.name == supplier)).first():
         raise WorkflowError("Unknown supplier for this event", 404)
+    _serialise(db, ev)
     safe = "".join(ch for ch in os.path.basename(filename) if ch.isalnum() or ch in "._- ")[:180] or "document"
     digest = hashlib.sha256(data).hexdigest()
     dup = db.scalars(select(Document).where(Document.event_id == ev.id, Document.supplier == supplier, Document.sha256 == digest)).first()
@@ -121,7 +152,7 @@ def add_document(db: Session, user: User, ev: Event, supplier: str, filename: st
     folder = UPLOAD_DIR / f"w{ev.workspace_id}" / f"e{ev.id}"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{digest[:16]}_{safe}"
-    with span("tool.read_document", "TOOL", ev.id, **{"decisionproof.document": safe, "decisionproof.supplier": mask(supplier),
+    with span("tool.read_document", "TOOL", ev.id, **{"decisionproof.document": mask(safe), "decisionproof.supplier": mask(supplier),
                                                       "decisionproof.bytes": len(data)}) as sp:
         try:
             res = read_document(safe, data)
@@ -136,6 +167,11 @@ def add_document(db: Session, user: User, ev: Event, supplier: str, filename: st
                    source=source, uploaded_by=user.name, context=context)
     db.add(doc)
     db.flush()
+    if ev.award and not ev.award.get("stale"):
+        ev.award = {**ev.award, "stale": True, "stale_since_version": ev.award["decision_version"] + 1}
+        ev.stage = "award_stale"
+        audit.record(db, ev.id, "system", "award_marked_stale",
+                     {"awarded_on_version": ev.award["decision_version"], "trigger": "document_added", "document_id": doc.id})
     audit.record(db, ev.id, user.name, "document_added", {"document": safe, "supplier": supplier, "version": version,
                                                           "status": status, "sha256": digest[:16]})
     return doc
@@ -161,10 +197,11 @@ def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None)
     scores = {k: {kk: Decimal(str(vv)) for kk, vv in v.items()} for k, v in (c.get("scores") or {}).items()}
     return run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
                elig, overrides, ev.criteria_hash, criteria_fingerprint(c) if ev.criteria_hash else None,
-               c.get("mode", "cost"), weights, scores, event_id=ev.id)
+               c.get("mode", "cost"), weights, scores, event_id=ev.id, firm_only=True)
 
 
 def snapshot(a: Analysis) -> dict:
+    from dataclasses import asdict
     return {
         "decision": a.decision.to_dict(),
         "suppliers": {s: {"known_total": str(q(sc.known_total)), "display": fmt(sc.known_total), "complete": sc.complete,
@@ -174,6 +211,7 @@ def snapshot(a: Analysis) -> dict:
                           "components": {c: comp.to_dict() for c, comp in sc.components.items()}}
                       for s, sc in a.costs.items()},
         "lines": [{"id": l.id, "supplier": l.supplier, "category": l.category, "label": CATEGORY_LABEL.get(l.category, l.category),
+                   "pricing": asdict(l.pricing) if l.pricing else None,
                    "basis": l.basis, "amount": None if l.amount is None else str(l.amount), "currency": l.currency,
                    "qualifiers": l.qualifiers, "status": l.status, "note": l.note, "duplicate_of": l.duplicate_of,
                    "evidence": l.evidence.to_dict() if l.evidence else None} for l in a.lines],
@@ -213,8 +251,13 @@ def _explain_change(prev: dict | None, cur: dict) -> list[str]:
 
 def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
     with span("agent.analyse", "AGENT", ev.id, **{"decisionproof.trigger": trigger}) as root:
+        _serialise(db, ev)
         a = compute(db, ev)
+        if os.getenv("DP_MODEL_REVIEW") == "1":
+            investigation.investigate(a, int(ev.criteria.get("term_months", 36)), ev.id, llm.complete)
         snap = snapshot(a)
+        snap["pricing_policy"] = "firm_only"
+        snap["document_manifest"] = _documents(db, ev)
         prev = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
         changes = _explain_change(prev.snapshot if prev else None, snap)
         root.set_attribute("decisionproof.state", a.decision.state)
@@ -227,7 +270,7 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
         if prev and (prev.state != dv.state or prev.recommended != dv.recommended):
             with span("decision.changed", "CHAIN", ev.id, **{"decisionproof.from_state": prev.state, "decisionproof.to_state": dv.state}):
                 pass
-        ev.stage = "analysed"
+        ev.stage = "award_stale" if ev.award and ev.award.get("stale") else "analysed"
         if ev.award and not ev.award.get("stale"):
             # Material evidence changed after the award: the approval no longer covers the current decision.
             ev.award = {**ev.award, "stale": True, "stale_since_version": dv.version}
@@ -319,13 +362,20 @@ def delete_event(db: Session, user: User, ev: Event) -> None:
     import shutil
 
     folder = UPLOAD_DIR / f"w{ev.workspace_id}" / f"e{ev.id}"
-    for model in (Clarification, DecisionVersion, Document, Supplier, Approval):
+    _serialise(db, ev)
+    for model in (Clarification, DecisionVersion, Document, Supplier, Approval, TraceSpan):
         for row in db.scalars(select(model).where(model.event_id == ev.id)).all():
             db.delete(row)
     db.flush()
     audit.record(db, ev.id, user.name, "event_deleted", {"title": ev.title, "note": "Documents, analyses and approvals removed."})
     db.delete(ev)
-    shutil.rmtree(folder, ignore_errors=True)
+    try:
+        shutil.rmtree(folder)
+    except FileNotFoundError:
+        if folder.exists():
+            raise WorkflowError("Document deletion incomplete. Retry.", 500)
+    except OSError as exc:
+        raise WorkflowError("Document deletion incomplete. Retry.", 500) from exc
 
 
 def acceptable_rewording(original: str, candidate: str) -> tuple[bool, str]:
@@ -411,12 +461,14 @@ def decide_clarification(db: Session, user: User, c: Clarification, action: str,
 def supplier_reply(db: Session, user: User, c: Clarification, text: str) -> DecisionVersion:
     if user.role != "supplier" or user.supplier_name != c.supplier:
         raise WorkflowError("Only the addressed supplier can answer this clarification", 403)
+    ev = db.get(Event, c.event_id)
+    _serialise(db, ev)
+    db.refresh(c)
     if c.status != "sent":
         raise WorkflowError("This clarification is not awaiting an answer", 409)
     text = text.strip()
     if not text or len(text) > 5000:
         raise WorkflowError("Reply must be between 1 and 5,000 characters")
-    ev = db.get(Event, c.event_id)
     with span("tool.receive_supplier_reply", "TOOL", ev.id, **{"decisionproof.supplier": mask(c.supplier)}):
         doc = add_document(db, user, ev, c.supplier, f"clarification_{c.id}_reply_{c.supplier.replace(' ', '_')}.txt",
                            text.encode(), source="sandbox_reply",
@@ -431,9 +483,12 @@ def supplier_reply(db: Session, user: User, c: Clarification, text: str) -> Deci
 def award(db: Session, user: User, ev: Event, action: str, version: int, supplier: str | None, reason: str | None) -> Event:
     if user.role not in ("approver",):
         raise WorkflowError("Only an approver can decide the award", 403)
+    _serialise(db, ev)
     latest = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
     if not latest:
         raise WorkflowError("Analyse the supplier documents first", 409)
+    if not ev.criteria_hash or latest.snapshot.get("document_manifest") != _documents(db, ev):
+        raise WorkflowError("Evidence changed or the previous decision predates evidence tracking. Analyse again.", 409)
     if latest.version != version:
         raise WorkflowError("The decision changed since you opened it. Review the latest version.", 409)
     if ev.award and not ev.award.get("stale"):
@@ -441,6 +496,10 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
     reason = (reason or "").strip()
     state = latest.state
     if action == "approve":
+        if any(f.get("severity") == "critical" for f in latest.snapshot["findings"]):
+            raise WorkflowError("Resolve critical findings before approval.", 409)
+        if any(l["status"] == "assumed" for l in latest.snapshot["lines"]):
+            raise WorkflowError("Confirm estimated charges or document a human override.", 409)
         if state not in ("verified_recommendation", "conditional_recommendation", "decision_sensitive") or not latest.recommended:
             raise WorkflowError("There is no justified recommendation to approve. Override with a reason, or resolve the open questions.", 409)
         chosen, outcome = latest.recommended, "approved"
