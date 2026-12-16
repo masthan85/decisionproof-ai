@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Optional
+from .pricing import PricingTerms
 
 CATEGORIES = ["licence", "implementation", "support", "migration", "hosting", "training", "exit", "discount", "other"]
 CATEGORY_LABEL = {
@@ -45,6 +46,7 @@ class CostLine:
     note: str = ""
     duplicate_of: Optional[int] = None
     id: int = 0
+    pricing: PricingTerms | None = None
 
     @property
     def key(self) -> str:

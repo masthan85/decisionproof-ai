@@ -9,6 +9,7 @@ import re
 from decimal import Decimal
 
 from evidence_engine.language import EXCLUSION_WORD, INCLUDED, NOT_INCLUDED, VAT_EXCLUSIVE, qualifiers_in, states_included
+from evidence_engine.pricing import interpret
 from evidence_engine.types import CostLine, Evidence
 from financial_engine.money import find_money
 from evidence_engine.readers import Span
@@ -109,7 +110,29 @@ def extract_lines(supplier: str, doc_id: str, doc_name: str, version: int, spans
         for text in segments(sp.text):
             # "There is no separate charge for hosting; it is included": a pronoun refers to the previous clause's cost.
             carry = previous if (not categories_in(text) and PRONOUN.match(text)) else None
+            # A continuation may restrict the preceding charge, including across PDF spans.
+            if (lines and not categories_in(text) and re.search(
+                    r"\b(?:per|each(?! month)|every|extra[s]?|separately|only|subject to|unless|limited|minimum|maximum|if|excluding)\b", text, re.I)):
+                prior = lines[-1]
+                if prior.amount is not None:
+                    prior.amount, prior.basis, prior.status = None, "unknown", "requires_clarification"
+                    prior.note = "Confirm linked qualification: " + text[:180]
+                    if prior.pricing:
+                        from dataclasses import replace
+                        prior.pricing = replace(prior.pricing, scope_limitations=text, unresolved=prior.note)
+                    notes.append(dict(kind="continuation", locator=sp.locator, detail=prior.note))
+            start = len(lines)
             _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry)
+            prices = find_money(text)
+            for line in lines[start:]:
+                terms = interpret(text, prices[0].raw if prices else None, line.basis,
+                                  line.term_months, [line.category],
+                                  str(prices[0].amount) if prices else None, prices[0].currency if prices else None)
+                line.pricing = terms
+                if terms.unresolved and line.amount is not None:
+                    line.status, line.basis, line.amount = "requires_clarification", "unknown", None
+                    line.note = terms.unresolved
+                    line.qualifiers.append(terms.unresolved)
             previous = categories_in(text) or previous
     return lines, notes
 
@@ -193,7 +216,8 @@ def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry
         return
     distinct = {(mm.amount, mm.currency) for mm in monies}
     figure = ", ".join(mm.raw.strip() for mm in monies)
-    why = [w for _, w in qualifiers_in(text)]
+    parsed = interpret(text, monies[0].raw, basis_of(text), None, cats)
+    why = [w for kind, w in qualifiers_in(text) if kind != "unit_rate" or parsed.quantity is None]
     if unpriced_exclusion:
         why.append("an exclusion of work that is not priced")
     if len(distinct) > 1:

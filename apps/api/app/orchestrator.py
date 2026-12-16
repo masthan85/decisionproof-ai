@@ -129,7 +129,7 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                                 + f" This holds only if the what-if value for {names} is right; it is not evidence.")
         decision.next_action = "Get the real figure from the supplier before approving."
     with span("agent.challenger", "EVALUATOR", event_id) as challenger_span:
-        findings = challenge(lines, costs, decision, term_months, approved_hash, current_hash, injections)
+        findings = challenge(lines, costs, decision, term_months, approved_hash, current_hash, injections, base=base)
         for d in docs:
             for sp in d.spans or []:
                 if CERT.search(sp.text) and not CERT_EVIDENCE.search(sp.text) and not sp.hidden:
@@ -152,7 +152,7 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                 if not x.hidden:
                     passages.setdefault(d.supplier, []).append((d.name, x.text))
         findings += reread(lines, costs, passages)
-        blocking = [f for f in findings if f.code in BLOCKING]
+        blocking = [f for f in findings if f.code in BLOCKING or f.severity == "critical"]
         if blocking and decision.state in ("verified_recommendation", "conditional_recommendation", "decision_sensitive"):
             decision.state = "human_review_required"
             decision.recommended = None

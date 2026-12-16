@@ -14,7 +14,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from fractions import Fraction
 
-from financial_engine.money import fmt
+from financial_engine.money import fmt, DEMO_RATES_TO_GBP
 from decision_engine.decision import Decision
 from financial_engine.normalise import SupplierCost
 from evidence_engine.types import CATEGORY_LABEL, CostLine
@@ -38,13 +38,15 @@ def criteria_fingerprint(criteria: dict) -> str:
     return hashlib.sha256(json.dumps(criteria, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
-def _rational_term(line: CostLine, term_months: int) -> Fraction | None:
-    """Second, independent calculation path using exact fractions (GBP-only lines)."""
+def _rational_term(line: CostLine, term_months: int, base="GBP") -> Fraction | None:
+    """Second, independent calculation path using exact fractions using the same approved FX table."""
     if line.basis == "included":
         return Fraction(0)
     if line.amount is None or line.basis in ("unknown", "excluded"):
         return None
-    a = Fraction(str(line.amount))
+    a = Fraction(line.amount) * Fraction(DEMO_RATES_TO_GBP[line.currency]) / Fraction(DEMO_RATES_TO_GBP[base])
+    if line.pricing and line.pricing.quantity:
+        a *= line.pricing.quantity
     if line.basis == "per_month":
         return a * term_months
     if line.basis == "per_year":
@@ -60,7 +62,7 @@ def _rational_term(line: CostLine, term_months: int) -> Fraction | None:
 
 def challenge(lines: list[CostLine], costs: dict[str, SupplierCost], decision: Decision, term_months: int,
               approved_criteria_hash: str | None, current_criteria_hash: str | None,
-              injection_findings: list[dict]) -> list[Finding]:
+              injection_findings: list[dict], base="GBP") -> list[Finding]:
     f: list[Finding] = []
     by_id = {l.id: l for l in lines}
 
@@ -79,9 +81,8 @@ def challenge(lines: list[CostLine], costs: dict[str, SupplierCost], decision: D
                 f.append(Finding("unknown_as_zero", "critical", "An unknown cost was counted as a number",
                                  f"{s} {CATEGORY_LABEL[cat]}", s))
     # 3. Independent recalculation (fractions, from source lines) must agree to the penny.
+    skipped = set()
     for s, sc in costs.items():
-        if any(l.currency != "GBP" for l in lines if l.supplier == s):
-            continue
         total = Fraction(0)
         ok = True
         for cat, comp in sc.components.items():
@@ -90,19 +91,22 @@ def challenge(lines: list[CostLine], costs: dict[str, SupplierCost], decision: D
             ids = [i for i in comp.line_ids if by_id.get(i) and by_id[i].duplicate_of is None]
             if not ids:
                 continue
-            v = _rational_term(by_id[ids[0]], term_months)
+            v = _rational_term(by_id[ids[0]], term_months, base)
             if v is None:
+                skipped.add(s)
                 ok = False
                 break
             total += v
         for l in lines:
             if l.supplier == s and l.category == "discount" and l.evidence and l.evidence.gate == "passed":
-                v = _rational_term(l, term_months)
+                v = _rational_term(l, term_months, base)
                 total += v or 0
-        if ok and abs(float(total) - float(sc.known_total)) > 0.005:
+        if ok and abs(total - Fraction(sc.known_total)) >= Fraction(1, 200):
             f.append(Finding("recalc_mismatch", "critical", "Independent recalculation disagrees",
                              f"{s}: engine {fmt(sc.known_total)} vs independent {float(total):,.2f}", s))
-    if not any(x.code == "recalc_mismatch" for x in f):
+    if skipped:
+        f.append(Finding("recalc_partial", "info", "Some amounts could not be independently reproduced", ", ".join(sorted(skipped))))
+    elif not any(x.code == "recalc_mismatch" for x in f):
         f.append(Finding("recalc_ok", "pass", "Totals re-derived independently",
                          "Every known total was recalculated from the cited source lines with exact fractions and matches to the penny."))
     # 4. Headline versus normalised comparisons.
@@ -178,11 +182,27 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                     cited_amounts.add(abs(l.amount))
                 label = CATEGORY_LABEL.get(cat, cat).lower()
                 plain = _NO_COST.sub(" ", quote)
+                # Independently read the cited words backwards, without extraction rules.
+                words = re.findall(r"[a-z]+|[0-9]+|/", quote.lower())
+                quantified = False
+                terms = l.pricing
+                if terms and terms.quantity is not None:
+                    quantified = (len(words) >= 5 and words[-5] == "per" and words[-3] == "for"
+                                  and words[-2] == str(terms.quantity)
+                                  and words[-4] == terms.unit
+                                  and (words[-1] == terms.unit if terms.quantity == 1 else words[-1].removesuffix("es") == terms.unit or words[-1].removesuffix("s") == terms.unit)
+                                  and bool(terms.quantity_source) and terms.quantity_source in quote and terms.quantity > 0)
+                rate = any(w in ("per", "/") and words[i+1] not in ("year","annum","month","yr","mo")
+                           for i,w in enumerate(words[:-1]))
+                if ((rate or (terms and terms.quantity)) and not quantified
+                        or {"each","phase","wave","stage","conditionally","contingent"} & set(words)):
+                    out.append(Finding("scope_mismatch", "critical", "Unverified commercial scope",
+                                       f"Check quantity and coverage for {label}.", s, [lid], "source review"))
                 if comp.kind == "included" and _NEG.search(plain):
                     out.append(Finding("inclusion_challenged", "critical", "Counted as included, but the wording may say otherwise",
                                        f"{s}'s {label} is counted at £0 from “{quote[:160]}”, which contains "
                                        f"“{_NEG.search(plain).group(0)}”. A person must confirm it.", s, [lid], "independent re-reading"))
-                if comp.kind == "confirmed" and _HEDGE.search(plain):
+                if comp.kind == "confirmed" and not quantified and _HEDGE.search(plain):
                     out.append(Finding("qualified_figure_counted", "critical", "A counted price may be qualified",
                                        f"{s}'s {label} is counted from “{quote[:160]}”, which contains "
                                        f"“{_HEDGE.search(plain).group(0)}”. A person must confirm it is a firm price for the whole term.",

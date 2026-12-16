@@ -51,6 +51,12 @@ def term_amount(line: CostLine, term_months: int, base: str) -> tuple[Decimal | 
         return None, "No figure given, so it stays unknown."
     a = line.amount
     parts = []
+    if line.pricing and line.pricing.basis == "unit":
+        terms = line.pricing
+        if terms.unresolved or not terms.quantity or not terms.quantity_source:
+            return None, "Rate without supported quantity"
+        parts.append(f"{fmt(a, line.currency)} per {terms.unit} × {terms.quantity}")
+        a *= terms.quantity
     if line.basis == "per_month":
         total = a * term_months
         parts.append(f"{fmt(a, line.currency)} × {term_months} months")
@@ -130,7 +136,7 @@ def normalise(lines: list[CostLine], suppliers: list[str], term_months: int = 36
             # Duplicates: identical figure cited more than once counts once.
             distinct: dict[tuple, CostLine] = {}
             for l in group:
-                k = (l.basis, l.amount, l.currency)
+                k = (l.basis, l.amount, l.currency, l.pricing.quantity if l.pricing else None)
                 if k in distinct:
                     l.duplicate_of = distinct[k].id
                     notes.append(f"{CATEGORY_LABEL.get(cat, cat)}: the same figure appears more than once and is counted once.")

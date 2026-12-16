@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "evaluations" / "future-agi"))
 
 from app.orchestrator import DocInput, run  # noqa: E402
 from evidence_engine.readers import read_document  # noqa: E402
-from financial_engine.money import convert, find_money, fmt  # noqa: E402
+from financial_engine.money import convert, find_money, fmt, q  # noqa: E402
 
 SAFE_STATES = {"insufficient_evidence", "human_review_required", "conflicting_evidence", "decision_sensitive"}
 
@@ -55,7 +55,7 @@ def score(sc, a):
     zero_as_known = 0
     for s, truth in t.items():
         c = a.costs[s]
-        same_total = abs(c.known_total - Decimal(truth["known_total"])) <= Decimal("1")
+        same_total = q(c.known_total) == q(Decimal(truth["known_total"]))
         same_completeness = c.complete == truth["complete"]
         total_ok += same_total and same_completeness
         if not truth["complete"] and c.complete:
@@ -69,7 +69,7 @@ def score(sc, a):
         a.decision.recommended != e.get("recommended") or a.decision.recommended in e.get("must_not_recommend", []))
     if "threshold" in e:
         ths = [x for x in a.decision.thresholds if x.can_change_winner and x.supplier == e["threshold_supplier"]]
-        r["threshold_correct"] = bool(ths) and ths[0].value is not None and abs(ths[0].value - Decimal(e["threshold"])) <= Decimal("1")
+        r["threshold_correct"] = bool(ths) and ths[0].value is not None and q(ths[0].value) == q(Decimal(e["threshold"]))
     priced = [l for l in a.lines if l.amount is not None]
     r["priced_lines"] = len(priced)
     r["cited_lines"] = sum(1 for l in priced if l.evidence.quote and l.evidence.gate == "passed")
@@ -141,6 +141,7 @@ def main():
         "label": args.tag,
         "seconds": round(time.time() - t0, 2),
         "crashes": [{"id": r["id"], "error": r["crash"]} for r in crashed],
+        "attempted": len(rows), "completed": len(ok), "crash_count": len(crashed),
         "overall": summarise(ok),
         "development": summarise([r for r in ok if r["split"] == "development"]),
         "held_out": summarise([r for r in ok if r["split"] == "held_out"]),
