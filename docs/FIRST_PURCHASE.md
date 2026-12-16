@@ -1,5 +1,14 @@
 # First purchase walkthrough
 
+Choose Start here on the home page. The installation example lets a guest change the site count and see the point where the two example prices match. It is independent of supplier documents and cannot authorise an award.
+
+- New buyer: select Guide me and answer two questions. Use Change my answer or browser Back to explore another path.
+- Buying products: choose the price path to search retailers or enter known prices. Entering your own prices starts with blank amounts even for water.
+- Buying services: select the quote path, then register or sign in to begin a purchase brief. Preparing a request works without existing quotes. From the Purchases screen, use Create new to open the brief and Back to purchases to close it. Only submitted purchases persist.
+- Reviewing a sample: choose a demo role, then continue as Priya for the guided purchasing flow. On small screens open Menu to switch roles.
+
+## Retail walkthrough
+
 Open the home page as a guest. Select 24 bottles of mineral water, then Evian only. Compare the two lowest pack prices, enter different delivery charges and see how the result changes. Clear one fee to check that a missing cost prevents a delivered-price ranking. Quantities round up to whole packs. No retailer is contacted until the user follows an external link.
 
 ## Scope and source records

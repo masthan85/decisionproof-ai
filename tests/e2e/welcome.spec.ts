@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 
 test("first purchase, water and other goods",async({page})=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:"Welcome to DecisionProof"})).toBeVisible();
+  await expect(page.getByText("Welcome to DecisionProof")).toBeVisible();
   await page.getByRole("button",{name:"24 bottles of mineral water"}).click();
   const status=page.getByRole("status");
   await expect(status).toContainText("£5.00");

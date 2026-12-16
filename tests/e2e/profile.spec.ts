@@ -14,14 +14,16 @@ test("new buyer starts empty and resumes a saved purchase",async({page})=>{
   await expect(page.getByText("Welcome, Test buyer")).toBeVisible();
   await page.getByText("My workspace").click();
   await expect(page.getByText("No purchases yet.")).toBeVisible();
+  await page.getByRole("button",{name:/Create new/}).click();
   await page.getByRole("button",{name:"CRM software"}).click();
   await page.getByRole("button",{name:/Create purchase/}).click();
   await expect(page.getByRole("navigation",{name:"Purchase stages"})).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1000) <= 740) await page.getByRole("button",{name:"Menu",exact:true}).click();
   await page.getByRole("button",{name:"Sign out"}).click();
-  await page.getByRole("button",{name:"Sign in"}).click();
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
   await form.getByLabel("Username").fill(name);
   await form.getByLabel(/Password/).fill(pw);
-  await form.getByRole("button",{name:"Sign in"}).click();
+  await form.getByRole("button",{name:"Sign in",exact:true}).click();
   await page.getByText("My workspace").click();
   await expect(page.getByRole("link",{name:"CRM software"})).toBeVisible();
 });

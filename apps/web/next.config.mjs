@@ -10,6 +10,7 @@ const csp = [
 ].join("; ");
 export default {
   reactStrictMode: true,
+  devIndicators: false,
   transpilePackages: ["@decisionproof/ui"],
   poweredByHeader: false,
   async headers() {

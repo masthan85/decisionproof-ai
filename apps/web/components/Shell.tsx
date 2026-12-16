@@ -12,6 +12,7 @@ export function useUser(): User | null {
 }
 
 export default function Shell({ children, eventId, title }: { children: ReactNode; eventId?: number; title?: string }) {
+  const [expanded,setExpanded]=useState(false);
   const path = usePathname();
   const router = useRouter();
   const user = useUser();
@@ -25,7 +26,8 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
   return (
     <div className="shell">
       <a className="skip" href="#content">Skip to content</a>
-      <nav className="rail" aria-label="Main">
+      <div className="compact-bar"><Link href="/#start-here">DecisionProof</Link><button className="btn" aria-controls="main-navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Close menu":"Menu"}</button></div>
+      <nav id="main-navigation" className="rail" aria-label="Main" data-expanded={expanded}>
         <div className="row" style={{ padding: "0 10px 14px", gap: 10 }}>
           <Hallmark />
           <div>
@@ -37,8 +39,9 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
           <>{link("/inbox", "Clarification inbox")}</>
         ) : (
           <>
-            {link("/", "Find a product")}
-            {link("/events", "Sourcing events")}
+            {link("/#start-here", "Start here")}
+            {link("/#prices", "Compare products")}
+            {link("/events", "Purchases")}
             {eventId && (
               <>
                 <div className="group">{title ?? "This event"}</div>

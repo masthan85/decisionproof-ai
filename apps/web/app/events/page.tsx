@@ -26,6 +26,9 @@ function resume(e: Ev, role?: string) {
 }
 
 export default function Events() {
+  const [creating,setCreating] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [intent,setIntent] = useState("");
   const [events, setEvents] = useState<Ev[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -39,7 +42,20 @@ export default function Events() {
   const user = useUser();
   const router = useRouter();
   const load = () => api<Ev[]>("/api/events").then(setEvents).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const update=()=>{
+      const v=new URLSearchParams(location.search).get("new") || "";
+      setIntent(v);setCreating(!!v);
+    };
+    update();window.addEventListener("popstate",update);
+    load().finally(()=>setLoading(false));
+    return ()=>window.removeEventListener("popstate",update);
+  }, []);
+  function edit(on:boolean){
+    history.pushState(null,"",on?"/events?new=quotes":"/events");
+    setCreating(on);setIntent(on?"quotes":"");
+    window.scrollTo(0,0);
+  }
 
   async function startDemo() {
     setBusy("demo"); setError("");
@@ -55,19 +71,32 @@ export default function Events() {
     e.preventDefault(); setBusy("new"); setError("");
     try {
       const r = await api("/api/events", { method: "POST", json: { title, requirement: req } });
-      router.push(`/events/${r.id}/setup`);
+      router.replace(`/events/${r.id}/setup`);
     } catch (e: any) { setError(e.message); setBusy(""); }
   }
   const [query, setQuery] = useState("");
+  const stages: Record<string,string> = {intake:"Draft",criteria_approved:"Criteria approved",collecting:"Collecting quotes",analysed:"Analysed",rejected:"Rejected"};
   const visible = events.filter(e => e.title.toLowerCase().includes(query.trim().toLowerCase()));
   const buyer = user?.role === "buyer";
   return (
     <Shell>
       <div className="stack">
-        <h1 className="t-h1">{buyer ? "Compare business quotes" : user?.role === "auditor" ? "Review purchase history" : "Review purchases"}</h1>
+        <div className="row between">
+          <div><p className="dp-label">{user?.name} · {user?.title}</p>
+            <h1 className="t-h1">{buyer ? creating ? intent==="plan"?"Prepare a request":"New purchase" : "Purchases" : user?.role === "auditor" ? "Review purchase history" : "Review purchases"}</h1>
+          </div>
+          {buyer && <button className={creating?"btn":"btn primary"} disabled={!!busy} onClick={()=>edit(!creating)}>{creating?"← Back to purchases":"+ Create new"}</button>}
+        </div>
+        {buyer && !creating && !loading && !events.length && !error && <section className="sheet pad stack">
+          <h2 className="t-h2">No purchases yet.</h2>
+          <p className="measure t-muted">Choose Create new to describe your requirements. You can review the request before uploading quotes.</p>
+          <Link href="/#guide">Help me choose a starting point →</Link>
+        </section>}
         {error && <p role="alert" className="notice hold">{error}</p>}
         {buyer && <>
-          <form className="sheet pad stack" onSubmit={create}>
+          {creating && <form className="sheet pad stack" onSubmit={create}>
+            <p className="dp-label">Purchase brief</p>
+            <p className="t-muted">Start with your own words or use one of the examples. Next, you’ll check the criteria.</p>
             <label className="field"><span>Describe your purchase</span>
               <textarea className="input" rows={3} value={req} onChange={e => setReq(e.target.value)} required minLength={20} maxLength={8000}
                 placeholder="For example, we need cloud hosting for three offices over two years, including migration and support." /></label>
@@ -86,14 +115,14 @@ export default function Events() {
               <button className="btn primary" disabled={!!busy}>{busy === "new" ? "Preparing…" : "Create purchase and review criteria"}</button>
               <span className="t-small t-muted">You can add quotes after reviewing the request. Nothing is sent to suppliers.</span>
             </div>
-          </form>
-          {!user?.local && <section className="dp-demo">
+          </form>}
+          {!creating && !user?.local && <section className="dp-demo">
             <div><h2 className="t-h3">Want to see how it works first?</h2>
             <p className="t-small">Compare four sample bids and investigate a missing price. Starting again resets the sample case.</p></div>
             <button className="btn" onClick={startDemo} disabled={!!busy}>{busy === "demo" ? "Preparing…" : "Start the demonstration"}</button>
           </section>}
         </>}
-        <section aria-labelledby="list">
+        {loading ? <p role="status">Loading purchases…</p> : !creating && (events.length > 0 || !buyer) && <section aria-labelledby="list">
           <div className="row between">
             <h2 id="list" className="t-h2">Your purchases</h2>
             <input className="input dp-search" type="search" aria-label="Find a purchase" placeholder="Search by purchase name" value={query} onChange={e => setQuery(e.target.value)} />
@@ -107,8 +136,8 @@ export default function Events() {
                     <tr key={e.id}>
                       <td><Link href={`/events/${e.id}`}>{e.title}</Link>{e.is_demo && <span className="t-small t-muted"> (synthetic)</span>}</td>
                       <td><Link href={`/events/${e.id}${resume(e, user?.role)[1]}`}>{resume(e, user?.role)[0]}</Link></td>
-                      <td>{e.award?.stale ? <span className="stamp tone-caution">Approval stale</span> : e.award ? <span className="stamp tone-proof">Awarded to {e.award.supplier ?? "none"}</span> : e.state ?
-                        <span className={`stamp tone-${STATE_TONE[e.state] ?? "neutral"}`}>{e.state_label}</span> : <span className="t-muted">{e.stage}</span>}</td>
+                      <td>{e.award?.stale ? <span className="stamp tone-caution">Approval stale</span> : e.award?.outcome === "rejected" ? <span className="stamp tone-hold">Rejected</span> : e.award ? <span className="stamp tone-proof">Awarded to {e.award.supplier ?? "none"}</span> : e.state ?
+                        <span className={`stamp tone-${STATE_TONE[e.state] ?? "neutral"}`}>{e.state_label}</span> : <span className="t-muted">{stages[e.stage] ?? e.stage.replaceAll("_"," ")}</span>}</td>
                       <td>{e.recommended ?? "None yet"}</td>
                       <td>{e.documents}</td>
                       <td className="t-muted">{when(e.created_at)}</td>
@@ -122,7 +151,7 @@ export default function Events() {
               </table>
             </div>
           )}
-        </section>
+        </section>}
       </div>
     </Shell>
   );

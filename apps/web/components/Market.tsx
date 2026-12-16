@@ -12,7 +12,7 @@ const prices = [
   {store:2,brand:"Evian",size:6,p:375,url:"https://www.ocado.com/products/evian-natural-bottled-mineral-still-water-multipack/16168011"},
 ];
 const money = (p:number) => "£"+(p/100).toFixed(2);
-export default function Market({query}:{query:string}) {
+export default function Market({query,manual=false}:{query:string;manual?:boolean}) {
   const [other,setOther] = useState("");
   const [extras,setExtras] = useState<string[]>([]);
   const water = /\b(water|evian)\b/i.test(query) && !/\bwater\s+(?:bottle|bottles|pump|tank|heater|dispenser)\b/i.test(query.replace(/(?:mineral|still|drinking) water bottles?/ig,"")) && !Array.from(query.matchAll(/(\d+(?:\.\d+)?)\s*ml\b/ig)).some(x=>Number(x[1])!==500) && !/sparkling|filter|flavou?r|cooler|reusable|glass|steel|empty|distilled|[1-9]\s*l\b/i.test(query);
@@ -20,7 +20,7 @@ export default function Market({query}:{query:string}) {
   const [selected,setSelected] = useState([0,1,2]);
   const [evian,setEvian] = useState(/evian/i.test(query));
   const [inputs,setInputs] = useState<Record<string,string>>({});
-  const [custom,setCustom] = useState(!water);
+  const [custom,setCustom] = useState(manual || !water);
   const stores = custom ? [...retailers,...extras.map(name=>[name,""])] : retailers;
   const [delivery,setDelivery] = useState(false);
   const n = Number(qty);

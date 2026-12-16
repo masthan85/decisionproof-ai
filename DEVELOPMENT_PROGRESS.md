@@ -1,5 +1,11 @@
 # Development progress
 
+## Guided entry and purchase navigation | 16 December 2026
+
+Start here offers three original illustrated paths, a two-question guide and a worked installation example. Product and service paths lead to the appropriate price entry or business brief. Purchases now separates Create new from the saved list. See docs/FIRST_PURCHASE.md. No award, pricing engine or authentication changes.
+
+TypeScript passed. Backend passed 118 tests plus 32 subtests. Chrome desktop passed the award journey, keyboard/layout check, guided demo, reliability filters, retail comparison and both new guide tests. The profile test originally matched two sign-in actions. After targeting the exact button it passed on desktop, tablet and mobile. Screens reviewed at 360, 768 and 1440 px. The prior Linux visual baseline needs a fresh review. No Firefox, WebKit, cloud or production sign-off.
+
 ## Welcome and buying journey | 16 December 2026
 
 [First purchase guide and sources](docs/FIRST_PURCHASE.md). Added guest comparison, selectable retailers, manual offers, optional isolated local buyer profiles and contextual business purchase navigation. Demo roles moved to a dialog. HTTP 403 responses prevented direct automated price refresh. Prices are dated examples with source links. Retail calculations are separate from the procurement award engine. Local accounts are for testing only. No production authentication or live inventory integration.
