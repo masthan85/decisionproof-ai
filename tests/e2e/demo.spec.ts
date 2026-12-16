@@ -18,7 +18,10 @@ test("the full demonstration, from documents to approved award", async ({ page }
 
   // 1. live result from the documents
   await expect(page.locator("#verdict")).toHaveText("Insufficient evidence");
-  await expect(page.getByRole("region", { name: "Headline prices that mislead" })).toContainText("Supplier B appears £18,000 cheaper than Supplier A on its headline licence price, but costs £26,000 more once every cost is counted.");
+  // B only estimates hosting. Only C has a complete comparable price below A on licence alone.
+  const headlines = page.getByRole("region", { name: "Headline prices that mislead" });
+  await expect(headlines).toContainText("Supplier C appears £5,000 cheaper than Supplier A on its headline licence price, but costs £4,000 more once every cost is counted.");
+  await expect(headlines).not.toContainText("Supplier B appears");
   await expect(page.getByText("Break-even £5,000")).toBeVisible();
   await shot(page, "workspace");
 
@@ -134,7 +137,8 @@ test("guided demonstration: question, simulated reply, reversal, scenarios and n
   await expect(page.locator("section.verdict .t-h1").first()).toHaveText("Recommend Supplier D");
   await shot(page, "guided-reversal");
   await page.goto(eventUrl + "/scenarios");
-  await expect(page.getByText("Every cost is stated, so there is nothing to vary.")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /Supplier B: .*hosting/i })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /Supplier D: .*migration/i })).toHaveCount(0);
   await page.goto(eventUrl + "/history");
   await expect(page.getByText("Hash chain intact")).toBeVisible();
   expect(errors.filter((e) => !/favicon/i.test(e))).toEqual([]);

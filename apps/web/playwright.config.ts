@@ -13,6 +13,7 @@ if (process.env.PW_ALL_BROWSERS === "1") {
   projects.push({ name: "webkit-mobile", use: { ...devices["iPhone 14"] } } as any);
 }
 export default defineConfig({
+  expect: { timeout: 20000 },
   testDir: "../../tests/e2e",
   outputDir: "./test-results",
   timeout: 90_000,

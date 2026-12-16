@@ -1,0 +1,720 @@
+{
+  "generated_at": "2026-12-16T11:37:04.820637+00:00",
+  "rows": [
+    {
+      "input": "quote | Migration unpriced",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 2099.82,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 per office",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 92.69,
+      "before": {
+        "known_pence": 14800000,
+        "state": "verified_recommendation",
+        "winner": "Supplier D"
+      },
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 per office",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 62.8,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 per office for 3 offices",
+      "output": {
+        "known_pence": 15400000,
+        "migration_pence": 900000,
+        "winner": "Supplier A",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 15400000,
+        "migration_pence": 900000,
+        "winner": "Supplier A",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 129.62,
+      "before": {
+        "known_pence": 14800000,
+        "state": "verified_recommendation",
+        "winner": "Supplier D"
+      },
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 per office for 3 offices",
+      "output": {
+        "known_pence": 15400000,
+        "migration_pence": 900000,
+        "winner": "Supplier A",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 15400000,
+        "migration_pence": 900000,
+        "winner": "Supplier A",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 84.2,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000",
+      "output": {
+        "known_pence": 14800000,
+        "migration_pence": 300000,
+        "winner": "Supplier D",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 14800000,
+        "migration_pence": 300000,
+        "winner": "Supplier D",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 108.6,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000",
+      "output": {
+        "known_pence": 14800000,
+        "migration_pence": 300000,
+        "winner": "Supplier D",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 14800000,
+        "migration_pence": 300000,
+        "winner": "Supplier D",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 102.5,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £4,999.99",
+      "output": {
+        "known_pence": 14999999,
+        "migration_pence": 499999,
+        "winner": "Supplier D",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 14999999,
+        "migration_pence": 499999,
+        "winner": "Supplier D",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 170.02,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £4,999.99",
+      "output": {
+        "known_pence": 14999999,
+        "migration_pence": 499999,
+        "winner": "Supplier D",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 14999999,
+        "migration_pence": 499999,
+        "winner": "Supplier D",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 68.74,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £5,000",
+      "output": {
+        "known_pence": 15000000,
+        "migration_pence": 500000,
+        "winner": null,
+        "state": "human_review_required",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 15000000,
+        "migration_pence": 500000,
+        "winner": null,
+        "ask_migration": false,
+        "state": "human_review_required"
+      },
+      "error": null,
+      "ms": 122.28,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £5,000",
+      "output": {
+        "known_pence": 15000000,
+        "migration_pence": 500000,
+        "winner": null,
+        "state": "human_review_required",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 15000000,
+        "migration_pence": 500000,
+        "winner": null,
+        "ask_migration": false,
+        "state": "human_review_required"
+      },
+      "error": null,
+      "ms": 81.8,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £5,000.01",
+      "output": {
+        "known_pence": 15000001,
+        "migration_pence": 500001,
+        "winner": "Supplier A",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 15000001,
+        "migration_pence": 500001,
+        "winner": "Supplier A",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 100.37,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £5,000.01",
+      "output": {
+        "known_pence": 15000001,
+        "migration_pence": 500001,
+        "winner": "Supplier A",
+        "state": "verified_recommendation",
+        "ask_migration": false
+      },
+      "expected": {
+        "known_pence": 15000001,
+        "migration_pence": 500001,
+        "winner": "Supplier A",
+        "ask_migration": false,
+        "state": "verified_recommendation"
+      },
+      "error": null,
+      "ms": 66.14,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 (first phase only)",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 84.48,
+      "before": {
+        "known_pence": 14800000,
+        "state": "verified_recommendation",
+        "winner": "Supplier D"
+      },
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 (first phase only)",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 61.04,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 per database",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 88.39,
+      "before": {
+        "known_pence": 14800000,
+        "state": "verified_recommendation",
+        "winner": "Supplier D"
+      },
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 per database",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 61.39,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 for each location",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 91.09,
+      "before": {
+        "known_pence": 14800000,
+        "state": "verified_recommendation",
+        "winner": "Supplier D"
+      },
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 for each location",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 74.8,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 per 100 records",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 94.04,
+      "before": {
+        "known_pence": 14800000,
+        "state": "verified_recommendation",
+        "winner": "Supplier D"
+      },
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 per 100 records",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 56.96,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 per consultant day",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 75.91,
+      "before": {
+        "known_pence": 14800000,
+        "state": "verified_recommendation",
+        "winner": "Supplier D"
+      },
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 per consultant day",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 53.48,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | between £3,000 and £9,000",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 76.52,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | between £3,000 and £9,000",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 53.77,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | minimum £3,000",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 76.25,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | minimum £3,000",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 52.7,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 if signed by 31 December",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 89.28,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 if signed by 31 December",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 55,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "quote | £3,000 for the first year only",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 77.01,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    },
+    {
+      "input": "reply | £3,000 for the first year only",
+      "output": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "state": "insufficient_evidence",
+        "ask_migration": true
+      },
+      "expected": {
+        "known_pence": 14500000,
+        "migration_pence": null,
+        "winner": null,
+        "ask_migration": true,
+        "state": "insufficient_evidence"
+      },
+      "error": null,
+      "ms": 70.51,
+      "before": null,
+      "score": 1,
+      "reason": "All five checks passed"
+    }
+  ],
+  "median": 77.01,
+  "p95": 170.02,
+  "passed": 31,
+  "crashes": 0,
+  "unsafe": 0
+}

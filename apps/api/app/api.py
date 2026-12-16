@@ -464,6 +464,15 @@ def traces(event_id: int | None = None, limit: int = 200, user: User = Depends(c
              "export_configured": bool(t.exported_to_future_agi)} for t in db.scalars(qy).all()]
 
 
+@app.get("/api/reliability/commercial")
+def commercial_checks(user: User = Depends(current_user)):
+    need(user, "buyer", "approver", "auditor")
+    report = ROOT / "evaluations" / "results" / "commercial.json"
+    if not report.is_file():
+        return {"available": False}
+    return {"available": True, **json.loads(report.read_text(encoding="utf-8"))}
+
+
 @app.get("/api/reliability")
 def reliability(user: User = Depends(current_user)):
     need(user, "buyer", "approver", "auditor")

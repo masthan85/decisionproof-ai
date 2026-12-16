@@ -77,8 +77,9 @@ if __name__ == "__main__":
         if mode == "engine":
             offline(base / "trials.db")
         elif mode == "test":
-            import pytest
-            sys.exit(pytest.main(["-q", str(ROOT / "tests/python/test_personas.py")]))
+            import subprocess
+            sys.exit(subprocess.call([sys.executable, "-m", "pytest", "-q",
+                                      str(ROOT / "tests/python/test_personas.py")]))
         else:
             import uvicorn
             sys.path.insert(0, str(ROOT / "apps/api"))

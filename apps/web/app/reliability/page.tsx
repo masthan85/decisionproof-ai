@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
+import CommercialReview from "@/components/CommercialReview";
 import { api, when } from "@/lib/api";
 
 const LABELS: Record<string, string> = {
@@ -15,12 +16,14 @@ export default function Reliability() {
   const [r, setR] = useState<any>(null);
   const [err, setErr] = useState("");
   useEffect(() => { api("/api/reliability").then(setR).catch((e) => setErr(e.message)); }, []);
-  const splits = [["development", "Development (80)"], ["held_out", "Held-out (40)"], ["held_out_2", "Second held-out (40, never tuned on)"]];
+  const splits = [["development", "Development"], ["held_out", "Regression A"], ["held_out_2", "Regression B"]];
   return (
     <Shell>
       <div className="stack">
         <h1 className="t-h1">Reliability</h1>
-        <p className="measure t-muted">Measured on labelled synthetic scenarios. Ground truth is computed by the scenario generator, never by the decision engine. Every number below comes from the latest run; nothing is estimated.</p>
+        <CommercialReview />
+        <h2 className="t-h2">Historical budget evaluation</h2>
+        <p className="measure t-muted">These synthetic cases include estimates. The stricter award checks above require firm prices.</p>
         {err && <p role="alert" className="notice hold">{err}</p>}
         {r && !r.available && <p className="notice">{r.detail}</p>}
         {r?.available && (

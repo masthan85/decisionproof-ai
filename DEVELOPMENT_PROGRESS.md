@@ -1,5 +1,9 @@
 # Development progress
 
+## Commercial reliability | 16 December 2026
+
+[Replay and integration instructions](docs/COMMERCIAL_REPLAY.md). Windows local run on synthetic mixed documents passed 31/31 labelled regression checks with no crashes or incorrect verified decisions. Median 77.01 ms and p95 170.02 ms on that run. Seven archived quote failures paired with current results. The financial engine is unchanged. Session grouping, role checks and a standalone Python evaluator added. 117 backend tests and 32 subtests passed. TypeScript check passed. Chrome reliability comparison and filters passed on desktop, tablet and mobile. Windows persona cleanup fixed by running pytest in a child process. Browser expectations now account for B's estimated hosting. Cloud evaluation and delivery, AI-driven simulation, paid model comparison and Firefox/WebKit remain unverified. No deployment.
+
 Persistent record of implementation status, architectural decisions, outstanding work and test results. Every session updates it before finishing.
 
 ## Current remediation status

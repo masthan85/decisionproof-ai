@@ -6,6 +6,8 @@ Supplier values can be masked before they leave the server (MASK_TRACE_VALUES=tr
 from __future__ import annotations
 
 import hashlib
+import hmac
+import secrets
 import json
 import logging
 import os
@@ -27,6 +29,12 @@ _tracer = None
 
 _pending: list[ReadableSpan] = []
 _lock = threading.Lock()
+_session_key = os.environ.get("DP_SESSION_SECRET", "").encode() or secrets.token_bytes(32)
+
+
+def session_id(event_id: int) -> str:
+    """Use a separate high-entropy key per database for cross-worker continuity."""
+    return "dp-" + hmac.new(_session_key, str(event_id).encode(), "sha256").hexdigest()[:32]
 
 
 class LocalStoreExporter(SpanExporter):
@@ -111,6 +119,7 @@ def span(name: str, kind: str = "CHAIN", event_id: int | None = None, **attrs):
         sp.set_attribute("fi.span.kind", kind)
         sp.set_attribute("decisionproof.workflow_version", WORKFLOW_VERSION)
         if event_id is not None:
+            sp.set_attribute("session.id", session_id(event_id))
             sp.set_attribute("decisionproof.event_id", event_id)
         for k, v in attrs.items():
             if v is not None:
