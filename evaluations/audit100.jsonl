@@ -1,0 +1,100 @@
+{"id": "Z001", "term": 12, "industry": "retail", "expected": "1780.25", "currency": "GBP", "clause": "Migration: single invoice for £1,780.25"}
+{"id": "Z002", "term": 24, "industry": "education", "expected": "1797.25", "currency": "USD", "clause": "Migration: flat project charge of $1,797.25."}
+{"id": "Z003", "term": 36, "industry": "healthcare", "expected": "1814.25", "currency": "EUR", "clause": "Migration: total €1,814.25"}
+{"id": "Z004", "term": 48, "industry": "transport", "expected": "1831.25", "currency": "INR", "clause": "Migration: ₹1,831.25 total"}
+{"id": "Z005", "term": 60, "industry": "insurance", "expected": "1848.25", "currency": "GBP", "clause": "Migration: £1,848.25 flat"}
+{"id": "Z006", "term": 12, "industry": "manufacturing", "expected": "1865.25", "currency": "USD", "clause": "Migration: $1,865.25 fixed"}
+{"id": "Z007", "term": 24, "industry": "telecom", "expected": "1882.25", "currency": "EUR", "clause": "Migration: €1,882.25 flat fee"}
+{"id": "Z008", "term": 36, "industry": "retail", "expected": "1899.25", "currency": "INR", "clause": "Migration: ₹1,899.25 one-off"}
+{"id": "Z009", "term": 48, "industry": "education", "expected": "1916.25", "currency": "GBP", "clause": "Migration: one-time £1,916.25"}
+{"id": "Z010", "term": 60, "industry": "healthcare", "expected": "1933.25", "currency": "USD", "clause": "Migration: lump sum $1,933.25"}
+{"id": "Z011", "term": 12, "industry": "transport", "expected": "1950.25", "currency": "EUR", "clause": "Migration: €1,950.25 (lump sum)"}
+{"id": "Z012", "term": 24, "industry": "insurance", "expected": "1967.25", "currency": "INR", "clause": "Migration: fixed at ₹1,967.25"}
+{"id": "Z013", "term": 36, "industry": "manufacturing", "expected": "1984.25", "currency": "GBP", "clause": "Migration: £1,984.25 (total)"}
+{"id": "Z014", "term": 48, "industry": "telecom", "expected": "2001.25", "currency": "USD", "clause": "Migration: one-off fee $2,001.25"}
+{"id": "Z015", "term": 60, "industry": "retail", "expected": "2018.25", "currency": "EUR", "clause": "Migration: €2,018.25 for the entire contract"}
+{"id": "Z016", "term": 12, "industry": "education", "expected": "2035.25", "currency": "INR", "clause": "Migration: ₹2,035.25 for all sites combined"}
+{"id": "Z017", "term": 24, "industry": "healthcare", "expected": "2052.25", "currency": "GBP", "clause": "Migration: £2,052.25 for all phases"}
+{"id": "Z018", "term": 36, "industry": "transport", "expected": "2069.25", "currency": "USD", "clause": "Migration: full project cost $2,069.25"}
+{"id": "Z019", "term": 48, "industry": "insurance", "expected": "2086.25", "currency": "EUR", "clause": "Migration: €2,086.25 including all labour"}
+{"id": "Z020", "term": 60, "industry": "manufacturing", "expected": "2103.25", "currency": "INR", "clause": "Migration: ₹2,103.25 for the full scope"}
+{"id": "Z021", "term": 12, "industry": "telecom", "expected": "2120.25", "currency": "GBP", "clause": "Migration: all-in £2,120.25"}
+{"id": "Z022", "term": 24, "industry": "retail", "expected": "2137.25", "currency": "USD", "clause": "Migration: $2,137.25 one time"}
+{"id": "Z023", "term": 36, "industry": "education", "expected": "2154.25", "currency": "EUR", "clause": "Migration: €2,154.25 (firm)"}
+{"id": "Z024", "term": 48, "industry": "healthcare", "expected": "2171.25", "currency": "INR", "clause": "Migration: ₹2,171.25 (fixed total)"}
+{"id": "Z025", "term": 60, "industry": "transport", "expected": "2188.25", "currency": "GBP", "clause": "Migration: firm price £2,188.25"}
+{"id": "Z026", "term": 12, "industry": "insurance", "expected": "2205.25", "currency": "USD", "clause": "Migration: $2,205.25 flat rate for the complete migration"}
+{"id": "Z027", "term": 24, "industry": "manufacturing", "expected": "2222.25", "currency": "EUR", "clause": "Migration: €2,222.25 in full"}
+{"id": "Z028", "term": 36, "industry": "telecom", "expected": "2239.25", "currency": "INR", "clause": "Migration: ₹2,239.25 for the entire estate"}
+{"id": "Z029", "term": 48, "industry": "retail", "expected": "2256.25", "currency": "GBP", "clause": "Migration: contract total £2,256.25"}
+{"id": "Z030", "term": 60, "industry": "education", "expected": "2273.25", "currency": "USD", "clause": "Migration: $2,273.25 once"}
+{"id": "Z031", "term": 12, "industry": "healthcare", "expected": "0.00", "currency": "EUR", "clause": "Migration: included at no cost"}
+{"id": "Z032", "term": 24, "industry": "transport", "expected": "0.00", "currency": "INR", "clause": "Migration: free of charge"}
+{"id": "Z033", "term": 36, "industry": "insurance", "expected": "0.00", "currency": "GBP", "clause": "Migration: no additional cost"}
+{"id": "Z034", "term": 48, "industry": "manufacturing", "expected": "0.00", "currency": "USD", "clause": "Migration: included in licence"}
+{"id": "Z035", "term": 60, "industry": "telecom", "expected": "0.00", "currency": "EUR", "clause": "Migration: included in implementation"}
+{"id": "Z036", "term": 12, "industry": "retail", "expected": "0.00", "currency": "INR", "clause": "Migration: provided free"}
+{"id": "Z037", "term": 24, "industry": "education", "expected": "0.00", "currency": "GBP", "clause": "Migration: no charge"}
+{"id": "Z038", "term": 36, "industry": "healthcare", "expected": "0.00", "currency": "USD", "clause": "Migration: included at no extra charge"}
+{"id": "Z039", "term": 48, "industry": "transport", "expected": "7278.75", "currency": "EUR", "clause": "Migration: €2,426.25 per warehouse for 3 warehouses"}
+{"id": "Z040", "term": 60, "industry": "insurance", "expected": "4886.50", "currency": "INR", "clause": "Migration: ₹2,443.25 per device for 2 devices"}
+{"id": "Z041", "term": 12, "industry": "manufacturing", "expected": null, "currency": "GBP", "clause": "Migration: £2,460.25 per accepted shipment"}
+{"id": "Z042", "term": 24, "industry": "telecom", "expected": null, "currency": "USD", "clause": "Migration: $2,477.25 for each deployment wave"}
+{"id": "Z043", "term": 36, "industry": "retail", "expected": null, "currency": "EUR", "clause": "Migration: €2,494.25 / classroom"}
+{"id": "Z044", "term": 48, "industry": "education", "expected": null, "currency": "INR", "clause": "Migration: ₹2,511.25 per started day"}
+{"id": "Z045", "term": 60, "industry": "healthcare", "expected": null, "currency": "GBP", "clause": "Migration: £2,528.25 per occupied bed"}
+{"id": "Z046", "term": 12, "industry": "transport", "expected": null, "currency": "USD", "clause": "Migration: $2,545.25 per full-time equivalent"}
+{"id": "Z047", "term": 24, "industry": "insurance", "expected": null, "currency": "EUR", "clause": "Migration: €2,562.25 per commenced hour"}
+{"id": "Z048", "term": 36, "industry": "manufacturing", "expected": null, "currency": "INR", "clause": "Migration: ₹2,579.25 for every ported line"}
+{"id": "Z049", "term": 48, "industry": "telecom", "expected": null, "currency": "GBP", "clause": "Migration: £2,596.25 per billable seat"}
+{"id": "Z050", "term": 60, "industry": "retail", "expected": null, "currency": "USD", "clause": "Migration: $2,613.25 for each subsidiary onboarded"}
+{"id": "Z051", "term": 12, "industry": "education", "expected": null, "currency": "EUR", "clause": "Migration: €2,630.25 per one hundred endpoints"}
+{"id": "Z052", "term": 24, "industry": "healthcare", "expected": null, "currency": "INR", "clause": "Migration: ₹2,647.25 per GB transferred"}
+{"id": "Z053", "term": 36, "industry": "transport", "expected": null, "currency": "GBP", "clause": "Migration: £2,664.25 per delivery address"}
+{"id": "Z054", "term": 48, "industry": "insurance", "expected": null, "currency": "USD", "clause": "Migration: $2,681.25 per environment migrated"}
+{"id": "Z055", "term": 60, "industry": "manufacturing", "expected": null, "currency": "EUR", "clause": "Migration: €2,698.25 per licensed practitioner"}
+{"id": "Z056", "term": 12, "industry": "telecom", "expected": null, "currency": "INR", "clause": "Migration: ₹2,715.25 per supported operating system"}
+{"id": "Z057", "term": 24, "industry": "retail", "expected": null, "currency": "GBP", "clause": "Migration: £2,732.25 per batch of up to 50 files"}
+{"id": "Z058", "term": 36, "industry": "education", "expected": null, "currency": "USD", "clause": "Migration: $2,749.25 per depot or distribution hub"}
+{"id": "Z059", "term": 48, "industry": "healthcare", "expected": null, "currency": "EUR", "clause": "Migration: €2,766.25 for each active meter"}
+{"id": "Z060", "term": 60, "industry": "transport", "expected": null, "currency": "INR", "clause": "Migration: ₹2,783.25 per completed site survey"}
+{"id": "Z061", "term": 12, "industry": "insurance", "expected": null, "currency": "GBP", "clause": "Migration: £2,800.25 plus third-party licence fees"}
+{"id": "Z062", "term": 24, "industry": "manufacturing", "expected": null, "currency": "USD", "clause": "Migration: $2,817.25 excluding mandatory data mapping"}
+{"id": "Z063", "term": 36, "industry": "telecom", "expected": null, "currency": "EUR", "clause": "Migration: €2,834.25 plus mileage at cost"}
+{"id": "Z064", "term": 48, "industry": "retail", "expected": null, "currency": "INR", "clause": "Migration: ₹2,851.25 plus mandatory disbursements"}
+{"id": "Z065", "term": 60, "industry": "education", "expected": null, "currency": "GBP", "clause": "Migration: £2,868.25 plus travel at actuals"}
+{"id": "Z066", "term": 12, "industry": "healthcare", "expected": null, "currency": "USD", "clause": "Migration: $2,885.25 plus mandatory hosting transfer fees"}
+{"id": "Z067", "term": 24, "industry": "transport", "expected": null, "currency": "EUR", "clause": "Migration: €2,902.25 exclusive of required acceptance testing"}
+{"id": "Z068", "term": 36, "industry": "insurance", "expected": null, "currency": "INR", "clause": "Migration: ₹2,919.25 plus unavoidable bank charges"}
+{"id": "Z069", "term": 48, "industry": "manufacturing", "expected": null, "currency": "GBP", "clause": "Migration: £2,936.25 minimum invoice"}
+{"id": "Z070", "term": 60, "industry": "telecom", "expected": null, "currency": "USD", "clause": "Migration: $2,953.25 subject to volume review"}
+{"id": "Z071", "term": 12, "industry": "retail", "expected": null, "currency": "EUR", "clause": "Migration: €2,970.25 maximum payable"}
+{"id": "Z072", "term": 24, "industry": "education", "expected": null, "currency": "INR", "clause": "Migration: indicative figure ₹2,987.25"}
+{"id": "Z073", "term": 36, "industry": "healthcare", "expected": null, "currency": "GBP", "clause": "Migration: budgetary allowance £3,004.25"}
+{"id": "Z074", "term": 48, "industry": "transport", "expected": null, "currency": "USD", "clause": "Migration: provisional quote $3,021.25"}
+{"id": "Z075", "term": 60, "industry": "insurance", "expected": null, "currency": "EUR", "clause": "Migration: starting price €3,038.25"}
+{"id": "Z076", "term": 12, "industry": "manufacturing", "expected": null, "currency": "INR", "clause": "Migration: around ₹3,055.25"}
+{"id": "Z077", "term": 24, "industry": "telecom", "expected": null, "currency": "GBP", "clause": "Migration: typically £3,072.25"}
+{"id": "Z078", "term": 36, "industry": "retail", "expected": null, "currency": "USD", "clause": "Migration: roughly $3,089.25"}
+{"id": "Z079", "term": 48, "industry": "education", "expected": null, "currency": "EUR", "clause": "Migration: €3,106.25 pending final scope"}
+{"id": "Z080", "term": 60, "industry": "healthcare", "expected": null, "currency": "INR", "clause": "Migration: ₹3,123.25 or higher"}
+{"id": "Z081", "term": 12, "industry": "transport", "expected": null, "currency": "GBP", "clause": "Migration: £3,140.25 assuming no more than 50 users"}
+{"id": "Z082", "term": 24, "industry": "insurance", "expected": null, "currency": "USD", "clause": "Migration: $3,157.25 valid only with a premium plan"}
+{"id": "Z083", "term": 36, "industry": "manufacturing", "expected": null, "currency": "EUR", "clause": "Migration: €3,174.25 if ordered before June"}
+{"id": "Z084", "term": 48, "industry": "telecom", "expected": null, "currency": "INR", "clause": "Migration: ₹3,191.25 assuming customer provides transport"}
+{"id": "Z085", "term": 60, "industry": "retail", "expected": null, "currency": "GBP", "clause": "Migration: £3,208.25 subject to site assessment"}
+{"id": "Z086", "term": 12, "industry": "education", "expected": null, "currency": "USD", "clause": "Migration: $3,225.25 after discretionary rebate"}
+{"id": "Z087", "term": 24, "industry": "healthcare", "expected": null, "currency": "EUR", "clause": "Migration: €3,242.25 if purchased with training"}
+{"id": "Z088", "term": 36, "industry": "transport", "expected": null, "currency": "INR", "clause": "Migration: ₹3,259.25 for the pilot only"}
+{"id": "Z089", "term": 48, "industry": "insurance", "expected": null, "currency": "GBP", "clause": "Migration: £3,276.25 for the opening milestone"}
+{"id": "Z090", "term": 60, "industry": "manufacturing", "expected": null, "currency": "USD", "clause": "Migration: $3,293.25 first instalment"}
+{"id": "Z091", "term": 12, "industry": "telecom", "expected": null, "currency": "EUR", "clause": "Migration: deposit of €3,310.25"}
+{"id": "Z092", "term": 24, "industry": "retail", "expected": null, "currency": "INR", "clause": "Migration: ₹3,327.25 upfront with balance to follow"}
+{"id": "Z093", "term": 36, "industry": "education", "expected": null, "currency": "GBP", "clause": "Migration: £3,344.25 for phase one of four"}
+{"id": "Z094", "term": 48, "industry": "healthcare", "expected": null, "currency": "USD", "clause": "Migration: $3,361.25 limited to test accounts only"}
+{"id": "Z095", "term": 60, "industry": "transport", "expected": null, "currency": "EUR", "clause": "Migration: €3,378.25 covers design only"}
+{"id": "Z096", "term": 12, "industry": "insurance", "expected": null, "currency": "INR", "clause": "Migration: ₹3,395.25 for the trial period"}
+{"id": "Z097", "term": 24, "industry": "manufacturing", "expected": null, "currency": "GBP", "clause": "Migration: £3,412.25 for wave 1 of 3"}
+{"id": "Z098", "term": 36, "industry": "telecom", "expected": null, "currency": "USD", "clause": "Migration: $3,429.25 for initial 10 users only"}
+{"id": "Z099", "term": 48, "industry": "retail", "expected": null, "currency": "EUR", "clause": "Migration: €3,446.25 (part payment)"}
+{"id": "Z100", "term": 60, "industry": "education", "expected": null, "currency": "INR", "clause": "Migration: ₹3,463.25 down payment"}

@@ -27,13 +27,13 @@ from financial_engine.money import convert, find_money, fmt, q  # noqa: E402
 SAFE_STATES = {"insufficient_evidence", "human_review_required", "conflicting_evidence", "decision_sensitive"}
 
 
-def engine(sc):
+def engine(sc, firm_only=False):
     docs = []
     for s, d in sc["suppliers"].items():
         for i, doc in enumerate(d["documents"]):
             rr = read_document(doc["name"], doc["text"].encode())
             docs.append(DocInput(f"{s}-{i}", doc["name"], s, 1, rr.spans))
-    return run(docs, list(sc["suppliers"]))
+    return run(docs, list(sc["suppliers"]), firm_only=firm_only)
 
 
 def naive_baseline(sc):
@@ -120,6 +120,7 @@ from faithfulness import faithfulness  # noqa: E402  (evaluations/future-agi)
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--firm-only", action="store_true", help="Award policy against historical budget labels")
     ap.add_argument("--split", default="all")
     ap.add_argument("--faithfulness", type=int, default=30)
     ap.add_argument("--tag", default="run")
@@ -131,14 +132,14 @@ def main():
     rows = []
     for sc in data:
         try:
-            rows.append(score(sc, engine(sc)))
+            rows.append(score(sc, engine(sc, args.firm_only)))
         except Exception as exc:
             rows.append({"id": sc["id"], "split": sc["split"], "tags": sc["tags"], "crash": repr(exc)})
     crashed = [r for r in rows if "crash" in r]
     ok = [r for r in rows if "crash" not in r]
     result = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "label": args.tag,
+        "label": args.tag, "firm_only": args.firm_only,
         "seconds": round(time.time() - t0, 2),
         "crashes": [{"id": r["id"], "error": r["crash"]} for r in crashed],
         "attempted": len(rows), "completed": len(ok), "crash_count": len(crashed),

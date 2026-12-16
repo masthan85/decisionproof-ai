@@ -23,7 +23,13 @@ sys.path[:0] = [str(ROOT / "apps/api")] + [
 ]
 
 
-def evaluate(case):
+def bids(clause):
+    for supplier, cost in zip("ABCD", (150000, 176000, 154000, 145000)):
+        text = f"Licence: £{cost}\nImplementation: included\nSupport: included\nHosting: included\n"
+        yield supplier, text + (clause if supplier == "D" else "Migration: included")
+
+
+def evaluate(case, firm_only=True, revision=2):
     from app.orchestrator import DocInput, run
     from evidence_engine.readers import read_document
 
@@ -32,13 +38,12 @@ def evaluate(case):
         def add(key, supplier, body, context=None):
             name = key + ".txt"
             spans = read_document(name, body.encode()).spans
-            docs.append(DocInput(key, name, supplier, 1, spans, context_categories=context or []))
-        for supplier, cost in zip("ABCD", (150000, 176000, 154000, 145000)):
-            text = f"Licence: £{cost}\nImplementation: included\nSupport: included\nHosting: included\n"
-            add(supplier, supplier, text + (clause if supplier == "D" else "Migration: included"))
+            docs.append(DocInput(key, name, supplier, revision if context else 1, spans, context_categories=context or []))
+        for supplier, text in bids(clause):
+            add(supplier, supplier, text)
         if reply:
             add("reply", "D", "Migration: £7500", ["migration"])
-        return run(docs, list("ABCD"), term_months=case["term"])
+        return run(docs, list("ABCD"), term_months=case["term"], firm_only=firm_only)
 
     # Independent oracle using the versioned demo rates, rounded once to GBP pence.
     rates = dict(GBP="1", EUR="0.85", USD="0.79", INR="0.0094")
@@ -81,20 +86,23 @@ def evaluate(case):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--offline", action="store_true", help="Disable trace export and local spans")
+    parser.add_argument("--budget", action="store_true", help="Allow labelled estimates for provisional budget comparisons")
+    parser.add_argument("--dataset", choices=("blind", "audit100"), default="blind")
+    parser.add_argument("--same-version", action="store_true", help="Keep conflicts unresolved with same-version evidence")
     args = parser.parse_args()
     if args.offline:
         trace = types.SimpleNamespace(set_attribute=lambda *a, **kw: None)
         sys.modules["app.tracing"] = types.SimpleNamespace(
             mask=lambda value: value, span=lambda *a, **kw: contextlib.nullcontext(trace))
-    data = (ROOT / "evaluations/blind.jsonl").read_bytes()
+    data = (ROOT / f"evaluations/{args.dataset}.jsonl").read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    if digest != (ROOT / "evaluations/blind.sha256").read_text().split()[0]:
+    if digest != (ROOT / f"evaluations/{args.dataset}.sha256").read_text().split()[0]:
         raise ValueError("Frozen input digest mismatch")
     rows = []
     for line in data.splitlines():
         case = json.loads(line)
         try:
-            row = evaluate(case)
+            row = evaluate(case, firm_only=not args.budget, revision=1 if args.same_version else 2)
         except Exception as exc:
             row = dict(id=case["id"], crash=repr(exc))
         row["firm"] = case["expected"] is not None
@@ -122,7 +130,7 @@ def main():
         p95_ms=times[math.ceil(.95*len(times))-1] if times else None,
         model_cost_per_decision_gbp=0, model_calls=0,
         tool_failures=None, tool_failure_note="No external tools exercised. Engine errors counted under crashes.")
-    print(json.dumps(dict(sha256=digest, offline=args.offline, counts="numerator, denominator",
+    print(json.dumps(dict(sha256=digest, same_version=args.same_version, firm_only=not args.budget, offline=args.offline, counts="numerator, denominator",
                           metrics=metrics, rows=rows), ensure_ascii=False))
     if len(valid) != len(rows):
         sys.exit(1)

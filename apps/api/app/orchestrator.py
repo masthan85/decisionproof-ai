@@ -47,7 +47,7 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         required: list[str] | None = None, eligibility: dict[str, str] | None = None,
         overrides: dict[str, Decimal] | None = None, approved_hash: str | None = None,
         current_hash: str | None = None, mode: str = "cost", weights=None, scores=None,
-        event_id: int | None = None) -> Analysis:
+        event_id: int | None = None, firm_only: bool = False) -> Analysis:
     """One analysis. Each step is its own span, so a trace shows the run step by step."""
     lines: list[CostLine] = []
     injections: list[dict] = []
@@ -60,7 +60,7 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
             continue
         spans_by_doc[d.id] = d.spans
         with span("agent.extraction", "AGENT", event_id, **{"decisionproof.document": mask(d.name),
-                  "decisionproof.supplier": d.supplier, "decisionproof.passages": len(d.spans)}) as sp:
+                  "decisionproof.supplier": mask(d.supplier), "decisionproof.passages": len(d.spans)}) as sp:
             ls, ns = extract_lines(d.supplier, d.id, d.name, d.version, d.spans, d.context_categories)
             sp.set_attribute("decisionproof.cost_lines", len(ls))
         # Only a document that says it is a revision (or a reply to a question) may supersede earlier figures.
@@ -82,7 +82,7 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         for n in ns:
             n.update({"document": d.name, "supplier": d.supplier})
         notes.extend(ns)
-        with span("guardrail.instruction_screen", "GUARDRAIL", event_id, **{"decisionproof.supplier": d.supplier}) as sp:
+        with span("guardrail.instruction_screen", "GUARDRAIL", event_id, **{"decisionproof.supplier": mask(d.supplier)}) as sp:
             found = screen_spans(d.spans)
             sp.set_attribute("decisionproof.instructions_found", len(found))
             sp.set_attribute("decisionproof.action", "recorded and ignored" if found else "none")
@@ -99,6 +99,13 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         sp.set_attribute("decisionproof.gate_failures", sum(1 for l in lines if l.evidence.gate == "failed"))
     with span("tool.financial_normalisation", "TOOL", event_id, **{"decisionproof.term_months": term_months,
               "decisionproof.base_currency": base}) as sp:
+        # Budget comparisons can display provisional estimates. Award workflows
+        # require a firm price. Preserve the evidence and rate for review.
+        if firm_only:
+            for line in lines:
+                if "estimated" in line.qualifiers and line.amount is not None:
+                    line.amount, line.basis, line.status = None, "unknown", "requires_clarification"
+                    line.note = "Estimated price only. Confirm the full fixed charge before award."
         costs = normalise(lines, suppliers, term_months, base, required)
         sp.set_attribute("decisionproof.unknown_costs", sum(len(c.unknowns) for c in costs.values()))
     # What-if overrides replace an unknown with a hypothetical value. They are never stored as evidence.
