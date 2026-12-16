@@ -1,5 +1,7 @@
 # Future AGI integration
 
+**Current status.** See [remediation results and outstanding verification](reviews/REMEDIATION.md). The original build report below predates the firm-only award policy and optional model investigation. Earlier test counts do not certify this revision.
+
 | Capability | Status | Where |
 | --- | --- | --- |
 | traceAI / OpenTelemetry instrumentation of every workflow step | Implemented, runs locally | `apps/api/app/tracing.py`, spans in `workflow.py` and `llm.py` |

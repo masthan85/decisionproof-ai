@@ -2,7 +2,11 @@
 
 Persistent record of implementation status, architectural decisions, outstanding work and test results. Every session updates it before finishing.
 
-## Current status (15 December 2026, 23:00 London)
+## Current remediation status
+
+D-024 through D-030 are documented in [the remediation report](docs/reviews/REMEDIATION.md). See the [independent checklist](docs/reviews/readiness.md), [platform review](docs/reviews/platform.md) and [research](docs/RESEARCH_REVIEW.md). The seven pricing failures were reproduced and corrected. Frozen 132-case and 100-case evaluations have first and subsequent results in evaluations/review. Treat both as regression data now. The historical budget comparison passed 260/260. The stricter award workflow matches 214/260 historic labels. New model review is opt-in, tested with mocks only. Remaining gates include database concurrency, actual browser and Compose execution, real model and Future AGI verification, and licensing. Keep private.
+
+## Prior build (15 December 2026, 23:00 London)
 
 Working application on `main` (private). Backend 101/101 on SQLite and PostgreSQL 16; Playwright 10 passed, 2 skipped (Chromium, three sizes); evaluation 260 scenarios in five splits, first runs on unseen splits 21/40 and 48/60 with 0 unsafe; secret scan, npm audit and pip-audit (API) clean; clean installation verified without the design system. An independent review found 3 critical, 10 major and 7 minor issues; all are fixed and covered by tests (D-014 to D-020).
 

@@ -1,11 +1,11 @@
 # Release checklist
 
-Done in the build environment:
+Previous build evidence only. See [the remediation report](reviews/REMEDIATION.md) for current coverage.
 
-- [x] Backend tests pass on SQLite and PostgreSQL (58/58)
-- [x] Browser tests pass in Chromium at desktop, tablet and mobile sizes (6/6)
+- [ ] Repeat full SQLite and PostgreSQL tests after remediation (previously 101 passed on each)
+- [ ] Repeat Chromium tests on three sizes (previously 10 passed, 2 skipped)
 - [x] Evaluation run and results recorded
-- [x] No credentials, keys or private data in the repository; `.env` ignored
+- [ ] Recheck that there are no credentials, keys or private data in the repository; `.env` ignored
 - [x] All demo organisations and documents labelled synthetic
 - [x] No code or assets from the private design system
 

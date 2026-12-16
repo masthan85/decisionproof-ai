@@ -1,6 +1,6 @@
 # Competitor analysis
 
-Positioning research was done before the build (see the author's separate research document). The summary below describes categories, not detailed feature claims; vendor capabilities change often and were not re-verified for this file, so check vendor sites before quoting anything about a named product.
+See [the twelve-source comparison and academic review](RESEARCH_REVIEW.md) for current evidence and overlap. The original category summary below describes design goals. Competitor absence is unproven.
 
 | Category | Examples | What they do well | Gap DecisionProof addresses |
 | --- | --- | --- | --- |

@@ -1,5 +1,7 @@
 # Evaluation results
 
+**Current status.** See [remediation results and outstanding verification](reviews/REMEDIATION.md). The original build report below predates the firm-only award policy and optional model investigation. Earlier test counts do not certify this revision.
+
 All numbers below were produced by `evaluations/run.py` in the build environment on 15 December 2026. Raw outputs are in `evaluations/results/`. Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) first: it explains which changes were made after seeing results.
 
 ## Headline (read this first)

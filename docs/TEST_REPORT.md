@@ -1,5 +1,7 @@
 # Test report
 
+**Current status.** See [remediation results and outstanding verification](reviews/REMEDIATION.md). The original build report below predates the firm-only award policy and optional model investigation. Earlier test counts do not certify this revision.
+
 Executed in the build environment on 15 December 2026 (Python 3.13, Node 22, Chrome stable). Counts are from the final runs; failing runs and their fixes are logged in `DEVELOPMENT_PROGRESS.md`.
 
 ## Backend (pytest)

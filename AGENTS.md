@@ -50,7 +50,7 @@ make setup        # .venv with all packages editable, npm workspace
 make api / make web
 make test         # pytest: tests/python
 make e2e          # Playwright: tests/e2e (API and web running; CHROME_PATH if needed)
-make eval         # 160 labelled scenarios; never tune on held_out_2 results
+make eval         # 260 historic budget cases. See evaluations/review for strict award policy and frozen benchmarks.
 ```
 
 Before finishing a change: run `make test`; run `make e2e` for UI changes; run `make eval` for engine changes and update docs/EVALUATION_RESULTS.md with real counts; run the design system's checks described in docs/QUALITY_CHECKS.md (secret scan, npm audit, pip-audit, privacy review) before any push intended for release.

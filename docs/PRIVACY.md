@@ -16,8 +16,9 @@ A product privacy review, written because the author's design-system guidance as
 ## Principles applied
 
 - **Minimum sharing.** Suppliers see only the question addressed to them. Traces can be masked before export.
-- **No hidden processing.** Without a model key nothing leaves the server. With a key, only the wording of clarification questions goes to the model provider (not exercised in the build).
-- **No training use.** Nothing is used to train models.
+- **External processing.** Future AGI trace export and model credentials are independent. Model-assisted rewriting sends questions. Enabling DP_MODEL_REVIEW=1 also permits the configured provider to receive supplier identifiers, commercial excerpts and interpretations. Only use approved synthetic inputs. Trace masking does not redact model inputs.
+- **Deletion boundary.** Deletion removes stored event spans and requests local file removal. Audit metadata, queued traces, backups and external exports may persist. Filesystem and database transactions are not atomic. Verify residuals before claiming erasure.
+- **Training.** The application does not train models. Check provider retention and training settings separately.
 - **Synthetic demo.** Every organisation and person in the repository is fictional and labelled as such.
 
 ## Gaps to close before real use
