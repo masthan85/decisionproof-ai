@@ -1,0 +1,7 @@
+£3,000 per office 145000 insufficient_evidence None
+£3,000 per office for 3 offices 154000 verified_recommendation Supplier A
+£3,000 per database 145000 insufficient_evidence None
+£3,000 for each location 145000 insufficient_evidence None
+£3,000 per 100 records 145000 insufficient_evidence None
+£3,000 per consultant day 145000 insufficient_evidence None
+£3,000 (first phase only) 145000 insufficient_evidence None

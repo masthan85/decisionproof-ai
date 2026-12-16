@@ -154,7 +154,12 @@ def _qualified(supplier, cats, ev, why: list[str], figure: str, lines, notes, sp
 
 
 def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry=None):
-    cats = categories_in(text) or list(carry or [])
+    # A prerequisite named after a conditional price is not a separate offer.
+    # Retain the complete clause for the qualification check and evidence.
+    parts = re.split(r"\b(?:if|provided that) (?:purchased|bought|ordered|bundled) with\b",
+                     text, maxsplit=1, flags=re.I)
+    subject = parts[0] if len(parts) == 2 and find_money(parts[0]) and not find_money(parts[1]) else text
+    cats = categories_in(subject) or list(carry or [])
     contextual = False
     monies = find_money(text)
     if cats and context_categories and set(cats) & set(context_categories):
