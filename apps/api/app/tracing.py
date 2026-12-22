@@ -81,6 +81,13 @@ def flush() -> int:
     return len(spans)
 
 
+def shutdown() -> None:
+    """Send buffered spans before a short-lived process exits."""
+    if _provider is not None:
+        _provider.force_flush()
+    flush()
+
+
 def setup() -> None:
     global _provider, _tracer
     if _provider is not None:
