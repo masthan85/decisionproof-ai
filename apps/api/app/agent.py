@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import re
+import time
+import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
@@ -20,6 +22,8 @@ from . import llm
 from .tracing import mask, span
 
 MAX_TURNS = 6
+DEADLINE_SECONDS = 60      # the event is locked while the review runs
+CALL_TIMEOUT_SECONDS = 20
 MAX_RESULT_CHARS = 24_000
 CATEGORIES = sorted(CATEGORY_LABEL)
 BASES = ["one_time", "per_month", "per_year", "per_term"]
@@ -75,7 +79,7 @@ class AgentResult:
 def make_client():
     import anthropic
 
-    return anthropic.Anthropic(timeout=30)
+    return anthropic.Anthropic(timeout=CALL_TIMEOUT_SECONDS, max_retries=1)
 
 
 def passages(docs) -> dict:
@@ -105,17 +109,33 @@ def _acceptable_text(cand: str) -> tuple[bool, str]:
     return True, "ok"
 
 
+# A question goes to one bidder, so it must not hint at another's offer. These are refused outright.
+_COMPARATIVE = re.compile(r"\b(rivals?|competitors?|competing|competition|bidders?|bids?|cheaper|beat|match|elsewhere|"
+                          r"another supplier|other suppliers?)\b")
+_SCALED = re.compile(r"\b(hundred|thousand|million|billion|grand|per ?cent|half|double)\b|%")
+
+
 def _numbers(text: str) -> set[str]:
-    """Figures of three or more digits, whether or not they carry a currency sign."""
-    return {n.replace(",", "").removesuffix(".00") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)
-            if len(n.replace(",", "").split(".")[0]) >= 3}
+    """Every figure written in digits, without separators."""
+    return {n.replace(",", "").removesuffix(".00") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+
+
+def _fold(text: str) -> str:
+    """Compare names and words regardless of case, odd spaces or look-alike characters."""
+    return " ".join(unicodedata.normalize("NFKC", text).split()).casefold()
+
+
+def _aliases(label: str, organisation: str) -> set[str]:
+    words = organisation.split()
+    short = {words[0]} if words and len(words[0]) >= 5 else set()
+    return {_fold(x) for x in {label, organisation} | short if x.strip()}
 
 
 class _Run:
     """The tools for one analysis, and what they have accepted so far."""
 
-    def __init__(self, a, docs, history):
-        self.a, self.history = a, history
+    def __init__(self, a, docs, history, months, names):
+        self.a, self.history, self.months, self.names = a, history, months, names
         self.passages = passages(docs)
         self.result = AgentResult("completed")
 
@@ -172,11 +192,17 @@ class _Run:
         ok, why = _acceptable_text(text)
         if not ok:
             return f"not recorded: {why}"
-        if any(other.lower() in text.lower() for other in self.a.costs if other != supplier):
-            return "not recorded: names another supplier"
+        folded = _fold(text)
+        mine = _aliases(supplier, self.names.get(supplier, ""))
+        for other in self.a.costs:
+            if other != supplier and any(alias in folded for alias in _aliases(other, self.names.get(other, "")) - mine):
+                return "not recorded: names another supplier"
+        if _COMPARATIVE.search(folded) or _SCALED.search(folded):
+            return "not recorded: compares with others or states a scaled figure; ask only about this supplier's own cost"
         own = " ".join(s.text for d, s in self.passages.values() if d.supplier == supplier)
         money = {m.amount for m in find_money(text)} - {m.amount for m in find_money(own)}
-        if money or _numbers(text) - _numbers(own):
+        term = {str(self.months), str(self.months // 12)}
+        if money or _numbers(folded) - _numbers(own) - term:
             return "not recorded: states a figure that is not in this supplier's documents"
         drafts = [q for q in self.result.questions if (q["supplier"], q["category"]) != (supplier, category)]
         self.result.questions = drafts + [{"supplier": supplier, "category": category, "question": text}]
@@ -206,23 +232,29 @@ def _plain(value):
     return value.model_dump() if hasattr(value, "model_dump") else vars(value)
 
 
-def investigate(a, docs, months: int, event: int | None, client, history: list[dict]) -> AgentResult:
+def investigate(a, docs, months: int, event: int | None, client, history: list[dict],
+                names: dict[str, str] | None = None) -> AgentResult:
     if not a.decision.recommended and not any(q["ask"] for q in a.questions):
         return AgentResult("skipped")
-    run = _Run(a, docs, history)
+    run = _Run(a, docs, history, months, names or {})
     result = run.result
     messages = [{"role": "user", "content": _brief(a, months, history)}]
     with span("agent.investigate", "AGENT", event, **{"llm.model_name": llm.MODEL}) as root:
         try:
             result.status = "incomplete"
+            deadline = time.monotonic() + DEADLINE_SECONDS
             for turn in range(1, MAX_TURNS + 1):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
                 result.turns = turn
                 with span("llm.agent_turn", "LLM", event, **{"llm.model_name": llm.MODEL, "llm.provider": "anthropic"}) as sp:
                     sp.set_attribute("input.value", mask(json.dumps(
                         {"system": SYSTEM, "messages": messages}, default=_plain, ensure_ascii=False)))
                     response = client.messages.create(
                         model=llm.MODEL, max_tokens=16000, system=SYSTEM, tools=TOOLS, messages=messages,
-                        thinking={"type": "adaptive"}, output_config={"effort": "medium"})
+                        thinking={"type": "adaptive"}, output_config={"effort": "medium"},
+                        timeout=max(1.0, min(CALL_TIMEOUT_SECONDS, remaining)))
                     _record(sp, result, response)
                 if response.stop_reason == "end_turn":
                     result.status = "completed"

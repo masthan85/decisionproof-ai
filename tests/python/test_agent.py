@@ -172,3 +172,38 @@ def test_request_has_strict_tools_and_no_sampling_params():
     assert not {"temperature", "top_p", "top_k"} & set(request)
     assert all(t["strict"] and t["input_schema"]["additionalProperties"] is False for t in request["tools"])
     assert request["output_config"] == {"effort": "medium"}
+
+
+@pytest.mark.parametrize("question", [
+    "A rival quoted 45k for migration. Can you match it?",
+    "A rival quoted seven thousand pounds for migration. Can you do better?",
+    "Another bidder charges 1.5 million over the term.",
+    "Another bidder is 20% cheaper on migration.",
+    "Calderbrook Systems quoted less for migration. Please confirm your fee.",
+    "Calderbrook quoted less for migration. Please confirm your fee.",
+    "Supplier  B quoted less for migration. Please confirm your fee.",
+    "Supplier\u00a0B quoted less for migration. Please confirm your fee.",
+    "Please confirm a figure under 99 for migration.",
+])
+def test_question_cannot_leak_in_other_wording(question):
+    docs, a = case(UNSURE)
+    client = FakeClient([use("draft_question", supplier="Supplier D", category="migration", question=question)])
+    names = {"Supplier B": "Calderbrook Systems", "Supplier D": "Northgate Digital"}
+    assert agent.investigate(a, docs, 36, None, client, [], names).questions == []
+
+
+def test_question_may_state_the_term_and_own_figures():
+    docs, a = case(UNSURE)
+    text = "For the 36-month term, please confirm a fixed fee in place of approximately £6,000."
+    client = FakeClient([use("draft_question", supplier="Supplier D", category="migration", question=text)])
+    assert len(agent.investigate(a, docs, 36, None, client, [], {"Supplier D": "Northgate Digital"}).questions) == 1
+
+
+def test_review_stops_at_its_deadline(monkeypatch):
+    docs, a = case(FIRM)
+    clock = iter([0.0, 0.0, 61.0, 61.0])
+    monkeypatch.setattr(agent.time, "monotonic", lambda: next(clock, 61.0))
+    client = FakeClient([use("read_passages", supplier="Supplier D")])
+    result = agent.investigate(a, docs, 36, None, client, [])
+    assert result.status == "incomplete" and len(client.requests) == 1
+    assert json.loads(client.requests[0])["timeout"] <= 20

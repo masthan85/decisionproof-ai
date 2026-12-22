@@ -263,7 +263,7 @@ def test_wrong_and_invented_totals_are_counted():
 
 - [ ] **Step 2:** Run them (FAIL), implement, run again (PASS).
 - [ ] **Step 3:** The runner verifies the hash first, writes `evaluations/results/compare-<tag>.json` with one row per case per arm including errors, tokens, cost and latency, and calls `tracing.shutdown()` before exit. An unparseable reply is scored as no answer and counted separately. Add `--limit` and `--arms`.
-- [ ] **Step 4:** Smoke test on the old development split (not the frozen set): `.venv\Scripts\python evaluations/compare.py --cases evaluations/datasets/scenarios.jsonl --limit 3 --tag smoke`. Expected: 9 rows, no crashes.
+- [ ] **Step 4:** Smoke test on the old development split (not the frozen set): `.venv\Scripts\python evaluations/compare.py --cases evaluations/datasets/scenarios.jsonl --skip-estimates --limit 3 --tag smoke`. Expected: 9 rows, no crashes.
 - [ ] **Step 5:** Commit `add three-arm comparison`.
 
 ### Task 6: Measure, evaluate in Future AGI, fix one thing

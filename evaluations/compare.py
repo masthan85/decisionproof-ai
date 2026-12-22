@@ -12,6 +12,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import statistics
 import sys
 import time
@@ -51,6 +52,8 @@ PROMPT = (
     "A cost counts only when the documents give one firm figure for it. Estimates, ranges, 'from', 'up to', unit "
     "rates without a stated quantity, uncertain conditions, TBC, missing costs and unresolved contradictions are "
     "unknown.\n"
+    "A line repeated word for word counts once. When a later document says it replaces an earlier figure, use the "
+    "later one; if two documents disagree and neither says so, that cost is unknown.\n"
     "For each supplier give total (the sum of its firm costs in GBP, two decimals) and complete (true only if all "
     "five are firm).\n"
     "Recommend a supplier only if it is complete and its total is strictly lower than every other supplier's total. "
@@ -68,6 +71,15 @@ SCHEMA = {
                            "complete": {"type": "boolean"}}}},
     },
 }
+
+
+def _schema(names: list[str]) -> dict:
+    """Fix the supplier names, so a spelling slip is not scored as a wrong answer."""
+    schema = json.loads(json.dumps(SCHEMA))
+    if names:
+        schema["properties"]["recommended"] = {"anyOf": [{"type": "string", "enum": names}, {"type": "null"}]}
+        schema["properties"]["suppliers"]["items"]["properties"]["supplier"] = {"type": "string", "enum": names}
+    return schema
 
 
 def _cost(tin: int, tout: int) -> float:
@@ -102,7 +114,7 @@ def single_prompt(case: dict, client) -> dict:
         response = client.messages.create(
             model=llm.MODEL, max_tokens=16000, system=PROMPT, messages=[{"role": "user", "content": quotes}],
             thinking={"type": "adaptive"},
-            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}})
+            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": _schema(list(case["suppliers"]))}})
         out["input_tokens"], out["output_tokens"] = response.usage.input_tokens, response.usage.output_tokens
         text = "".join(b.text for b in response.content if b.type == "text")
         sp.set_attribute("output.value", tracing.mask(text))
@@ -147,6 +159,8 @@ def score_case(case: dict, out: dict) -> dict:
         "correct": error is None and picked == expected,
         "missed_answer": expected is not None and picked is None,
         "wrong_totals": wrong,
+        "stated_totals": sum(1 for total in out.get("totals", {}).values() if total is not None),
+        "missing_totals": sum(1 for s in truth if out.get("totals", {}).get(s) is None),
         "unknown_as_known": sum(1 for s, done in out.get("complete", {}).items()
                                 if done and s in truth and not truth[s]["complete"]),
     }
@@ -173,13 +187,22 @@ def summarise(rows: list[dict]) -> dict:
             "cases": n, "unsafe_picks": unsafe, "unsafe_95ci": wilson(unsafe, n),
             "correct": correct, "correct_95ci": wilson(correct, n),
             "missed_answers": sum(r["missed_answer"] for r in mine),
+            "picks": sum(r["recommended"] is not None for r in mine),
             "wrong_totals": sum(r["wrong_totals"] for r in mine),
+            "stated_totals": sum(r["stated_totals"] for r in mine),
+            "missing_totals": sum(r["missing_totals"] for r in mine),
             "unknown_as_known": sum(r["unknown_as_known"] for r in mine),
             "errors": sum("error" in r for r in mine),
             "cost_usd": round(sum(r["cost_usd"] for r in mine), 6),
             "median_seconds": round(statistics.median(r["seconds"] for r in mine), 3),
         }
     return out
+
+
+def without_estimates(cases: list[dict]) -> list[dict]:
+    """The old budget splits count estimates as known; the award rule does not. Tune only on the rest."""
+    return [c for c in cases if not any(re.search("estimat", d["text"], re.I)
+                                        for s in c["suppliers"].values() for d in s["documents"])]
 
 
 def load(path: Path) -> list[dict]:
@@ -197,12 +220,16 @@ def main(argv=None):
     ap.add_argument("--cases", type=Path, default=FROZEN)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--skip-estimates", action="store_true", help="for the old budget-labelled splits")
     ap.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS))
     args = ap.parse_args(argv)
     target = RESULTS / f"compare-{args.tag}.json"
     if target.exists():
         raise SystemExit(f"{target.name} already exists. Results are never overwritten; choose another tag.")
-    cases = load(args.cases)[:args.limit]
+    cases = load(args.cases)
+    if args.skip_estimates:
+        cases = without_estimates(cases)
+    cases = cases[:args.limit]
     client = baseline_client = None
     if set(args.arms) - {"rules"}:
         if llm.PROVIDER != "anthropic" or not llm.available():
@@ -233,7 +260,7 @@ def main(argv=None):
         tracing.shutdown()
     result = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "tag": args.tag,
-        "model": llm.MODEL, "cases_file": args.cases.name,
+        "model": llm.MODEL, "cases_file": args.cases.name, "estimates_skipped": args.skip_estimates,
         "cases_sha256": hashlib.sha256(args.cases.read_bytes()).hexdigest(), "arms": args.arms,
         "summary": summarise(rows), "rows": rows,
     }

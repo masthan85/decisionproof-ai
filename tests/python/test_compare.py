@@ -103,3 +103,23 @@ def test_an_existing_result_is_never_overwritten(tmp_path, monkeypatch):
     (tmp_path / "compare-first.json").write_text("{}")
     with pytest.raises(SystemExit):
         compare.main(["--tag", "first", "--arms", "rules"])
+
+
+def test_totals_left_out_are_counted_as_missing():
+    r = compare.score_case(CASE, {"recommended": None, "totals": {"A": None}})
+    assert r["missing_totals"] == 2 and r["stated_totals"] == 0
+
+
+def test_baseline_is_told_the_names_and_the_duplicate_and_revision_rules():
+    case = {"suppliers": {"Supplier A": {"documents": [{"name": "a.txt", "text": "x"}]}}}
+    model = Model(json.dumps({"recommended": None, "suppliers": []}))
+    compare.single_prompt(case, model)
+    schema = model.requests[0]["output_config"]["format"]["schema"]
+    assert schema["properties"]["suppliers"]["items"]["properties"]["supplier"]["enum"] == ["Supplier A"]
+    assert "counts once" in model.requests[0]["system"] and "replaces" in model.requests[0]["system"]
+
+
+def test_cases_with_estimates_can_be_left_out_of_tuning():
+    cases = [{"suppliers": {"A": {"documents": [{"text": "Migration (estimated): £1."}]}}},
+             {"suppliers": {"A": {"documents": [{"text": "Migration: £1."}]}}}]
+    assert compare.without_estimates(cases) == cases[1:]

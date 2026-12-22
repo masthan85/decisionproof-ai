@@ -252,24 +252,38 @@ def _explain_change(prev: dict | None, cur: dict) -> list[str]:
     return out
 
 
-def _agent_review(db: Session, ev: Event, a: Analysis, prev: DecisionVersion | None) -> dict:
-    """Run the agent, or reuse its stored result when nothing it reads has changed."""
-    history = [{"supplier": c.supplier, "category": ",".join(c.detail.get("categories", [])),
-                "question": c.question, "response": c.response}
-               for c in db.scalars(select(Clarification).where(Clarification.event_id == ev.id,
-                                                               Clarification.status == "answered")
-                                   .order_by(Clarification.id)).all()]
-    key = hashlib.sha256(json.dumps([_documents(db, ev), ev.criteria_hash, criteria_fingerprint(ev.criteria),
-                                     llm.MODEL, history], sort_keys=True, default=str).encode()).hexdigest()
+def _answers(db: Session, ev: Event) -> list[dict]:
+    return [{"supplier": c.supplier, "category": ",".join(c.detail.get("categories", [])),
+             "question": c.question, "response": c.response}
+            for c in db.scalars(select(Clarification).where(Clarification.event_id == ev.id,
+                                                            Clarification.status == "answered")
+                                .order_by(Clarification.id)).all()]
+
+
+def _digest(*parts) -> str:
+    return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _agent_review(db: Session, ev: Event, a: Analysis, prev: DecisionVersion | None) -> dict | None:
+    """Run the agent or reuse its stored result. A stored hold outlives the agent being switched off."""
+    history = _answers(db, ev)
+    evidence = _digest(_documents(db, ev), ev.criteria_hash, criteria_fingerprint(ev.criteria), history)
     stored = (prev.snapshot.get("agent") if prev else None) or {}
-    if stored.get("key") == key and stored["result"]["status"] != "incomplete":  # a failed review is retried
-        result = agent.AgentResult(**stored["result"])
+    if os.getenv("DP_AGENT") == "1" and llm.PROVIDER == "anthropic" and llm.available():
+        key = _digest(evidence, llm.MODEL)
+        if stored.get("key") == key and stored["result"]["status"] != "incomplete":  # a failed review is retried
+            result = agent.AgentResult(**stored["result"])
+        else:
+            docs, _ = _inputs(db, ev)
+            names = {s.name: s.organisation for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()}
+            result = agent.investigate(a, docs, int(ev.criteria.get("term_months", 36)), ev.id,
+                                       agent.make_client(), history, names)
+    elif stored.get("evidence") == evidence:
+        key, result = stored["key"], agent.AgentResult(**stored["result"])
     else:
-        docs, _ = _inputs(db, ev)
-        result = agent.investigate(a, docs, int(ev.criteria.get("term_months", 36)), ev.id,
-                                   agent.make_client(), history)
+        return None
     agent.apply(a, result)
-    return {"key": key, "result": asdict(result)}
+    return {"key": key, "evidence": evidence, "result": asdict(result)}
 
 
 def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
@@ -277,10 +291,8 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
         _serialise(db, ev)
         a = compute(db, ev)
         prev = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
-        review = None
-        if os.getenv("DP_AGENT") == "1" and llm.PROVIDER == "anthropic" and llm.available():
-            review = _agent_review(db, ev, a, prev)
-        elif os.getenv("DP_MODEL_REVIEW") == "1":
+        review = _agent_review(db, ev, a, prev)
+        if review is None and os.getenv("DP_MODEL_REVIEW") == "1":
             investigation.investigate(a, int(ev.criteria.get("term_months", 36)), ev.id, llm.complete)
         snap = snapshot(a)
         if review:
@@ -291,6 +303,7 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
         root.set_attribute("decisionproof.state", a.decision.state)
         root.set_attribute("decisionproof.recommended", mask(a.decision.recommended or "none"))
         if prev and prev.snapshot == json.loads(json.dumps(snap)):  # stored as JSON: compare like with like
+            _sync_clarifications(db, ev, a)  # an identical reply changes no document but still needs a follow-up
             return prev
         dv = DecisionVersion(event_id=ev.id, version=(prev.version + 1) if prev else 1, trigger=trigger[:200],
                              state=a.decision.state, recommended=a.decision.recommended, snapshot=snap, change_summary=changes)
@@ -424,6 +437,10 @@ def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
             if c.status in ("sent", "rejected"):
                 continue
             # Answered, but the answer did not settle it (a range, a condition, a unit rate): ask again.
+            waiting = [k for k, x in existing.items() if k.split("#")[0] == key and x.status in ("draft", "sent")]
+            if waiting:  # a follow-up is already open; do not add another on each re-analysis
+                live.update(waiting)
+                continue
             n = sum(1 for k in existing if k.split("#")[0] == key) + 1
             key = f"{key}#{n}"
             live.add(key)

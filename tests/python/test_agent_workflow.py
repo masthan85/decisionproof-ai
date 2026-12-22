@@ -1,4 +1,5 @@
 """The agent inside the product: off by default, reused for unchanged evidence, drafts still need approval."""
+import json
 from types import SimpleNamespace as NS
 
 import pytest
@@ -117,3 +118,52 @@ def test_reanalysing_unchanged_documents_adds_no_version(client, h, demo_event):
     before = len(versions(demo_event))
     analyse(client, h, demo_event)
     assert len(versions(demo_event)) == before
+
+
+class Concerned(Counting):
+    """Raises a concern about the first counted line it is given."""
+
+    def create(self, **request):
+        usage = NS(input_tokens=1, output_tokens=1)
+        if len(request["messages"]) == 1:
+            self.runs += 1
+            line = json.loads(request["messages"][0]["content"])["untrusted_supplier_data"]["counted"][0]
+            return NS(stop_reason="tool_use", usage=usage, content=[use(
+                "report_concern", line_id=line["line_id"], reason="scope", quote=line["quote"])])
+        return NS(stop_reason="end_turn", usage=usage, content=[])
+
+
+def concerns(event):
+    return [f for f in versions(event)[-1].snapshot["findings"] if f["code"] == "agent_scope"]
+
+
+def test_switching_the_agent_off_keeps_its_hold(monkeypatch, client, h, demo_event):
+    switch_on(monkeypatch, Concerned())
+    analyse(client, h, demo_event)
+    assert concerns(demo_event)
+    count = len(versions(demo_event))
+    monkeypatch.setenv("DP_AGENT", "0")
+    analyse(client, h, demo_event)
+    assert concerns(demo_event) and len(versions(demo_event)) == count
+
+
+def rows(client, h, event):
+    out = client.get(f"/api/events/{event}/clarifications", headers=h["buyer"]).json()
+    return out["clarifications"] if isinstance(out, dict) else out
+
+
+def test_a_repeated_non_answer_still_leaves_one_follow_up(client, h, demo_event):
+    target = next(r for r in rows(client, h, demo_event) if r["status"] == "draft")
+    supplier = target["supplier"]
+    for _ in range(2):
+        r = next(r for r in rows(client, h, demo_event) if r["supplier"] == supplier and r["status"] == "draft")
+        assert client.post(f"/api/clarifications/{r['id']}", headers=h["buyer"],
+                           json={"action": "approve"}).status_code == 200
+        reply = client.post(f"/api/supplier/clarifications/{r['id']}/reply", headers=h[supplier],
+                            json={"text": "We will confirm this later."})
+        assert reply.status_code == 200, reply.text
+    assert [r for r in rows(client, h, demo_event) if r["supplier"] == supplier and r["status"] == "draft"]
+    before = [(r["id"], r["status"]) for r in rows(client, h, demo_event)]
+    analyse(client, h, demo_event)
+    analyse(client, h, demo_event)
+    assert [(r["id"], r["status"]) for r in rows(client, h, demo_event)] == before

@@ -16,7 +16,7 @@ A product privacy review, written because the author's design-system guidance as
 ## Principles applied
 
 - **Minimum sharing.** Suppliers see only the question addressed to them. Traces can be masked before export.
-- **External processing.** Future AGI trace export and model credentials are independent. Model-assisted rewriting sends questions. Enabling DP_MODEL_REVIEW=1 also permits the configured provider to receive supplier identifiers, commercial excerpts and interpretations. Only use approved synthetic inputs. Trace masking does not redact model inputs.
+- **External processing.** Future AGI trace export and model credentials are independent. Model-assisted rewriting sends questions. Enabling DP_MODEL_REVIEW=1 also permits the configured provider to receive supplier identifiers, commercial excerpts and interpretations. Enabling DP_AGENT=1 lets it receive any visible passage from any supplier's documents, earlier clarification replies and the counted figures, and Future AGI receives the same text in traces unless masking is on. Only use approved synthetic inputs. Trace masking does not redact model inputs.
 - **Deletion boundary.** Deletion removes stored event spans and requests local file removal. Audit metadata, queued traces, backups and external exports may persist. Filesystem and database transactions are not atomic. Verify residuals before claiming erasure.
 - **Training.** The application does not train models. Check provider retention and training settings separately.
 - **Synthetic demo.** Every organisation and person in the repository is fictional and labelled as such.

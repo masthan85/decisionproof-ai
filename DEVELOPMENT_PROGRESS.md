@@ -139,7 +139,7 @@ Future AGI cloud export and evaluators (need keys); language-model baseline (nee
 
 Plan: docs/superpowers/plans/2026-12-22-agent-loop-and-comparison.md.
 
-Built and tested against scripted clients only: model request fix (no sampling parameters), tool-using review agent that can flag, ask or hold but not change a figure (`DP_AGENT=1`), three-arm comparison (`evaluations/compare.py`), 60 frozen cases in `evaluations/frozen/` committed before any agent code. Fixed: re-analysing unchanged documents created a new decision version. `make test` equivalent: 167 passed.
+Built and tested against scripted clients only: model request fix (no sampling parameters), tool-using review agent that can flag, ask or hold but not change a figure (`DP_AGENT=1`), three-arm comparison (`evaluations/compare.py`), 60 frozen cases in `evaluations/frozen/` committed before any agent code. Fixed: re-analysing unchanged documents created a new decision version. `make test` equivalent: 183 passed. A whole-branch review found no critical issues; its six important findings are fixed. Known limit: the event stays locked during a review (up to about 80 s); on SQLite other writes wait. Tune the agent only with `compare.py --cases evaluations/datasets/scenarios.jsonl --skip-estimates`.
 
 Not verified: any live model call, Future AGI export or evaluation, the comparison results. The frozen labels still need a person's check before the first scored run. `ai-evaluation` was not installed here (needs Rust). `make e2e` and `make eval` not run; no UI or engine files changed.
 
