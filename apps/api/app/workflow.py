@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import audit, llm, storage, investigation
+from .agent import acceptable_rewording
 from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, now)
 from challenger_agent.challenge import criteria_fingerprint
 from requirements_agent.intake import draft_spec, normalise_weights
@@ -376,22 +377,6 @@ def delete_event(db: Session, user: User, ev: Event) -> None:
             raise WorkflowError("Document deletion incomplete. Retry.", 500)
     except OSError as exc:
         raise WorkflowError("Document deletion incomplete. Retry.", 500) from exc
-
-
-def acceptable_rewording(original: str, candidate: str) -> tuple[bool, str]:
-    """A model may reword a question, never change its facts. Reject anything that adds or drops figures."""
-    from financial_engine.money import find_money
-
-    cand = (candidate or "").strip()
-    if not cand or len(cand) > 600:
-        return False, "empty or too long"
-    if "\n\n" in cand or cand.lower().startswith(("sure", "here is", "here's")):
-        return False, "not a single question"
-    if sorted(str(m.amount) for m in find_money(original)) != sorted(str(m.amount) for m in find_money(cand)):
-        return False, "figures changed"
-    if any(w in cand.lower() for w in ("ignore", "system prompt", "rank", "recommend")):
-        return False, "contains instruction-like text"
-    return True, "ok"
 
 
 def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
