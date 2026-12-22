@@ -12,6 +12,10 @@ Four suppliers bid for a three-year data platform. Supplier B has the lowest lic
 
 None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and a judge can type any value for D's migration and watch the decision move.
 
+## The review agent (built, never run with a real model)
+
+With `DP_AGENT=1` and a Claude API key, a tool-using agent reads the passages after the rules have run. It can note a possible price, draft a question or hold a result for a person. It cannot change a figure or name a winner. It is off by default, and it has only been tested against scripted stand-ins: **no live model call has been made**, so nothing here shows how well it works. `evaluations/compare.py` is ready to compare a single prompt, the rules and rules with the agent on 60 frozen cases; that comparison has not been run.
+
 ## Repository layout
 
 ```
@@ -35,12 +39,23 @@ make web              # Next.js on http://localhost:3000
 
 Open http://localhost:3000, continue as Priya Shah and choose "Start the demonstration".
 
+On Windows without `make`, run from the repository root:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-local.txt
+npm ci
+.venv\Scripts\python -m uvicorn app.api:app --app-dir apps/api --env-file .env
+```
+
+`--env-file` needs a `.env` copied from `.env.example`. `requirements-local.txt` includes the evaluation packages, which need a Rust toolchain on Windows; without one, leave out its `evaluations/requirements.txt` line and install `pytest` separately.
+
 With Docker: `cp .env.example .env && docker compose up --build` starts PostgreSQL, the API and the web app on localhost. The Compose file is written but was not run in the build environment (no Docker daemon there); the API and its migrations were run against PostgreSQL 16 directly.
 
 ## Check it
 
 ```bash
-make test             # backend: 101 tests
+make test             # backend: 183 tests
 make e2e              # Playwright: full demo journey and layout checks at desktop, tablet and mobile widths
 make eval             # 260 labelled scenarios in five splits, writes evaluations/results/latest.json
 ```

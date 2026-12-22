@@ -2,6 +2,10 @@
 
 **Current status.** See [remediation results and outstanding verification](reviews/REMEDIATION.md). The original build report below predates the firm-only award policy and optional model investigation. Earlier test counts do not certify this revision.
 
+## 22 December 2026: rules only, no model
+
+No model was called, so there are no results for the agent or the single prompt. The 60 frozen cases in `evaluations/frozen/` have **not** been scored and their labels have not been checked by a person. The only check run was the rules on the 115 older cases that contain no estimated prices: 115 of 115 recommendations matched, with no wrong totals. Those cases were used while building the engine, so this is a regression check, not a measure of accuracy on new wording.
+
 All numbers below were produced by `evaluations/run.py` in the build environment on 15 December 2026. Raw outputs are in `evaluations/results/`. Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) first: it explains which changes were made after seeing results.
 
 ## Headline (read this first)

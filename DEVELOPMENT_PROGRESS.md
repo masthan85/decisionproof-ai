@@ -144,3 +144,5 @@ Built and tested against scripted clients only: model request fix (no sampling p
 Not verified: any live model call, Future AGI export or evaluation, the comparison results. The frozen labels still need a person's check before the first scored run. `ai-evaluation` was not installed here (needs Rust). `make e2e` and `make eval` not run; no UI or engine files changed.
 
 To run live: fill `.env` (keys, `LLM_PROVIDER=anthropic`), then `.venv\Scripts\python -m uvicorn app.api:app --app-dir apps/api --env-file .env` with `DP_AGENT=1` in `.env`.
+
+Later on 22 December: the owner chose to go ahead without a model. Plan Task 6 (live trace check, demo with a model, frozen comparison, Future AGI evaluations) is **not done**. README, submission text, integration and results documents now say so. Web build passed. The frozen set is still unscored.
