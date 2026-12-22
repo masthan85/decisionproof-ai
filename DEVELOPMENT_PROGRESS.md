@@ -134,3 +134,13 @@ Future AGI cloud export and evaluators (need keys); language-model baseline (nee
 ## 16 December 2026 | Persona sandbox
 
 [Rehearsal guide](docs/PERSONA_LAB.md). Shared the seven existing fictional demo identities with a temporary SQLite evaluation ledger. Eight independent mixed-document engine cases passed including unresolved rate and partial scope, three offices, fixed fee and the penny boundaries. Reopened the database and checked integrity. Added three multi-session HTTP journeys for clarification, duplicate replies, approval authority, version checks and audit. These remain unverified here. API start failed on missing SQLAlchemy and the test command on missing pytest. No PostgreSQL, browser, model or cloud execution in this run.
+
+## 22 December 2026 | Agent and frozen comparison (branch feat/model-agent-comparison)
+
+Plan: docs/superpowers/plans/2026-12-22-agent-loop-and-comparison.md.
+
+Built and tested against scripted clients only: model request fix (no sampling parameters), tool-using review agent that can flag, ask or hold but not change a figure (`DP_AGENT=1`), three-arm comparison (`evaluations/compare.py`), 60 frozen cases in `evaluations/frozen/` committed before any agent code. Fixed: re-analysing unchanged documents created a new decision version. `make test` equivalent: 167 passed.
+
+Not verified: any live model call, Future AGI export or evaluation, the comparison results. The frozen labels still need a person's check before the first scored run. `ai-evaluation` was not installed here (needs Rust). `make e2e` and `make eval` not run; no UI or engine files changed.
+
+To run live: fill `.env` (keys, `LLM_PROVIDER=anthropic`), then `.venv\Scripts\python -m uvicorn app.api:app --app-dir apps/api --env-file .env` with `DP_AGENT=1` in `.env`.
