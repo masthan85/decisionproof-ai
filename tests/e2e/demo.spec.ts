@@ -62,7 +62,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
 
   // 5. buyer approves the clarification
   if ((page.viewportSize()?.width ?? 1000) <= 740) await page.getByRole("button",{name:"Menu",exact:true}).click();
-  await page.getByRole("link", { name: "Clarifications" }).click();
+  await page.getByRole("link", { name: "Clarify and approve" }).click();
   await expect(page.getByText("Waiting for your approval")).toBeVisible();
   await page.getByRole("button", { name: "Approve and send to the sandbox inbox" }).click();
   await expect(page.getByText("Sent, awaiting reply")).toBeVisible();
@@ -135,7 +135,8 @@ test("guided demonstration: question, simulated reply, reversal, scenarios and n
   await page.getByRole("button", { name: "Start the demonstration" }).click();
   await page.waitForURL(/events\/\d+$/, { timeout: 60_000 });
   const eventUrl = page.url();
-  await expect(page.getByRole("heading", { name: "Ranking crossover" })).toBeVisible();
+  await expect(page.getByText("Ranking crossover")).toBeVisible();
+  await page.getByText("Checks and agent activity").click();
   await expect(page.getByRole("heading", { name: "What the agents did in the last analysis" })).toBeVisible();
   await page.getByRole("button", { name: "Approve the question to Supplier D" }).click();
   await page.getByRole("button", { name: "Reply with a range" }).click();

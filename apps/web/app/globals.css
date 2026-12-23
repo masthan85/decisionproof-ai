@@ -163,12 +163,12 @@ body:has(.welcome){background:var(--paper)}
 .shell .main {margin-inline:auto}
 .trail {display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.86rem;color:var(--graphite);margin-bottom:18px}
 .trail a {text-decoration:none;color:var(--accent);font-weight:540}
-.trail a:hover,.review-index a:hover {text-decoration:underline}
+.trail a:hover {text-decoration:underline}
 .shell h1.t-h1 {font-size:clamp(1.55rem,2.1vw,2.05rem);letter-spacing:-.037em;margin-bottom:5px}
-.purchase-filters,.review-index {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.purchase-filters {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .purchase-filters {margin:16px 0}
-.purchase-filters button,.review-index a {font-size:.87rem;font-weight:540;cursor:pointer;padding:9px 13px;min-height:40px;border-radius:9px;color:var(--graphite);text-decoration:none}
-.purchase-filters button:hover,.review-index a:hover{background:var(--sheet);color:var(--ink)}
+.purchase-filters button {font-size:.87rem;font-weight:540;cursor:pointer;padding:9px 13px;min-height:40px;border-radius:9px;color:var(--graphite);text-decoration:none}
+.purchase-filters button:hover{background:var(--sheet);color:var(--ink)}
 .purchase-filters button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
 .purchase-filters span{font-variant-numeric:tabular-nums;margin-left:6px}
 .shell .purchase-list :is(td,th){text-align:left;vertical-align:middle}
@@ -177,15 +177,21 @@ body:has(.welcome){background:var(--paper)}
 .shell .ledger thead {background:color-mix(in srgb,var(--paper) 62%,var(--sheet))}
 .ledger tbody tr:hover {background:color-mix(in srgb,var(--accent-wash) 54%,var(--sheet))}
 .shell .ledger td,.shell .ledger th {padding:13px 15px}
-.decision-pair {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(275px,1fr);gap:16px}
-.decision-pair .verdict,.demo-next {padding:clamp(18px,2vw,26px)}
-.verdict .t-h1 {font-size:clamp(1.32rem,1.8vw,1.72rem);letter-spacing:-.025em}
-.demo-next {display:flex;align-items:flex-start;flex-direction:column;gap:12px;background:var(--accent-wash);border-color:color-mix(in srgb,var(--accent) 20%,var(--rule))}
-.demo-next p,.demo-next .btn {font-size:.9rem;line-height:1.48}
+/* verdict and break-even read as one card */
+.decision-card>.sheet+.sheet {margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:4px}
+.decision-card>.sheet:not(:only-child):first-child {border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:none}
+.decision-card>.verdict {padding:clamp(18px,2vw,28px)}
+.verdict .t-h1 {font-size:clamp(1.4rem,2vw,1.9rem)}
+/* the presenter strip for the synthetic demonstration */
+.demo-next {display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 20px;background:var(--accent-wash);border-color:transparent;box-shadow:none;font-size:.9rem}
+.demo-next>* {margin:0}
+.demo-next h2 {font-size:1rem}
+.demo-next p:not([role]) {flex:1 1 280px}
 .demo-next .btn {white-space:normal;text-align:left}
-.demo-next h2 {font-size:1.24rem;letter-spacing:-.025em}
-.review-index {border-bottom:1px solid var(--rule);padding-bottom:5px}
-.review-index a:first-child {color:var(--accent)}
+details.more>summary {cursor:pointer;font-weight:500;min-height:32px}
+details.more>summary h3 {display:inline}
+details.more>summary~* {margin-top:14px}
+details.more .sheet {box-shadow:none;border:0;padding:0}
 .shell :is(#ledger,#be,#chg,#ch) {scroll-margin-top:34px}
 .price-note {display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .price-note .t-h2 {font-size:1rem}
@@ -195,7 +201,6 @@ body:has(.welcome){background:var(--paper)}
   .shell .rail {padding:18px 12px}
   .shell .rail a:not([aria-current]):hover{background:var(--sheet)}
 }
-@media(max-width:1090px){.decision-pair{grid-template-columns:1fr}}
 @media(max-width:1120px){
   .purchase-list,.purchase-list tbody,.purchase-list tr,.purchase-list td{display:block;width:100%}
   .purchase-list thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -211,7 +216,8 @@ body:has(.welcome){background:var(--paper)}
 @media(max-width:740px){
  .shell .rail a {font-size:.87rem;gap:7px;min-height:44px}
  .shell .rail .group {margin-top:8px}
- .review-index a,.purchase-filters button{padding:8px;font-size:.82rem}
+ .purchase-filters button{padding:8px;font-size:.82rem}
  .shell .ledger:not(.purchase-list) :is(th,td){padding:10px}
- .review-index,.purchase-filters{gap:4px}
+ .purchase-filters{gap:4px}
 }
+.shell .rail a.sub {padding-left:36px;font-size:.84rem}
