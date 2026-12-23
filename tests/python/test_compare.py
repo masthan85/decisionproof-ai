@@ -123,3 +123,23 @@ def test_cases_with_estimates_can_be_left_out_of_tuning():
     cases = [{"suppliers": {"A": {"documents": [{"text": "Migration (estimated): £1."}]}}},
              {"suppliers": {"A": {"documents": [{"text": "Migration: £1."}]}}}]
     assert compare.without_estimates(cases) == cases[1:]
+
+
+def test_first_price_rule_picks_the_lowest_first_figure_and_treats_missing_as_zero():
+    case = {"suppliers": {
+        "Supplier A": {"documents": [{"name": "a.txt", "text": "Licence: £100.\nSupport: £500."}]},
+        "Supplier B": {"documents": [{"name": "b.txt", "text": "Licence: to be confirmed."}]}}}
+    out = compare.first_price(case)
+    assert out["recommended"] == "Supplier B"
+    assert out["totals"] == {"Supplier A": "100.00", "Supplier B": "0.00"}
+    assert out["complete"] == {"Supplier A": True, "Supplier B": True}
+
+
+def test_free_arms_run_without_a_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(compare, "RESULTS", tmp_path)
+    cases = tmp_path / "c.jsonl"
+    cases.write_text(json.dumps({"id": "X1", "suppliers": {"Supplier A": {"documents": [
+        {"name": "a.txt", "text": "Licence: £100."}]}}, "truth": {}, "expected": {"recommended": None}}) + "\n",
+        encoding="utf-8")
+    compare.main(["--cases", str(cases), "--tag", "free", "--arms", "first_price", "rules"])
+    assert set(json.loads((tmp_path / "compare-free.json").read_text())["summary"]) == {"first_price", "rules"}

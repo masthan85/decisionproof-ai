@@ -2,15 +2,25 @@
 
 **Every recommendation must survive a challenge.**
 
-Supplier quotes are written to look cheap. DecisionProof reads them, cites every figure it uses, keeps unknown costs unknown, challenges its own result, and tells the buyer what would have to be true for its recommendation to be wrong. It will not recommend a supplier until the evidence supports one.
+**The cheapest-looking quote is often not the cheapest.** In the demonstration, Supplier B's licence is £132,000, £18,000 below Supplier A's whole price of £150,000. Add the implementation, support and migration that B quotes separately and B is already at £161,000, £11,000 more than A, with hosting still only an estimate.
+
+DecisionProof reads the quotes, cites every figure, and keeps an unknown cost unknown. What makes it different is that it works out the figure that would change the decision and asks only for that.
 
 Built for Future AGI Hacks (Track 01). All organisations, people and documents in this repository are synthetic.
 
 ## What it does, in one example
 
-Four suppliers bid for a three-year data platform. Supplier B has the lowest licence price. DecisionProof reads B's spreadsheet and email and finds implementation, support, migration and estimated hosting on top: B looks £18,000 cheaper than A but costs £26,000 more. Supplier D's migration price is "to be confirmed", so D totals £145,000 plus an unknown. DecisionProof refuses to call a winner and works out why: D beats A only if migration is under £5,000. It drafts one question to D, the buyer approves it, D replies £7,500 in the sandbox inbox, and the decision becomes "Verified recommendation: Supplier A, £2,500 below Supplier D". The approver awards it, and every step sits in a hash-chained audit log.
+Four suppliers bid for a three-year data platform. Supplier D looks cheapest at £145,000, but its migration price is "to be confirmed". DecisionProof refuses to name a winner and says why: D beats A only if migration is under £5,000. It drafts one question to D, the buyer approves it, D replies £7,500 in the sandbox inbox, and the decision becomes "Verified recommendation: Supplier A, £2,500 below Supplier D". The approver awards it, and the steps are recorded in a hash-chained audit log.
 
-None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and a judge can type any value for D's migration and watch the decision move.
+None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and you can type any value for D's migration and watch the decision move. A buyer can also upload their own quotes.
+
+## What the results do not show
+
+- The review agent has never run with a real model.
+- The 60 frozen comparison cases were written by Claude, have not yet been checked by a person, and have not been scored.
+- The older scenario sets were used to improve the engine, so later runs on them do not measure new wording. First runs on unseen wording matched far less often: see [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+- Nothing has been tried on real supplier documents or with a real buyer.
+- Future AGI export has not been verified.
 
 ## The review agent (built, never run with a real model)
 
@@ -27,40 +37,11 @@ demo/             synthetic supplier documents and presenter scripts
 infrastructure/   Dockerfiles            tests/          pytest and Playwright        docs/
 ```
 
-## Run it
+## Install and use
 
-Requirements: Python 3.12+, Node 22, and optionally Tesseract for scanned documents.
+All install, usage and test steps are in [SETUP.md](SETUP.md).
 
-```bash
-make setup            # virtual environment with every package, and the npm workspace
-make api              # FastAPI on http://localhost:8000 (SQLite by default)
-make web              # Next.js on http://localhost:3000
-```
-
-Open http://localhost:3000, continue as Priya Shah and choose "Start the demonstration".
-
-On Windows without `make`, run from the repository root:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements-local.txt
-npm ci
-.venv\Scripts\python -m uvicorn app.api:app --app-dir apps/api --env-file .env
-```
-
-`--env-file` needs a `.env` copied from `.env.example`. `requirements-local.txt` includes the evaluation packages, which need a Rust toolchain on Windows; without one, leave out its `evaluations/requirements.txt` line and install `pytest` separately.
-
-With Docker: `cp .env.example .env && docker compose up --build` starts PostgreSQL, the API and the web app on localhost. The Compose file is written but was not run in the build environment (no Docker daemon there); the API and its migrations were run against PostgreSQL 16 directly.
-
-## Check it
-
-```bash
-make test             # backend: 183 tests
-make e2e              # Playwright: full demo journey and layout checks at desktop, tablet and mobile widths
-make eval             # 260 labelled scenarios in five splits, writes evaluations/results/latest.json
-```
-
-Results from the build environment are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+Test results from the build are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
 
 ## Future AGI
 

@@ -1,24 +1,6 @@
 # Deployment
 
-## Local without Docker (tested)
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements-local.txt
-cd apps/api && ../../.venv/bin/alembic upgrade head && ../../.venv/bin/uvicorn app.api:app --port 8000
-# in another terminal, from the repository root
-npm ci && npm run build && npm start -w apps/web
-```
-
-SQLite is used unless `DATABASE_URL` is set. For PostgreSQL: `DATABASE_URL=postgresql+psycopg://user:password@host:5432/decisionproof`, then `alembic upgrade head` (tested on PostgreSQL 16).
-
-## Docker Compose (written, not run in the build environment)
-
-```bash
-cp .env.example .env    # set POSTGRES_PASSWORD
-docker compose up --build
-```
-
-Ports are bound to 127.0.0.1 only. Both images build from the repository root (`infrastructure/docker`). The API container runs migrations on start and runs as a non-root user.
+Local install, Docker Compose and PostgreSQL steps are in [SETUP.md](../SETUP.md). The API and its migrations were run against PostgreSQL 16; the Docker Compose file has not been run. The Compose ports are bound to 127.0.0.1 only, both images build from the repository root (`infrastructure/docker`), and the API container runs migrations on start as a non-root user.
 
 ## Hosting for judges (requires the author's approval and may cost money)
 
