@@ -10,26 +10,30 @@ Its task selector routed DecisionProof to the **implement** route (incremental i
 
 Not selected, with the alternative used: its React component library and premium components (not copied, to keep the public repository free of private material, so the interface uses its own small component set in packages/ui); its Studio and image tooling (not needed); its full five-stage design-document review protocol (a single context-isolated adversarial review of the code and claims was run instead, because the deliverable is working software rather than a design document).
 
-## Direction: an assay ledger
+## Direction: quiet paper
 
-Procurement decisions are audited, so the interface borrows from the assay office and the ledger: quiet paper, dark ink, ruled tables and a hallmark. Colour is reserved for what a figure is allowed to claim, never for decoration.
+Approved by the owner on 23 December 2026, replacing the first "assay ledger" direction. Warm grey ground, off-white rounded cards, black type, monospaced figures and one ultramarine accent for actions. Green, amber and red are reserved for what a figure is allowed to claim. The look follows the public descriptions of the free Uberdesigner templates paper-widgets and pdf-parse; no template code or assets were copied.
 
 | Token | Light | Dark | Meaning |
 | --- | --- | --- | --- |
-| paper | #f2f4f1 | #12171d | Page |
-| sheet | #ffffff | #1a2028 | Surfaces |
-| ink | #1b2430 | #e8ece8 | Text |
-| graphite | #56606d | #a3adb8 | Secondary text |
-| proof | #1d6a50 | #5fbf98 | Cited and complete; verified |
-| caution | #9a5807 | #e0a458 | Rests on an assumption or estimate |
-| hold | #9c3535 | #e58a84 | Unknown, conflicting or blocked |
-| mark | #2c4ea0 | #8ea8f0 | Break-even line and cited passages |
+| paper | #e7e5e0 | #171614 | Page |
+| sheet | #f8f7f4 | #22211d | Cards |
+| ink | #141416 | #f1efea | Text |
+| graphite | #57544d | #aba79e | Secondary text |
+| accent | #2b36ff | #a0a8ff | Actions, break-even line, cited passages |
+| proof | #1b6249 | #5fbf98 | Cited and complete; verified |
+| caution | #854c05 | #e0a458 | Rests on an assumption or estimate |
+| hold | #963030 | #e58a84 | Unknown, conflicting or blocked |
 
-Type: Public Sans (variable, OFL), one family, tabular figures throughout, scale 1.25 from 15 px. Sentence case everywhere, no all-caps labels.
+Type: Geist and Geist Mono (variable, OFL), tabular figures throughout, from 15 px. Sentence case everywhere, no all-caps labels.
+
+## Layout
+
+Inside a purchase the menu has five steps: Request, Agent run, Decision, Clarify and approve, Reliability. Other screens sit under their step. The Decision screen shows the verdict with the break-even rail, then costs, with checks and agent activity closed until opened.
 
 ## The signature element
 
-The break-even rail on the Decision screen: a line from £0 to twice the threshold, green where the incomplete supplier wins and red where its rival wins, a blue mark at the break-even figure and a pin that follows the value a judge types or slides. It is the one place with motion (the pin glides; reduced motion turns it off).
+The break-even rail on the Decision screen: a line from £0 to twice the threshold, green where the incomplete supplier wins and red where its rival wins, an ultramarine mark at the break-even figure and a pin that follows the value a judge types or slides. It is the one place with motion (the pin glides; reduced motion turns it off).
 
 ## Components
 
@@ -37,4 +41,4 @@ Verdict block (state stamp, one-sentence recommendation, explanation, next actio
 
 ## Quality checks run
 
-Playwright checks every screen at 1440, 768 and Pixel 7 widths for horizontal overflow and checks visible keyboard focus. Dark mode was reviewed by screenshot. Contrast of state colours on their washes was chosen for at least 4.5:1 but was not measured with a tool. A visual-regression baseline is kept for the sign-in page.
+Playwright checks every screen at 1440, 768 and Pixel 7 widths for horizontal overflow and checks visible keyboard focus. Dark mode was reviewed by screenshot. A test (tests/python/test_ui_contrast.py) checks that text colours reach 4.5:1 on the page, cards and state washes in both themes. A visual-regression baseline is kept for the sign-in page.
