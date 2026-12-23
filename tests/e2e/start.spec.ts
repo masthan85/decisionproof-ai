@@ -3,6 +3,7 @@ import {test,expect} from "@playwright/test";
 
 test("interactive example, both branches, history and help",async({page})=>{
   await page.goto("/");
+  await expect(page.getByRole("heading",{level:1})).toHaveText(/Which quote is really cheaper\?/);
   for (const [width,height] of [[1440,970],[768,1024],[360,820]]) {
     await page.setViewportSize({width,height});
     await page.evaluate(()=>document.fonts.ready);
@@ -10,8 +11,8 @@ test("interactive example, both branches, history and help",async({page})=>{
     if(process.env.SHOT_DIR) await page.screenshot({path:process.env.SHOT_DIR+"/start-"+width+".png",fullPage:true,scale:"css"});
   }
   const example=page.getByLabel("Interactive example");
-  await expect(example).toContainText("Unknown total");
-  for(const [n,t] of [["1","Per site saves £600"],["3","Both cost £900"],["4","Fixed fee saves £300"]]){
+  await expect(example).toContainText("Not known yet");
+  for(const [n,t] of [["1","Fitter B is £600 cheaper"],["3","Both cost £900"],["4","Fitter A is £300 cheaper"]]){
     await example.getByRole("button",{name:n,exact:true}).click();
     await expect(example).toContainText(t);
   }

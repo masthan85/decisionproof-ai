@@ -71,10 +71,10 @@ export default function Welcome() {
     <div className="welcome-lead">
       <div className="lead-copy">
         <p className="dp-label">{me?"Welcome, "+me.name:"Welcome to DecisionProof"}</p>
-        <h1>Compare quotes.<br/><em>Know what changes the deal.</em></h1>
-        <p>Check the full cost, spot missing details and see when a different supplier becomes the better choice.</p>
+        <h1>Which quote is really cheaper?<br/><em>Find out before you pay.</em></h1>
+        <p>Sellers price things in different ways, and some leave costs out. DecisionProof adds up what each one would charge you, shows what is missing and tells you what to ask before you choose.</p>
         <div className="choices"><a className="btn primary" href="#start-here">Start here ↓</a>
-        <button className="btn" onClick={()=>open("demo")}>Choose a demo role</button></div>
+        <button className="btn" onClick={()=>open("demo")}>Try the demo</button></div>
       </div>
       <WelcomeExample/>
     </div>

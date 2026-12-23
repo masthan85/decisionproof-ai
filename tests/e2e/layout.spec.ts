@@ -6,7 +6,7 @@ async function openMenu(page: Page) {
 
 test("a purchase is five steps, and the decision screen keeps the detail closed", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Choose a demo role/ }).click();
+  await page.getByRole("button", { name: /Try the demo/ }).click();
   await page.getByRole("button", { name: /Continue as Priya/ }).click();
   await page.waitForURL("**/events");
   await page.getByRole("button", { name: "Start the demonstration" }).click();

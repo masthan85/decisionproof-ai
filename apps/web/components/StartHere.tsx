@@ -43,14 +43,14 @@ export function WelcomeExample(){
   const [sites,setSites]=useState(0);
   const gbp=(n:number)=>"£"+n.toLocaleString("en-GB");
   return <aside className="sample-board" aria-label="Interactive example">
-    <div className="sample-title"><span>Try a decision</span><small>Example quotes</small></div>
-    <p>Which installation costs less?</p>
-    <div className="sample-offer"><span>Fixed fee</span><strong>£900</strong></div>
-    <div className="sample-offer"><span>£300 per site</span><strong>{sites?gbp(300*sites):"Unknown total"}</strong></div>
-    <fieldset><legend>How many sites do you need?</legend>
+    <div className="sample-title"><span>Try it yourself</span><small>Made-up prices</small></div>
+    <p>Two fitters quote for the same job. Who is cheaper?</p>
+    <div className="sample-offer"><span>Fitter A: one price for everything</span><strong>£900</strong></div>
+    <div className="sample-offer"><span>Fitter B: £300 for each room</span><strong>{sites?gbp(300*sites):"Not known yet"}</strong></div>
+    <fieldset><legend>How many rooms do you have?</legend>
       {[1,2,3,4].map(n=><button type="button" key={n} aria-pressed={sites===n} onClick={()=>setSites(n===sites?0:n)}>{n}</button>)}
     </fieldset>
-    <div className="sample-answer" aria-live="polite">{!sites?"Choose a number to compare the two quotes.":sites===3?"Both cost £900. Compare what’s included.":(sites<3?"Per site":"Fixed fee")+" saves "+gbp(Math.abs(900-sites*300))+"."}</div>
+    <div className="sample-answer" aria-live="polite">{!sites?"Pick a number to see who is cheaper.":sites===3?"Both cost £900. Compare what’s included.":"Fitter "+(sites<3?"B":"A")+" is "+gbp(Math.abs(900-sites*300))+" cheaper."}</div>
   </aside>;
 }
 

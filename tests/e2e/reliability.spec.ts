@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("buyer can inspect and filter the commercial run", async ({page}) => {
   await page.goto("/");
-  await page.getByRole("button",{name:/Choose a demo role/}).click();
+  await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByRole("button", {name: /Continue as Priya/}).click();
   await page.waitForURL(/events$/);
   await page.goto("/reliability");

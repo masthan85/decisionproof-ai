@@ -5,7 +5,7 @@ Choose Start here on the home page. The installation example lets a guest change
 - New buyer: select Guide me and answer two questions. Use Change my answer or browser Back to explore another path.
 - Buying products: choose the price path to search retailers or enter known prices. Entering your own prices starts with blank amounts even for water.
 - Buying services: select the quote path, then register or sign in to begin a purchase brief. Preparing a request works without existing quotes. From the Purchases screen, use Create new to open the brief and Back to purchases to close it. Only submitted purchases persist.
-- Reviewing a sample: choose a demo role, then continue as Priya for the guided purchasing flow. On small screens open Menu to switch roles.
+- Reviewing a sample: choose Try the demo, then continue as Priya for the guided purchasing flow. On small screens open Menu to switch roles.
 
 ## Retail walkthrough
 
