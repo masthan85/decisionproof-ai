@@ -11,17 +11,18 @@
   },
   "dependencies": {
     "@decisionproof/ui": "1.0.0",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "next": "15.5.31",
     "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "@fontsource-variable/public-sans": "^5.2.5"
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
-    "typescript": "^5.7.3",
-    "@types/react": "^19.0.0",
-    "@types/node": "^22.10.0",
-    "tailwindcss": "^4.1.0",
+    "@playwright/test": "^1.50.0",
     "@tailwindcss/postcss": "^4.1.0",
-    "@playwright/test": "^1.50.0"
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.7.3"
   }
 }

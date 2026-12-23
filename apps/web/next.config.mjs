@@ -13,6 +13,7 @@ export default {
   devIndicators: false,
   transpilePackages: ["@decisionproof/ui"],
   poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
     return [{ source: "/(.*)", headers: [
       { key: "Content-Security-Policy", value: csp },

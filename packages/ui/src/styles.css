@@ -1,45 +1,54 @@
 /*
-  DecisionProof visual system: an assay ledger.
-  Quiet paper and ink everywhere; colour is reserved for what a figure is allowed to claim.
-  proof = cited and complete; caution = rests on an assumption; hold = cannot be relied on; mark = the break-even line.
+  DecisionProof visual system: quiet paper.
+  Warm grey ground, off-white cards, black type, mono figures and one ultramarine accent for actions.
+  Other colour is reserved for what a figure is allowed to claim:
+  proof = cited and complete; caution = rests on an assumption; hold = cannot be relied on.
 */
 :root {
-  --paper: #f2f4f1;
-  --sheet: #ffffff;
-  --ink: #1b2430;
-  --graphite: #56606d;
-  --rule: #d3d9d1;
-  --rule-strong: #aeb7ad;
-  --proof: #1d6a50;
-  --proof-wash: #e3efe8;
-  --caution: #9a5807;
-  --caution-wash: #f7ecdc;
-  --hold: #9c3535;
-  --hold-wash: #f6e4e2;
-  --mark: #2c4ea0;
-  --mark-wash: #e5eaf7;
-  --focus: #2c4ea0;
-  --radius-s: 4px;
-  --radius-m: 8px;
+  --paper: #e7e5e0;
+  --sheet: #f8f7f4;
+  --ink: #141416;
+  --graphite: #57544d;
+  --rule: #dcd9d2;
+  --rule-strong: #8f8b81;
+  --proof: #1b6249;
+  --proof-wash: #e0ede6;
+  --caution: #854c05;
+  --caution-wash: #f5ead8;
+  --hold: #963030;
+  --hold-wash: #f5e1df;
+  --accent: #2b36ff;
+  --accent-wash: #e4e5fb;
+  --on-accent: #ffffff;
+  --mark: var(--accent);
+  --mark-wash: var(--accent-wash);
+  --focus: var(--accent);
+  --radius-s: 10px;
+  --radius-m: 20px;
+  --lift: inset 0 1px 0 #ffffff, 0 18px 34px -28px rgb(40 34 20 / 0.45), 0 1px 3px rgb(40 34 20 / 0.05);
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #12171d; --sheet: #1a2028; --ink: #e8ece8; --graphite: #a3adb8; --rule: #2d3642; --rule-strong: #46515f;
+    --paper: #171614; --sheet: #22211d; --ink: #f1efea; --graphite: #aba79e; --rule: #35332e; --rule-strong: #716d63;
     --proof: #5fbf98; --proof-wash: #17322a; --caution: #e0a458; --caution-wash: #33281a; --hold: #e58a84; --hold-wash: #3a2222;
-    --mark: #8ea8f0; --mark-wash: #1e2742; --focus: #8ea8f0; color-scheme: dark;
+    --accent: #a0a8ff; --accent-wash: #25264a; --on-accent: #14143a;
+    --mark: var(--accent); --mark-wash: var(--accent-wash); --focus: var(--accent); --lift: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #12171d; --sheet: #1a2028; --ink: #e8ece8; --graphite: #a3adb8; --rule: #2d3642; --rule-strong: #46515f;
-  --proof: #5fbf98; --proof-wash: #17322a; --caution: #e0a458; --caution-wash: #33281a; --hold: #e58a84; --hold-wash: #3a2222;
-  --mark: #8ea8f0; --mark-wash: #1e2742; --focus: #8ea8f0; color-scheme: dark;
+    --paper: #171614; --sheet: #22211d; --ink: #f1efea; --graphite: #aba79e; --rule: #35332e; --rule-strong: #716d63;
+    --proof: #5fbf98; --proof-wash: #17322a; --caution: #e0a458; --caution-wash: #33281a; --hold: #e58a84; --hold-wash: #3a2222;
+    --accent: #a0a8ff; --accent-wash: #25264a; --on-accent: #14143a;
+    --mark: var(--accent); --mark-wash: var(--accent-wash); --focus: var(--accent); --lift: none; color-scheme: dark;
 }
 
 html { background: var(--paper); color: var(--ink); }
 body {
-  font-family: "Public Sans Variable", system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 15px; line-height: 1.55; font-feature-settings: "tnum" 1, "lnum" 1;
   -webkit-font-smoothing: antialiased;
 }
@@ -49,14 +58,14 @@ a { color: inherit; }
 .skip:focus { left: 12px; top: 12px; background: var(--sheet); padding: 8px 12px; z-index: 50; }
 
 /* type scale (1.25) */
-.t-display { font-size: 2.44rem; line-height: 1.1; font-weight: 640; letter-spacing: -0.02em; }
-.t-h1 { font-size: 1.56rem; line-height: 1.2; font-weight: 620; letter-spacing: -0.01em; }
-.t-h2 { font-size: 1.2rem; line-height: 1.3; font-weight: 600; }
+.t-display { font-size: 2.44rem; line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; }
+.t-h1 { font-size: 1.56rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; }
+.t-h2 { font-size: 1.15rem; line-height: 1.3; font-weight: 500; letter-spacing: -0.015em; }
 .t-h3 { font-size: 1rem; line-height: 1.4; font-weight: 600; }
 .t-small { font-size: 0.83rem; }
 .t-muted { color: var(--graphite); }
 .measure { max-width: 68ch; }
-.figure { font-weight: 620; font-variant-numeric: tabular-nums; }
+.figure { font-family: var(--font-mono); font-size: 0.95em; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* shell */
 .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
@@ -75,7 +84,7 @@ a { color: inherit; }
 }
 
 /* surfaces */
-.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius-m); }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius-m); box-shadow: var(--lift); }
 .pad { padding: 20px 22px; }
 .stack > * + * { margin-top: 16px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -89,7 +98,7 @@ hr.rule { border: 0; border-top: 1px solid var(--rule); margin: 18px 0; }
   background: var(--sheet); color: var(--ink); font-weight: 560; cursor: pointer; font-size: 0.93rem; min-height: 38px; }
 .btn:hover:not(:disabled) { border-color: var(--ink); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .btn.proof { background: var(--proof); color: #fff; border-color: var(--proof); }
 .btn.danger { color: var(--hold); border-color: var(--hold); }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--graphite); }
@@ -105,16 +114,15 @@ label.field > span { display: block; font-size: 0.87rem; font-weight: 560; margi
 .tone-caution { color: var(--caution); background: var(--caution-wash); }
 .tone-hold { color: var(--hold); background: var(--hold-wash); }
 .tone-neutral { color: var(--graphite); background: var(--sheet); }
-.verdict { border-left: 5px solid currentColor; }
-.verdict.tone-proof, .verdict.tone-caution, .verdict.tone-hold { color: inherit; }
-.verdict.tone-proof { border-left-color: var(--proof); }
-.verdict.tone-caution { border-left-color: var(--caution); }
-.verdict.tone-hold { border-left-color: var(--hold); }
+/* the stamp carries the state; the card itself stays paper */
+.verdict.tone-proof, .verdict.tone-caution, .verdict.tone-hold { color: inherit; background: var(--sheet); }
 
 /* cost ledger */
 .ledger { width: 100%; border-collapse: collapse; }
 .ledger th, .ledger td { padding: 10px 12px; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
 .ledger th:first-child, .ledger td:first-child { text-align: left; }
+.ledger tbody td, .ledger tfoot td { font-family: var(--font-mono); font-size: 0.9rem; }
+.ledger tfoot td:first-child { font-family: var(--font-sans); }
 .ledger thead th { font-weight: 560; color: var(--graphite); font-size: 0.87rem; }
 .ledger tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 640; }
 .ledger .winner { background: var(--proof-wash); }
@@ -139,7 +147,7 @@ label.field > span { display: block; font-size: 0.87rem; font-weight: 560; margi
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 100vw); background: var(--sheet); z-index: 41; overflow-y: auto; border-left: 1px solid var(--rule); }
 .page-wrap { position: relative; display: inline-block; max-width: 100%; border: 1px solid var(--rule); }
 .page-wrap img { display: block; max-width: 100%; height: auto; }
-.hl { position: absolute; outline: 3px solid var(--mark); background: rgb(44 78 160 / 0.12); border-radius: 2px; }
+.hl { position: absolute; outline: 3px solid var(--mark); background: rgb(43 54 255 / 0.12); border-radius: 2px; }
 blockquote.quote { border-left: 3px solid var(--mark); padding: 6px 12px; background: var(--mark-wash); }
 
 .notice { padding: 10px 14px; border-radius: var(--radius-s); border: 1px solid var(--rule); background: var(--sheet); }
@@ -148,5 +156,5 @@ blockquote.quote { border-left: 3px solid var(--mark); padding: 6px 12px; backgr
 .list-plain { list-style: none; padding: 0; margin: 0; }
 .list-plain > li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .list-plain > li:last-child { border-bottom: 0; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
+.mono { font-family: var(--font-mono); font-size: 0.82rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0; }
