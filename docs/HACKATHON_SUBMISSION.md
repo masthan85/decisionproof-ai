@@ -38,7 +38,9 @@ DecisionProof does not let a language model produce any number that drives the d
 - Future AGI `ai-evaluation` faithfulness run on 137 explanation sentences (mean 0.585, with its limits documented).
 - Fixes found by evaluation: D-009, D-010, D-021 and D-022, with every before-and-after run kept in `evaluations/results` and summarised in `docs/EVALUATION_RESULTS.md`.
 - An independent review that found real defects, and the fixes (docs/reviews, DEVELOPMENT_PROGRESS.md D-014 to D-020).
-- **Still needed from the author:** run with `FI_API_KEY` and `FI_SECRET_KEY` and capture screenshots from the Future AGI platform. Until then, describe export as implemented but unverified.
+- A rule-only demonstration run exported 44 spans on 23 December 2026 and the collector accepted them. The first attempt showed that registration had been refused all along; fixed in `apps/api/app/tracing.py`.
+- The run appears in project `decisionproof-ai`.
+- **Still needed from the author:** capture screenshots of it.
 
 ## Agent review (say exactly this much)
 

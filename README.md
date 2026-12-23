@@ -20,7 +20,7 @@ None of these results are hardcoded. They are computed from the five files in `d
 - The 60 frozen comparison cases were written by Claude, have not yet been checked by a person, and have not been scored.
 - The older scenario sets were used to improve the engine, so later runs on them do not measure new wording. First runs on unseen wording matched far less often: see [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
 - Nothing has been tried on real supplier documents or with a real buyer.
-- Future AGI export has not been verified.
+- Future AGI evaluations have not been run. Trace export was accepted by Future AGI for one rule-only run, with no model spans.
 
 ## The review agent (built, never run with a real model)
 
@@ -45,7 +45,7 @@ Test results from the build are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) an
 
 ## Future AGI
 
-Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI traceAI (agent, tool, guardrail and LLM spans). Without keys, spans are still recorded locally and shown on the Agent trace screen. Evaluation uses Future AGI `ai-evaluation` (local engine). Export to the Future AGI cloud has **not** been verified, because no keys were available during the build. See [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md).
+Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI traceAI (agent, tool, guardrail and LLM spans). Without keys, spans are still recorded locally and shown on the Agent trace screen. Evaluation uses Future AGI `ai-evaluation` (local engine). On 23 December 2026 one rule-only demonstration run exported 44 spans and Future AGI's collector accepted them. The owner confirmed the run appears in the dashboard. No cloud evaluation has been run. See [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md).
 
 ## Documents
 

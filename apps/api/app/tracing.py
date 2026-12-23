@@ -98,7 +98,7 @@ def setup() -> None:
             from fi_instrumentation.fi_types import ProjectType
 
             _provider = register(project_name=os.getenv("FI_PROJECT_NAME", "decisionproof-ai"),
-                                 project_type=ProjectType.OBSERVE, project_version_name=WORKFLOW_VERSION,
+                                 project_type=ProjectType.OBSERVE,  # an Observe project takes no version name
                                  set_global_tracer_provider=False, verbose=False)
             STATUS.update(future_agi="configured", detail="Exporter configured. Confirm delivery in Future AGI.")
         except Exception as exc:  # never let observability break the product
