@@ -40,6 +40,10 @@ DecisionProof does not let a language model produce any number that drives the d
 - An independent review that found real defects, and the fixes (docs/reviews, DEVELOPMENT_PROGRESS.md D-014 to D-020).
 - **Still needed from the author:** run with `FI_API_KEY` and `FI_SECRET_KEY` and capture screenshots from the Future AGI platform. Until then, describe export as implemented but unverified.
 
+## Agent review (say exactly this much)
+
+A tool-using Claude agent can be switched on to read the quotes after the rules have run. It may only flag, ask or hold. It has been tested with scripted stand-ins and **never run with a real model**, so do not show it as working or quote any result for it. Without it, the workflow described above is rule-based: present it that way, and expect it to score lower on agent design.
+
 ## Commercial viability (hypothesis)
 
 Target: mid-market finance and procurement teams that run sourcing events without an enterprise suite, and consultancies running them for clients. The product's value is avoided overspend and an audit-ready decision record. Pricing per sourcing event or per seat. Not validated with customers.

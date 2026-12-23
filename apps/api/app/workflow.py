@@ -6,7 +6,9 @@ Each step is traced. The deterministic engine decides; the optional model may fl
 from __future__ import annotations
 
 import hashlib
+import json
 import os
+from dataclasses import asdict
 from decimal import Decimal
 from pathlib import Path
 
@@ -14,6 +16,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import audit, llm, storage, investigation
+from .agent import acceptable_rewording
+from . import agent
 from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, now)
 from challenger_agent.challenge import criteria_fingerprint
 from requirements_agent.intake import draft_spec, normalise_weights
@@ -201,7 +205,6 @@ def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None)
 
 
 def snapshot(a: Analysis) -> dict:
-    from dataclasses import asdict
     return {
         "decision": a.decision.to_dict(),
         "suppliers": {s: {"known_total": str(q(sc.known_total)), "display": fmt(sc.known_total), "complete": sc.complete,
@@ -249,20 +252,58 @@ def _explain_change(prev: dict | None, cur: dict) -> list[str]:
     return out
 
 
+def _answers(db: Session, ev: Event) -> list[dict]:
+    return [{"supplier": c.supplier, "category": ",".join(c.detail.get("categories", [])),
+             "question": c.question, "response": c.response}
+            for c in db.scalars(select(Clarification).where(Clarification.event_id == ev.id,
+                                                            Clarification.status == "answered")
+                                .order_by(Clarification.id)).all()]
+
+
+def _digest(*parts) -> str:
+    return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _agent_review(db: Session, ev: Event, a: Analysis, prev: DecisionVersion | None) -> dict | None:
+    """Run the agent or reuse its stored result. A stored hold outlives the agent being switched off."""
+    history = _answers(db, ev)
+    evidence = _digest(_documents(db, ev), ev.criteria_hash, criteria_fingerprint(ev.criteria), history)
+    stored = (prev.snapshot.get("agent") if prev else None) or {}
+    if os.getenv("DP_AGENT") == "1" and llm.PROVIDER == "anthropic" and llm.available():
+        key = _digest(evidence, llm.MODEL)
+        if stored.get("key") == key and stored["result"]["status"] != "incomplete":  # a failed review is retried
+            result = agent.AgentResult(**stored["result"])
+        else:
+            docs, _ = _inputs(db, ev)
+            names = {s.name: s.organisation for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()}
+            result = agent.investigate(a, docs, int(ev.criteria.get("term_months", 36)), ev.id,
+                                       agent.make_client(), history, names)
+    elif stored.get("evidence") == evidence:
+        key, result = stored["key"], agent.AgentResult(**stored["result"])
+    else:
+        return None
+    agent.apply(a, result)
+    return {"key": key, "evidence": evidence, "result": asdict(result)}
+
+
 def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
     with span("agent.analyse", "AGENT", ev.id, **{"decisionproof.trigger": trigger}) as root:
         _serialise(db, ev)
         a = compute(db, ev)
-        if os.getenv("DP_MODEL_REVIEW") == "1":
+        prev = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
+        review = _agent_review(db, ev, a, prev)
+        if review is None and os.getenv("DP_MODEL_REVIEW") == "1":
             investigation.investigate(a, int(ev.criteria.get("term_months", 36)), ev.id, llm.complete)
         snap = snapshot(a)
+        if review:
+            snap["agent"] = review
         snap["pricing_policy"] = "firm_only"
         snap["document_manifest"] = _documents(db, ev)
-        prev = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
         changes = _explain_change(prev.snapshot if prev else None, snap)
         root.set_attribute("decisionproof.state", a.decision.state)
         root.set_attribute("decisionproof.recommended", mask(a.decision.recommended or "none"))
-        if prev and prev.snapshot == snap:
+        if prev and prev.snapshot == json.loads(json.dumps(snap)):  # stored as JSON: compare like with like
+            _sync_clarifications(db, ev, a)  # an identical reply changes no document but still needs a follow-up
             return prev
         dv = DecisionVersion(event_id=ev.id, version=(prev.version + 1) if prev else 1, trigger=trigger[:200],
                              state=a.decision.state, recommended=a.decision.recommended, snapshot=snap, change_summary=changes)
@@ -378,22 +419,6 @@ def delete_event(db: Session, user: User, ev: Event) -> None:
         raise WorkflowError("Document deletion incomplete. Retry.", 500) from exc
 
 
-def acceptable_rewording(original: str, candidate: str) -> tuple[bool, str]:
-    """A model may reword a question, never change its facts. Reject anything that adds or drops figures."""
-    from financial_engine.money import find_money
-
-    cand = (candidate or "").strip()
-    if not cand or len(cand) > 600:
-        return False, "empty or too long"
-    if "\n\n" in cand or cand.lower().startswith(("sure", "here is", "here's")):
-        return False, "not a single question"
-    if sorted(str(m.amount) for m in find_money(original)) != sorted(str(m.amount) for m in find_money(cand)):
-        return False, "figures changed"
-    if any(w in cand.lower() for w in ("ignore", "system prompt", "rank", "recommend")):
-        return False, "contains instruction-like text"
-    return True, "ok"
-
-
 def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
     existing = {c.key: c for c in db.scalars(select(Clarification).where(Clarification.event_id == ev.id)).all()}
     live = set()
@@ -406,10 +431,16 @@ def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
             c = existing[key]
             if c.status == "draft":
                 c.detail = qn
+                if qn.get("drafted_by") == "agent":
+                    c.question, c.detail = qn["question"][:2000], {**qn, "wording": "agent draft, checked"}
                 continue
             if c.status in ("sent", "rejected"):
                 continue
             # Answered, but the answer did not settle it (a range, a condition, a unit rate): ask again.
+            waiting = [k for k, x in existing.items() if k.split("#")[0] == key and x.status in ("draft", "sent")]
+            if waiting:  # a follow-up is already open; do not add another on each re-analysis
+                live.update(waiting)
+                continue
             n = sum(1 for k in existing if k.split("#")[0] == key) + 1
             key = f"{key}#{n}"
             live.add(key)
@@ -417,9 +448,10 @@ def _sync_clarifications(db: Session, ev: Event, a: Analysis) -> None:
                 continue
             qn = {**qn, "why": "The previous answer did not give one firm price. " + qn.get("why", "")}
         text = qn["question"]
-        polished = llm.complete("Rewrite this supplier clarification question in plain, polite British English. Keep every fact. Reply with the question only.",
+        drafted = qn.get("drafted_by") == "agent"  # already checked; rewording it would add a second model call
+        polished = None if drafted else llm.complete("Rewrite this supplier clarification question in plain, polite British English. Keep every fact. Reply with the question only.",
                                 text, ev.id, "draft_clarification")
-        question, source = text, "template"
+        question, source = text, "agent draft, checked" if drafted else "template"
         if polished is not None:
             ok, why = acceptable_rewording(text, polished)
             if ok:

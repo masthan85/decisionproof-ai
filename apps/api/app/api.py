@@ -546,6 +546,8 @@ def status(user: User = Depends(current_user)):
         "future_agi_evals": {"local_engine": True, "cloud": bool(os.getenv("FI_API_KEY"))},
         "language_model": {"provider": llm.PROVIDER, "available": llm.available(),
                            "detail": "Optional. The decision engine runs without a model."},
+        "agent": {"enabled": os.getenv("DP_AGENT") == "1" and llm.PROVIDER == "anthropic" and llm.available(),
+                  "detail": "Optional. It can flag, ask or hold a result, never change a figure."},
         "database": "postgresql" if os.getenv("DATABASE_URL", "").startswith("postgres") else "sqlite",
         "rates": {"version": DEMO_RATES_VERSION, "to_gbp": {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()},
                   "label": "Demonstration rates, not live market rates"},
