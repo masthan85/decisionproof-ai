@@ -39,7 +39,8 @@ DecisionProof does not let a language model produce any number that drives the d
 - Fixes found by evaluation: D-009, D-010, D-021 and D-022, with every before-and-after run kept in `evaluations/results` and summarised in `docs/EVALUATION_RESULTS.md`.
 - An independent review that found real defects, and the fixes (docs/reviews, DEVELOPMENT_PROGRESS.md D-014 to D-020).
 - A rule-only demonstration run exported 44 spans on 23 December 2026 and the collector accepted them. The first attempt showed that registration had been refused all along; fixed in `apps/api/app/tracing.py`.
-- **Still needed from the author:** find the run in project `decisionproof-ai` and capture screenshots.
+- The run appears in project `decisionproof-ai`.
+- **Still needed from the author:** capture screenshots of it.
 
 ## Agent review (say exactly this much)
 

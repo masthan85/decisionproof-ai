@@ -5,7 +5,7 @@
 | Capability | Status | Where |
 | --- | --- | --- |
 | traceAI / OpenTelemetry instrumentation of every workflow step | Implemented, runs locally | `apps/api/app/tracing.py`, spans in `workflow.py` and `llm.py` |
-| Export of traces to Future AGI | Accepted by the collector on 23 December 2026 (44 spans, rule-only run); **not yet checked in the dashboard** | `fi_instrumentation.register(project_type=ProjectType.OBSERVE)` when `FI_API_KEY` and `FI_SECRET_KEY` are set |
+| Export of traces to Future AGI | Accepted by the collector on 23 December 2026 (44 spans, rule-only run); the owner confirmed the run appears in the dashboard | `fi_instrumentation.register(project_type=ProjectType.OBSERVE)` when `FI_API_KEY` and `FI_SECRET_KEY` are set |
 | Local trace store and viewer | Implemented and tested | Agent trace screen, `GET /api/traces` |
 | `ai-evaluation` faithfulness (local engine) | Implemented and run | `evaluations/run.py`; results in `evaluations/results/final.json` |
 | Cloud evaluators | Not run (no keys) | |

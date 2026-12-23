@@ -45,7 +45,7 @@ Test results from the build are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) an
 
 ## Future AGI
 
-Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI traceAI (agent, tool, guardrail and LLM spans). Without keys, spans are still recorded locally and shown on the Agent trace screen. Evaluation uses Future AGI `ai-evaluation` (local engine). On 23 December 2026 one rule-only demonstration run exported 44 spans and Future AGI's collector accepted them. The traces have not been checked in the dashboard, and no cloud evaluation has been run. See [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md).
+Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI traceAI (agent, tool, guardrail and LLM spans). Without keys, spans are still recorded locally and shown on the Agent trace screen. Evaluation uses Future AGI `ai-evaluation` (local engine). On 23 December 2026 one rule-only demonstration run exported 44 spans and Future AGI's collector accepted them. The owner confirmed the run appears in the dashboard. No cloud evaluation has been run. See [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md).
 
 ## Documents
 
