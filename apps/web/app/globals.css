@@ -221,3 +221,9 @@ details.more .sheet {box-shadow:none;border:0;padding:0}
  .purchase-filters{gap:4px}
 }
 .shell .rail a.sub {padding-left:36px;font-size:.84rem}
+.decision-card>.sheet {padding-inline:clamp(18px,2vw,28px)}
+.decision-card>.verdict+.sheet {box-shadow:0 18px 34px -28px rgb(40 34 20 / .45)}
+input[type=range] {accent-color:var(--accent)}
+/* the quoted source is outlined and tagged */
+.drawer blockquote.quote {position:relative;margin:26px 0 14px;border:1.5px solid var(--accent);border-radius:8px;padding:12px 14px}
+.drawer blockquote.quote::before {content:"Source line";position:absolute;left:-1.5px;top:-23px;padding:1px 9px;border-radius:6px;background:var(--ink);color:var(--paper);font:500 .72rem var(--font-mono)}
