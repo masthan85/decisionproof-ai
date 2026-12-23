@@ -89,7 +89,7 @@ DP_AGENT=1
 
 ## Optional: Future AGI traces
 
-Export has never been verified, because no keys were available.
+On 23 December 2026 one rule-only demonstration run exported 44 spans and Future AGI's collector accepted them.
 
 1. Create an account at [app.futureagi.com](https://app.futureagi.com), then go to Build, Keys, Create API key. The secret is shown once.
 2. Put `FI_API_KEY` and `FI_SECRET_KEY` in `.env` and restart the API. Settings should show tracing as connected.
