@@ -20,7 +20,7 @@ Comparing supplier quotes is where procurement decisions quietly go wrong: costs
 
 ## Three lines for the video
 
-- Opening: "Supplier B appears £18,000 cheaper. Our investigation proves it actually costs £26,000 more."
+- Opening: "Supplier C appears £5,000 cheaper than A on licence price. Counting every firm cost, it is £4,000 more."
 - Centre: "One missing number could change this entire decision. DecisionProof identified exactly which number to ask for."
 - Close: "DecisionProof tells you what would have to be true for your recommendation to be wrong."
 

@@ -6,7 +6,7 @@ Before recording: start the API and web app, sign in as Priya Shah. Use a 1440 p
 | --- | --- | --- | --- |
 | 0:00 | Sign-in | Show the question headline | "Four suppliers, four very different quotes. Every recommendation must survive a challenge." |
 | 0:10 | Events | Start the demonstration | "These are four synthetic supplier documents: a PDF, a spreadsheet plus an email, a PDF with something hidden in it, and a Word file. Everything from here is computed live." |
-| 0:25 | Decision | Point at the headline finding | "Supplier B appears £18,000 cheaper. Our investigation proves it actually costs £26,000 more." |
+| 0:25 | Decision | Point at the headline finding | "Supplier C appears £5,000 cheaper than A on licence price. Counting every firm cost, it is £4,000 more." |
 | 0:40 | Decision | Point at the red verdict | "D looks cheapest at £145,000, but its migration cost is 'to be confirmed'. One missing number could change this entire decision. DecisionProof identified exactly which number to ask for." |
 | 0:55 | Break-even rail | Click £4,999.99, £5,000, £5,000.01 | "D beats A only if migration is under £5,000. Just under, D. Exactly £5,000, a tie for a person to decide. A penny over, A. And it never calls a what-if 'verified'." |
 | 1:15 | Ledger | Click Supplier A's £150,000, then D's "Unknown" | "Every figure opens its source: page 2 of A's PDF with the line outlined. D's migration has no source, so it stays unknown." |

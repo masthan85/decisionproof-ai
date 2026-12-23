@@ -125,13 +125,13 @@ Scenario evaluation (needs the evaluation package):
 .venv\Scripts\python evaluations/run.py --tag manual
 ```
 
-Comparison of a single prompt, the rules, and the rules with the agent. This free form runs the rules only, on three older cases:
+Comparison of a first-price rule, a single prompt, the rules, and the rules with the agent. This free form needs no key and runs on three older cases:
 
 ```powershell
-.venv\Scripts\python evaluations/compare.py --cases evaluations/datasets/scenarios.jsonl --skip-estimates --limit 3 --arms rules --tag smoke
+.venv\Scripts\python evaluations/compare.py --cases evaluations/datasets/scenarios.jsonl --skip-estimates --limit 3 --arms first_price rules --tag smoke
 ```
 
-Leave out `--arms rules` to include the model arms, which need the Claude settings above. Without `--cases` it runs the 60 frozen cases; check their labels ([evaluations/frozen/REVIEW.md](evaluations/frozen/REVIEW.md)) before the first such run, and do not use them to tune the agent.
+Leave out `--arms` to include the model arms, which need the Claude settings above. Without `--cases` it runs the 60 frozen cases; check their labels ([evaluations/frozen/REVIEW.md](evaluations/frozen/REVIEW.md)) before the first such run, and do not use them to tune the agent.
 
 ## Run with Docker
 

@@ -2,15 +2,25 @@
 
 **Every recommendation must survive a challenge.**
 
-Supplier quotes are written to look cheap. DecisionProof reads them, cites every figure it uses, keeps unknown costs unknown, challenges its own result, and tells the buyer what would have to be true for its recommendation to be wrong. It will not recommend a supplier until the evidence supports one.
+**The cheapest-looking quote is often not the cheapest.** In the demonstration, Supplier B's licence is £132,000, £18,000 below Supplier A's whole price of £150,000. Add the implementation, support and migration that B quotes separately and B is already at £161,000, £11,000 more than A, with hosting still only an estimate.
+
+DecisionProof reads the quotes, cites every figure, and keeps an unknown cost unknown. What makes it different is that it works out the figure that would change the decision and asks only for that.
 
 Built for Future AGI Hacks (Track 01). All organisations, people and documents in this repository are synthetic.
 
 ## What it does, in one example
 
-Four suppliers bid for a three-year data platform. Supplier B has the lowest licence price. DecisionProof reads B's spreadsheet and email and finds implementation, support, migration and estimated hosting on top: B looks £18,000 cheaper than A but costs £26,000 more. Supplier D's migration price is "to be confirmed", so D totals £145,000 plus an unknown. DecisionProof refuses to call a winner and works out why: D beats A only if migration is under £5,000. It drafts one question to D, the buyer approves it, D replies £7,500 in the sandbox inbox, and the decision becomes "Verified recommendation: Supplier A, £2,500 below Supplier D". The approver awards it, and every step sits in a hash-chained audit log.
+Four suppliers bid for a three-year data platform. Supplier D looks cheapest at £145,000, but its migration price is "to be confirmed". DecisionProof refuses to name a winner and says why: D beats A only if migration is under £5,000. It drafts one question to D, the buyer approves it, D replies £7,500 in the sandbox inbox, and the decision becomes "Verified recommendation: Supplier A, £2,500 below Supplier D". The approver awards it, and the steps are recorded in a hash-chained audit log.
 
-None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and a judge can type any value for D's migration and watch the decision move.
+None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and you can type any value for D's migration and watch the decision move. A buyer can also upload their own quotes.
+
+## What the results do not show
+
+- The review agent has never run with a real model.
+- The 60 frozen comparison cases were written by Claude, have not yet been checked by a person, and have not been scored.
+- The older scenario sets were used to improve the engine, so later runs on them do not measure new wording. First runs on unseen wording matched far less often: see [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+- Nothing has been tried on real supplier documents or with a real buyer.
+- Future AGI export has not been verified.
 
 ## The review agent (built, never run with a real model)
 

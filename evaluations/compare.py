@@ -1,4 +1,4 @@
-"""Compare three ways of reading the same quote sets: a single prompt, the rules alone, rules plus agent.
+"""Compare ways of reading the same quote sets: a first-price rule, a single prompt, the rules, rules plus agent.
 
 The model arms need LLM_PROVIDER=anthropic and ANTHROPIC_API_KEY, from the environment or .env, and cost money.
 Results go to evaluations/results/compare-<tag>.json and an existing tag is never overwritten.
@@ -38,10 +38,12 @@ if __name__ == "__main__":
 from app import agent, llm, tracing  # noqa: E402
 from app.orchestrator import DocInput, run  # noqa: E402
 from evidence_engine.readers import read_document  # noqa: E402
+from financial_engine.money import convert, find_money  # noqa: E402
 
 RESULTS = ROOT / "evaluations" / "results"
 FROZEN = ROOT / "evaluations" / "frozen" / "cases.jsonl"
-ARMS = ("single_prompt", "rules", "rules_agent")
+ARMS = ("first_price", "single_prompt", "rules", "rules_agent")
+MODEL_ARMS = {"single_prompt", "rules_agent"}
 TERM = 36
 
 PROMPT = (
@@ -129,6 +131,19 @@ def single_prompt(case: dict, client) -> dict:
     except (ValueError, KeyError, TypeError):
         out.update(recommended=None, totals={}, complete={}, error="bad_reply")
     return out
+
+
+def first_price(case: dict) -> dict:
+    """The quick spreadsheet habit: the first figure on each quote is the total, and no figure means zero.
+
+    Same rule as naive_baseline in run.py. It is deliberately weak and needs no model.
+    """
+    totals = {}
+    for s, d in case["suppliers"].items():
+        found = find_money(d["documents"][0]["text"])
+        totals[s] = convert(found[0].amount, found[0].currency, "GBP") if found else Decimal(0)
+    return {"recommended": min(totals, key=totals.get), "totals": {s: str(_pence(v)) for s, v in totals.items()},
+            "complete": dict.fromkeys(totals, True)}
 
 
 def rules(case: dict) -> dict:
@@ -231,14 +246,14 @@ def main(argv=None):
         cases = without_estimates(cases)
     cases = cases[:args.limit]
     client = baseline_client = None
-    if set(args.arms) - {"rules"}:
+    if set(args.arms) & MODEL_ARMS:
         if llm.PROVIDER != "anthropic" or not llm.available():
             raise SystemExit("Model arms need LLM_PROVIDER=anthropic and ANTHROPIC_API_KEY.")
         import anthropic
 
         client = agent.make_client()
         baseline_client = anthropic.Anthropic(timeout=120)  # one long answer, not a tool turn
-    runners = {"single_prompt": lambda c: single_prompt(c, baseline_client), "rules": rules,
+    runners = {"first_price": first_price, "single_prompt": lambda c: single_prompt(c, baseline_client), "rules": rules,
                "rules_agent": lambda c: rules_agent(c, client)}
     rows = []
     try:
