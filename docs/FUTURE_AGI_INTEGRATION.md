@@ -41,8 +41,8 @@ Every span carries the workflow version, event id, latency and a status. Each st
 
 ## How to verify with real keys (bonus criteria)
 
-1. Put `FI_API_KEY` and `FI_SECRET_KEY` in `.env` and restart the API. Settings should show "Future AGI tracing: Connected".
-2. Run the demonstration. In Future AGI, open project `decisionproof-ai` and find the `agent.analyse` trace for the first analysis and the one triggered by Supplier D's reply.
+1. Follow the Future AGI steps in [SETUP.md](../SETUP.md).
+2. In the project, find the `agent.analyse` trace for the first analysis and the one triggered by Supplier D's reply.
 3. Run `python evaluations/run.py --tag with-keys` and attach the evaluation output.
 4. Screenshot the trace and evaluation views for the submission. Until this is done, the submission must describe Future AGI export as configured but unverified.
 

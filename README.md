@@ -27,40 +27,11 @@ demo/             synthetic supplier documents and presenter scripts
 infrastructure/   Dockerfiles            tests/          pytest and Playwright        docs/
 ```
 
-## Run it
+## Install and use
 
-Requirements: Python 3.12+, Node 22, and optionally Tesseract for scanned documents.
+All install, usage and test steps are in [SETUP.md](SETUP.md).
 
-```bash
-make setup            # virtual environment with every package, and the npm workspace
-make api              # FastAPI on http://localhost:8000 (SQLite by default)
-make web              # Next.js on http://localhost:3000
-```
-
-Open http://localhost:3000, continue as Priya Shah and choose "Start the demonstration".
-
-On Windows without `make`, run from the repository root:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements-local.txt
-npm ci
-.venv\Scripts\python -m uvicorn app.api:app --app-dir apps/api --env-file .env
-```
-
-`--env-file` needs a `.env` copied from `.env.example`. `requirements-local.txt` includes the evaluation packages, which need a Rust toolchain on Windows; without one, leave out its `evaluations/requirements.txt` line and install `pytest` separately.
-
-With Docker: `cp .env.example .env && docker compose up --build` starts PostgreSQL, the API and the web app on localhost. The Compose file is written but was not run in the build environment (no Docker daemon there); the API and its migrations were run against PostgreSQL 16 directly.
-
-## Check it
-
-```bash
-make test             # backend: 183 tests
-make e2e              # Playwright: full demo journey and layout checks at desktop, tablet and mobile widths
-make eval             # 260 labelled scenarios in five splits, writes evaluations/results/latest.json
-```
-
-Results from the build environment are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+Test results from the build are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
 
 ## Future AGI
 
