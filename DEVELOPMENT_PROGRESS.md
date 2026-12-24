@@ -146,3 +146,8 @@ Not verified: any live model call, Future AGI export or evaluation, the comparis
 To run live: fill `.env` (keys, `LLM_PROVIDER=anthropic`), then `.venv\Scripts\python -m uvicorn app.api:app --app-dir apps/api --env-file .env` with `DP_AGENT=1` in `.env`.
 
 Later on 22 December: the owner chose to go ahead without a model. Plan Task 6 (live trace check, demo with a model, frozen comparison, Future AGI evaluations) is **not done**. README, submission text, integration and results documents now say so. Web build passed. The frozen set is still unscored.
+
+## 23 December 2026 | Quiet paper interface (branch feat/quiet-paper-ui)
+
+Design: docs/superpowers/specs/2026-12-23-quiet-paper-ui-design.md. New colours and Geist fonts, a five-step menu inside a purchase, and a shorter Decision screen. Engines and API unchanged. Browser tests ran in installed Chrome on Windows against local servers. The sign-in visual baseline exists for Linux only, so that comparison was not made and the Linux image is now out of date. Firefox and WebKit not run. Uberdesigner's terms for using their look in a public repository are unchecked.
+

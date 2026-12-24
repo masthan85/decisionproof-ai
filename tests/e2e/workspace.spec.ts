@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 
 test("filter and search purchases, then restore the full list",async({page})=>{
   await page.goto("/");
-  await page.getByRole("button",{name:/Choose a demo role/}).click();
+  await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByRole("button",{name:"Continue as Priya"}).click();
   await page.waitForURL(/events$/);
   const filters=page.getByRole("group",{name:"Purchase status"});

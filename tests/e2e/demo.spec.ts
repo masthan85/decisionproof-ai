@@ -4,7 +4,7 @@ const SHOTS = process.env.SHOT_DIR;
 
 async function signIn(page: Page, button: RegExp) {
   await page.goto("/");
-  await page.getByRole("button",{name:/Choose a demo role/}).click();
+  await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByRole("button", { name: button }).click();
 }
 async function shot(page: Page, name: string) {
@@ -62,7 +62,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
 
   // 5. buyer approves the clarification
   if ((page.viewportSize()?.width ?? 1000) <= 740) await page.getByRole("button",{name:"Menu",exact:true}).click();
-  await page.getByRole("link", { name: "Clarifications" }).click();
+  await page.getByRole("link", { name: "Clarify and approve" }).click();
   await expect(page.getByText("Waiting for your approval")).toBeVisible();
   await page.getByRole("button", { name: "Approve and send to the sandbox inbox" }).click();
   await expect(page.getByText("Sent, awaiting reply")).toBeVisible();
@@ -70,7 +70,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
   // 6. supplier D replies in its sandbox inbox
   if ((page.viewportSize()?.width ?? 1000) <= 740) await page.getByRole("button",{name:"Menu",exact:true}).click();
   await page.getByRole("button", { name: "Switch person" }).click();
-  await page.getByRole("button",{name:/Choose a demo role/}).click();
+  await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByRole("button", { name: "Open inbox as Supplier D" }).click();
   await page.waitForURL("**/inbox");
   await page.getByRole("textbox", { name: "Your reply" }).fill("Our fixed price for data migration is £7,500.");
@@ -80,7 +80,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
   // 7. approver sees the updated decision and awards
   if ((page.viewportSize()?.width ?? 1000) <= 740) await page.getByRole("button",{name:"Menu",exact:true}).click();
   await page.getByRole("button", { name: "Switch person" }).click();
-  await page.getByRole("button",{name:/Choose a demo role/}).click();
+  await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByRole("button", { name: "Continue as Daniel" }).click();
   await page.waitForURL("**/events");
   await page.goto(eventUrl);
@@ -95,7 +95,7 @@ test("the full demonstration, from documents to approved award", async ({ page }
   // 8. auditor checks the chain and cannot act
   if ((page.viewportSize()?.width ?? 1000) <= 740) await page.getByRole("button",{name:"Menu",exact:true}).click();
   await page.getByRole("button", { name: "Switch person" }).click();
-  await page.getByRole("button",{name:/Choose a demo role/}).click();
+  await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByRole("button", { name: "Continue as Ruth" }).click();
   await page.waitForURL("**/events");
   await page.goto(eventUrl + "/history");
@@ -135,7 +135,8 @@ test("guided demonstration: question, simulated reply, reversal, scenarios and n
   await page.getByRole("button", { name: "Start the demonstration" }).click();
   await page.waitForURL(/events\/\d+$/, { timeout: 60_000 });
   const eventUrl = page.url();
-  await expect(page.getByRole("heading", { name: "Ranking crossover" })).toBeVisible();
+  await expect(page.getByText("Ranking crossover")).toBeVisible();
+  await page.getByText("Checks and agent activity").click();
   await expect(page.getByRole("heading", { name: "What the agents did in the last analysis" })).toBeVisible();
   await page.getByRole("button", { name: "Approve the question to Supplier D" }).click();
   await page.getByRole("button", { name: "Reply with a range" }).click();
@@ -157,7 +158,7 @@ test("guided demonstration: question, simulated reply, reversal, scenarios and n
 test("visual regression: sign-in page", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desktop", "Baseline kept for one browser and size");
   await page.goto("/");
-  await page.getByRole("button",{name:/Choose a demo role/}).click();
+  await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByText("Ostara Cloud Services (synthetic)").waitFor();
   await expect(page).toHaveScreenshot("sign-in.png", { fullPage: true, maxDiffPixelRatio: 0.01 });
 });

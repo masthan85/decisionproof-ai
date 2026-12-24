@@ -71,10 +71,10 @@ export default function Welcome() {
     <div className="welcome-lead">
       <div className="lead-copy">
         <p className="dp-label">{me?"Welcome, "+me.name:"Welcome to DecisionProof"}</p>
-        <h1>Compare quotes.<br/><em>Know what changes the deal.</em></h1>
-        <p>Check the full cost, spot missing details and see when a different supplier becomes the better choice.</p>
+        <h1>Which quote is really cheaper?<br/><em>Find out before you pay.</em></h1>
+        <p>Sellers price things in different ways, and some leave costs out. DecisionProof adds up what each one would charge you, shows what is missing and tells you what to ask before you choose.</p>
         <div className="choices"><a className="btn primary" href="#start-here">Start here ↓</a>
-        <button className="btn" onClick={()=>open("demo")}>Choose a demo role</button></div>
+        <button className="btn" onClick={()=>open("demo")}>Try the demo</button></div>
       </div>
       <WelcomeExample/>
     </div>
@@ -108,7 +108,7 @@ export default function Welcome() {
     {search && <div id="matches" tabIndex={-1}><Market query={search} manual={route==="manual"} key={search+String(route==="manual")}/></div>}
     <section id="how" tabIndex={-1} className="how">
       <h2>How it works</h2>
-      <details><summary>What happens if a quote is incomplete?</summary><p>DecisionProof flags the gap. If it could change the winner, review the proposed question before asking the supplier. The guided demo uses simulated replies.</p><a href="#home">Try the installation example ↑</a></details>
+      <details><summary>What happens if a quote is incomplete?</summary><p>DecisionProof flags the gap. If it could change the winner, review the proposed question before asking the supplier. The guided demo uses simulated replies.</p><a href="#home">Try the catering example ↑</a></details>
       <details><summary>Where do the retail prices come from?</summary><p>The water example uses dated UK retailer listings. For other products, follow the store links and enter comparable prices. Delivery costs can change the result.</p><a href="#manual">Compare my prices ↑</a></details>
       <details><summary>Can I explore without uploading documents?</summary><p>Yes. Choose Priya in the demo, then start the demonstration. Four fictional suppliers have already prepared their bids. Use only sample information in this local version.</p><button className="btn" onClick={()=>open("demo")}>Explore the sample bids</button></details>
     </section>

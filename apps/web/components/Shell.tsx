@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import Hallmark from "@decisionproof/ui/Hallmark";
 import { api, saveSession, session, type User } from "@/lib/api";
 
@@ -10,6 +10,14 @@ export function useUser(): User | null {
   useEffect(() => setU(session()?.user ?? null), []);
   return u;
 }
+
+/** A purchase is five steps; the other screens sit under the step they belong to. */
+const STEPS = [
+  { label: "Request", icon: "Requirement and criteria", page: "/setup", more: [["Supplier documents", "/documents"]] },
+  { label: "Agent run", icon: "Agent trace", page: "/traces", more: [] },
+  { label: "Decision", icon: "Decision", page: "", more: [["Scenarios", "/scenarios"], ["Challenge and risks", "/challenge"]] },
+  { label: "Clarify and approve", icon: "Clarifications", page: "/clarifications", more: [["Report and approval", "/report"], ["History and audit", "/history"]] },
+];
 
 const marks: Record<string,string> = {
   "Start here":"M3 10L12 3L21 10V21H15V14H9V21H3Z",
@@ -36,9 +44,9 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
   useEffect(() => {
     if (!session()) router.replace("/");
   }, [router]);
-  const link = (href: string, label: string) => (
-    <Link href={href} aria-current={path === href ? "page" : undefined} onClick={()=>setExpanded(false)}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={marks[label] || marks.Clarifications}/></svg>
+  const link = (href: string, label: string, icon = label, sub = false) => (
+    <Link href={href} className={sub ? "sub" : undefined} aria-current={path === href ? "page" : undefined} onClick={()=>setExpanded(false)}>
+      {!sub && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={marks[icon] || marks.Clarifications}/></svg>}
       {label}</Link>
   );
   const supplier = user?.role === "supplier";
@@ -58,18 +66,19 @@ export default function Shell({ children, eventId, title }: { children: ReactNod
             {eventId && (
               <>
                 <div className="group">Purchase review</div>
-                {link(`/events/${eventId}`, "Decision")}
-                {link(`/events/${eventId}/setup`, "Requirement and criteria")}
-                {link(`/events/${eventId}/documents`, "Supplier documents")}
-                {link(`/events/${eventId}/scenarios`, "Scenarios")}
-                {link(`/events/${eventId}/challenge`, "Challenge and risks")}
-                {link(`/events/${eventId}/clarifications`, "Clarifications")}
-                {link(`/events/${eventId}/report`, "Report and approval")}
-                {link(`/events/${eventId}/history`, "History and audit")}
-                {link(`/events/${eventId}/traces`, "Agent trace")}
+                {STEPS.map((step) => {
+                  const base = `/events/${eventId}`;
+                  const open = path === base + step.page || step.more.some(([, page]) => path === base + page);
+                  return (
+                    <Fragment key={step.label}>
+                      {link(base + step.page, step.label, step.icon)}
+                      {open && step.more.map(([label, page]) => <Fragment key={label}>{link(base + page, label, label, true)}</Fragment>)}
+                    </Fragment>
+                  );
+                })}
               </>
             )}
-            <div className="group">Assurance</div>
+            {!eventId && <div className="group">Assurance</div>}
             {link("/reliability", "Reliability")}
             {link("/settings", "Settings")}
           </>

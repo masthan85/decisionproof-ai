@@ -33,7 +33,7 @@ function Verdict({ d, version, when: at, hypothetical }: { d: Decision; version?
 }
 
 /** The break-even rail: drag or type a value for the missing cost and watch the decision change. */
-function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: Analysis }) {
+function BreakEven({ eventId, t, base, ask }: { eventId: number; t: Threshold; base: Analysis; ask: boolean }) {
   const threshold = Number(t.value);
   const max = Math.max(threshold * 2, 1000);
   const [text, setText] = useState("");
@@ -67,7 +67,6 @@ function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: 
     <section className="sheet pad stack" aria-labelledby="be">
       <div>
         <h2 id="be" className="t-h2">The figure that decides it: {t.supplier}&rsquo;s {label}</h2>
-        <p className="measure t-muted" style={{ marginTop: 4 }}>{t.explanation}</p>
       </div>
       <BreakEvenRail threshold={threshold} max={max} value={value} thresholdLabel={`Break-even ${t.display}`}
         lowLabel={`£0: ${t.supplier} wins`} highLabel={`${gbp(max)}: ${t.rival} wins`} />
@@ -88,14 +87,14 @@ function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: 
         {text && <button className="btn quiet" onClick={() => setText("")}>Clear</button>}
       </div>
       {curve && (
-        <div>
-          <h3 className="t-h3">Ranking crossover</h3>
+        <details className="more">
+          <summary><h3 className="t-h3">Ranking crossover</h3></summary>
           <p className="t-small t-muted">Each point is the engine run again with that value. The lines cross at the break-even figure.</p>
           <CrossoverChart focus={t.supplier} threshold={Number(curve.threshold)} label={`${t.supplier}'s ${label}`}
             current={value !== null && !Number.isNaN(value) ? value : null}
             points={curve.series.map((p: any) => ({ value: Number(p.value), recommended: p.recommended,
               totals: Object.fromEntries(Object.entries(p.totals).map(([k, v]) => [k, Number(v)])) }))} />
-        </div>
+        </details>
       )}
       <p id="be-note" className="t-small t-muted">A what-if value is not evidence. It is never saved and it can never make a recommendation &ldquo;verified&rdquo;.</p>
       {err && <p role="alert" className="notice hold t-small">{err}</p>}
@@ -107,6 +106,7 @@ function BreakEven({ eventId, t, base }: { eventId: number; t: Threshold; base: 
         </div>
       )}
       {!result && !err && <p className="t-small t-muted">Base case: {base.decision.state_label.toLowerCase()} while {t.supplier}&rsquo;s {label} is unknown.</p>}
+      {ask && <div className="row"><Link className="btn primary" href={`/events/${eventId}/clarifications`}>Review the question to {t.supplier}</Link></div>}
     </section>
   );
 }
@@ -176,6 +176,8 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
   const a = data?.analysis;
   const deciding = useMemo(() => a?.decision.thresholds.find((t) => t.can_change_winner && t.kind === "unknown" && t.value && !t.rival_uncertain), [a]);
   const blockers = a?.findings.filter((f) => ["critical", "major"].includes(f.severity)) ?? [];
+  // headline price warnings have their own panel, so they are not repeated here
+  const others = blockers.filter((f) => !a?.decision.headline_findings.includes(f.detail));
 
   async function analyse() {
     setBusy(true);
@@ -214,17 +216,21 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
           )}
           {a && (
             <>
-              <div className={data.is_demo && user?.role==="buyer" ? "decision-pair" : ""}>
+              {data.is_demo && user?.role === "buyer" && <GuidedDemo eventId={id} version={a.version} onChange={reload} />}
+              <div className="decision-card">
                 <Verdict d={a.decision} version={a.version} when={a.created_at} />
-                {data.is_demo && user?.role === "buyer" && <GuidedDemo eventId={id} version={a.version} onChange={reload} />}
+                {deciding && <BreakEven eventId={id} t={deciding} base={a} ask={!data.is_demo && user?.role === "buyer"} />}
               </div>
-              <nav className="review-index" aria-label="Review sections">
-                <a href="#ledger">Supplier costs</a>
-                {deciding && <a href="#be">Test a price</a>}
-                <a href="#chg">Changes</a>
-                <a href="#ch">Checks ({blockers.length} flagged)</a>
-              </nav>
-              <Ledger a={a} onOpen={(s, c) => setOpen({ s, c })} />
+              {a.decision.state === "verified_recommendation" && (!data.award || data.award.stale) && (
+                <div className="row"><Link className="btn primary" href={`/events/${id}/report`}>Report and approval</Link></div>
+              )}
+              {a.version > 1 && (
+                <section className="sheet pad" aria-labelledby="chg">
+                  <h2 id="chg" className="t-h2">What changed in version {a.version}</h2>
+                  <p className="t-small t-muted">Trigger: {a.trigger}</p>
+                  <ul className="list-plain">{a.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
+                </section>
+              )}
               {a.decision.headline_findings.length > 0 && (
                 <section className="sheet pad price-note" aria-labelledby="hl">
                   <h2 id="hl" className="t-h2">Headline prices that mislead</h2>
@@ -233,24 +239,22 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
                   </ul>
                 </section>
               )}
-              {deciding && <BreakEven eventId={id} t={deciding} base={a} />}
-              <div className="grid-2">
-                <section className="sheet pad" aria-labelledby="chg">
-                  <h2 id="chg" className="t-h2">What changed in version {a.version}</h2>
-                  <p className="t-small t-muted">Trigger: {a.trigger}</p>
-                  <ul className="list-plain">{a.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
-                </section>
-                <section className="sheet pad" aria-labelledby="ch">
-                  <h2 id="ch" className="t-h2">Independent challenge</h2>
-                  <p className="t-small t-muted">{a.findings.length} checks recorded, {blockers.length} need attention.</p>
-                  <ul className="list-plain">
-                    {blockers.slice(0, 4).map((f, i) => <li key={i}><strong>{f.title}.</strong> {f.detail}</li>)}
-                    {blockers.length === 0 && <li>No critical or major issues.</li>}
-                  </ul>
-                  <Link href={`/events/${id}/challenge`}>Review every check</Link>
-                </section>
-              </div>
-              <AgentActivity eventId={id} refreshKey={a.version} />
+              <Ledger a={a} onOpen={(s, c) => setOpen({ s, c })} />
+              <details className="sheet pad more">
+                <summary>Checks and agent activity <span className="t-small t-muted">{blockers.length} flagged</span></summary>
+                <div className="stack">
+                  <section aria-labelledby="ch">
+                    <h2 id="ch" className="t-h2">Independent challenge</h2>
+                    <p className="t-small t-muted">{a.findings.length} checks recorded, {blockers.length} need attention.</p>
+                    <ul className="list-plain">
+                      {others.slice(0, 4).map((f, i) => <li key={i}><strong>{f.title}.</strong> {f.detail}</li>)}
+                      {blockers.length === 0 && <li>No critical or major issues.</li>}
+                    </ul>
+                    <Link href={`/events/${id}/challenge`}>Review every check</Link>
+                  </section>
+                  <AgentActivity eventId={id} refreshKey={a.version} />
+                </div>
+              </details>
             </>
           )}
         </div>

@@ -10,7 +10,7 @@ Capabilities applied across the build:
 
 | Capability | How it was applied |
 | --- | --- |
-| Frontend design route and design guidance | The assay-ledger visual system, one signature element, sentence case, no decorative defaults (docs/DESIGN_SYSTEM.md) |
+| Frontend design route and design guidance | The quiet-paper visual system, one signature element, sentence case, no decorative defaults (docs/DESIGN_SYSTEM.md) |
 | Engineering pass | Non-happy paths tested (expired session, denied role, other workspace, stale approval, failed read); real command outcomes reported; unrun tests marked as not run |
 | Accessibility checks | 1440, 768 and mobile widths, keyboard focus, reduced motion, light and dark (Playwright) |
 | Security guide | Server-side permission per object, two-tenant tests, CSP, keys only on the server, secret scanning, dependency audit |
@@ -52,7 +52,7 @@ Capabilities applied across the build:
 | sharp's bundled libvips (optional Next.js image optimiser, unused) | LGPL-3.0 | Not used by the application |
 | Levenshtein (pulled in by ai-evaluation) | GPL-2.0-or-later | Evaluation-only, not in the API image; acceptable for development use, review before redistributing an evaluation image |
 | ai-evaluation | No licence in its package metadata | Check Future AGI's repository licence before redistribution |
-| Public Sans font | OFL-1.1 | Compatible |
+| Geist and Geist Mono fonts | OFL-1.1 | Compatible |
 | Synthetic documents, screenshots, logo | Created for this project | No third-party material |
 
 ## Security guide items not yet adopted
