@@ -1,6 +1,6 @@
 # First purchase walkthrough
 
-Choose Start here on the home page. The installation example lets a guest change the site count and see the point where the two example prices match. It is independent of supplier documents and cannot authorise an award.
+Choose Start here on the home page. The catering example lets a guest change the number of guests, in pounds or rupees, and see the point where the two example prices match. It is independent of supplier documents and cannot authorise an award.
 
 - New buyer: select Guide me and answer two questions. Use Change my answer or browser Back to explore another path.
 - Buying products: choose the price path to search retailers or enter known prices. Entering your own prices starts with blank amounts even for water.

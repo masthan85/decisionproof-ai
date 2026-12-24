@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const paths = [
   ["guide","I’m new to buying","Answer two questions to find the right starting point.","Guide me"],
@@ -39,18 +39,32 @@ function Drawing({index}:{index:number}) {
   </svg>;
 }
 
+const catering={
+  GBP:{locale:"en-GB",label:"£ Pounds",whole:1500,perGuest:15},
+  INR:{locale:"en-IN",label:"₹ Rupees",whole:60000,perGuest:600},
+};
+
 export function WelcomeExample(){
-  const [sites,setSites]=useState(0);
-  const gbp=(n:number)=>"£"+n.toLocaleString("en-GB");
+  const [guests,setGuests]=useState(0);
+  const [currency,setCurrency]=useState<keyof typeof catering>("GBP");
+  useEffect(()=>{
+    if(/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) setCurrency("INR");
+  },[]);
+  const {locale,whole,perGuest}=catering[currency];
+  const money=(n:number)=>new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:0}).format(n);
+  const total=guests*perGuest;
   return <aside className="sample-board" aria-label="Interactive example">
     <div className="sample-title"><span>Try it yourself</span><small>Made-up prices</small></div>
-    <p>Two fitters quote for the same job. Who is cheaper?</p>
-    <div className="sample-offer"><span>Fitter A: one price for everything</span><strong>£900</strong></div>
-    <div className="sample-offer"><span>Fitter B: £300 for each room</span><strong>{sites?gbp(300*sites):"Not known yet"}</strong></div>
-    <fieldset><legend>How many rooms do you have?</legend>
-      {[1,2,3,4].map(n=><button type="button" key={n} aria-pressed={sites===n} onClick={()=>setSites(n===sites?0:n)}>{n}</button>)}
+    <p>Two caterers quote for your family function. Who is cheaper?</p>
+    <div className="sample-offer"><span>Caterer A: one price for everything</span><strong>{money(whole)}</strong></div>
+    <div className="sample-offer"><span>Caterer B: {money(perGuest)} for each guest</span><strong>{guests?money(total):"Not known yet"}</strong></div>
+    <fieldset><legend>How many guests are coming?</legend>
+      {[50,100,150,200].map(n=><button type="button" key={n} aria-pressed={guests===n} onClick={()=>setGuests(n===guests?0:n)}>{n}</button>)}
     </fieldset>
-    <div className="sample-answer" aria-live="polite">{!sites?"Pick a number to see who is cheaper.":sites===3?"Both cost £900. Compare what’s included.":"Fitter "+(sites<3?"B":"A")+" is "+gbp(Math.abs(900-sites*300))+" cheaper."}</div>
+    <div className="sample-answer" aria-live="polite">{!guests?"Pick a number to see who is cheaper.":total===whole?"Both cost "+money(whole)+". Compare what’s included.":"Caterer "+(total<whole?"B":"A")+" is "+money(Math.abs(whole-total))+" cheaper."}</div>
+    <div className="sample-currency" role="group" aria-label="Currency">
+      {(Object.keys(catering) as (keyof typeof catering)[]).map(k=><button type="button" key={k} aria-pressed={currency===k} onClick={()=>setCurrency(k)}>{catering[k].label}</button>)}
+    </div>
   </aside>;
 }
 

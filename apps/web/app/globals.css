@@ -71,6 +71,8 @@ body:has(.welcome){background:var(--paper)}
 .sample-board fieldset {margin:10px 0 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .sample-board legend{font-size:.9rem;font-weight:600;margin-bottom:9px}
 .sample-board button{min-height:42px;border:1px solid var(--rule-strong);border-radius:9px;cursor:pointer;font-weight:600}
+.sample-currency{display:flex;justify-content:flex-end;gap:6px;margin-top:12px}
+.sample-board .sample-currency button{min-height:34px;padding:0 12px;font-size:.8rem}
 .sample-board button:hover{background:var(--accent-wash)}
 .sample-board button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
 .sample-answer{font-size:.92rem;background:var(--proof-wash);color:var(--proof);padding:12px;border-radius:10px;font-weight:520}
