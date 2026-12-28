@@ -69,4 +69,6 @@ Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI tra
 
 ## Licence
 
-MIT is a placeholder, see [LICENSE](LICENSE). **Decision needed before public release:** the PDF library PyMuPDF is licensed under AGPL-3.0 (or a commercial licence). Either license this repository under AGPL-3.0, or replace PyMuPDF with permissively licensed libraries. See [docs/QUALITY_CHECKS.md](docs/QUALITY_CHECKS.md).
+Copyright (c) 2026 Masthan Mohammed. Licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only): see [LICENSE](LICENSE). The PDF library PyMuPDF is used under the same licence.
+
+If you change DecisionProof and let others use it over a network, section 13 of the licence requires you to offer them the source of your version.
