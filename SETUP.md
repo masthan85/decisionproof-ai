@@ -28,6 +28,8 @@ npm ci
 Copy-Item .env.example .env
 ```
 
+Copy `.env.example` only once: running that command again replaces your `.env`, including your keys.
+
 This installs everything needed to run the app and its tests. It leaves out the evaluation package. If you have Rust and want it, also run:
 
 ```powershell
@@ -45,11 +47,17 @@ cp .env.example .env
 
 ## After pulling new code
 
-On Windows, stop the API and the web app, then run one script. It pulls the code, updates pip and npm to their latest releases, and installs the project packages at the listed versions.
+On Windows, stop the API and the web app (Ctrl+C), then run:
+
+```powershell
+git checkout main
+```
 
 ```powershell
 .\update.ps1
 ```
+
+The script pulls the code, updates pip and npm to their latest releases, and installs the project packages at the listed versions. If a pip or npm update fails, it warns you and carries on. If the pull changes the script itself, the new steps apply from the next run.
 
 If Windows blocks the script, run it this way instead. This allows it for that one run only.
 
@@ -83,33 +91,56 @@ The app stores data in SQLite by default. No keys are needed. All organisations,
 
 ## Use it
 
-1. Open http://localhost:3000 and continue as Priya Shah, the buyer.
+1. Open http://localhost:3000, choose the demo and continue as Priya Shah, the buyer.
 2. Choose "Start the demonstration". Four supplier quotes are read and compared.
 3. Open a figure to see the passage it came from. Supplier D's migration cost is unknown, so no winner is named.
 4. Approve the drafted question, then use the simulated supplier reply. A range is not accepted as a price; a firm figure changes the decision.
 5. Switch to Daniel Okafor, the approver, to approve the award.
 
-## Optional: the review agent and Claude
+The app needs no keys. The next section adds the review agent and tracing.
 
-The agent has been tested only with scripted stand-ins. It has never been run with a real model.
+## Run it with the review agent and Future AGI traces
 
-Set these in `.env`, then restart the API. It sends supplier passages to Anthropic and costs money, so use synthetic documents only. Read [docs/PRIVACY.md](docs/PRIVACY.md) first.
+Both are optional. The agent has been tested only with scripted stand-ins and has not been run with a real model. It sends supplier passages to Anthropic and costs money, so use synthetic documents only. Read [docs/PRIVACY.md](docs/PRIVACY.md) first.
+
+### 1. Get the keys
+
+- Anthropic: create an API key at [platform.claude.com](https://platform.claude.com). API use needs its own credit; a Claude subscription does not cover it.
+- Future AGI: create an account at [app.futureagi.com](https://app.futureagi.com), then go to Build, Keys, Create API key. The secret is shown once.
+
+### 2. Edit `.env`
+
+The file already has these lines, so change them rather than adding new ones.
 
 ```
-ANTHROPIC_API_KEY=
 LLM_PROVIDER=anthropic
 DP_AGENT=1
+ANTHROPIC_API_KEY=your-anthropic-key
+FI_API_KEY=your-future-agi-key
+FI_SECRET_KEY=your-future-agi-secret
+MASK_TRACE_VALUES=false
 ```
 
-## Optional: Future AGI traces
+Keep keys only in `.env`. Never commit it or paste a key into a chat, issue or screenshot. `MASK_TRACE_VALUES=true` replaces supplier values with short hashes before export; `false` keeps them readable for a synthetic demonstration.
 
-On 23 December 2026 one rule-only demonstration run exported 44 spans and Future AGI's collector accepted them.
+### 3. Run and check
 
-1. Create an account at [app.futureagi.com](https://app.futureagi.com), then go to Build, Keys, Create API key. The secret is shown once.
-2. Put `FI_API_KEY` and `FI_SECRET_KEY` in `.env` and restart the API. Settings should show tracing as connected.
-3. Run the demonstration, then look for the `decisionproof-ai` project in Future AGI.
+1. Stop the API and start it again, so that it reads the new `.env`.
+2. Open Settings in the app. Future AGI tracing should show as connected.
+3. Start the demonstration afresh. The review can take up to a minute.
+4. In Future AGI, open the `decisionproof-ai` project under Tracing and pick the newest `agent.analyse` trace. It should contain `agent.investigate`, with `llm.agent_turn` steps inside.
 
-Set `MASK_TRACE_VALUES=true` to replace supplier values with short hashes before export. More in [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md).
+A result that needs a person's review can be normal, because the agent is allowed to hold a decision. More in [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md).
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| `The term 'run:' is not recognized` | Copy only the command, without the words before it. |
+| Python reports a missing module | Run `.\update.ps1`, then start the API again. |
+| Settings does not show tracing as connected | Check both Future AGI keys in `.env` and restart the API. |
+| The second review did not finish | Check the Anthropic key and credit, then the error in the `llm.agent_turn` step or the API window. |
+| A new setting has no effect | Restart the API; it reads `.env` only when it starts. |
 
 ## Check it
 
