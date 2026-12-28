@@ -33,7 +33,7 @@ Supplier documents are written by parties who benefit from a favourable decision
 | HTTP headers | API: nosniff, no-referrer, DENY framing, no-store. Web: Content-Security-Policy, nosniff, no-referrer | `test_security_headers` |
 | Secrets | Keys only from environment; `.env` git-ignored; nothing sent to the browser except the API URL | Review of repository |
 | Trace masking | `MASK_TRACE_VALUES=true` hashes supplier names and document names in span attributes | Code review only |
-| Dependency scanning | npm audit and pip-audit run in the build; results in docs/QUALITY_CHECKS.md | Manual run, not yet in CI |
+| Dependency scanning | npm audit and pip-audit, run by hand | Manual run, not yet in CI |
 | No outbound messages | Supplier communication is a sandbox inbox | By design |
 
 ## Recommendations before real use

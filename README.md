@@ -14,6 +14,10 @@ Four suppliers bid for a three-year data platform. Supplier D looks cheapest at 
 
 None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and you can type any value for D's migration and watch the decision move. A buyer can also upload their own quotes.
 
+## How it avoids hallucination
+
+No language model produces a number that drives the decision. A cost counts only when its clause states one firm price for one named cost; ranges, unit rates, conditions and partial terms become clarification questions. Every counted figure must be found at its cited location, and an independent challenger re-reads each cited passage and can block approval. Missing costs stay unknown, never zero, and no winner is named while one of them could change it. Instructions hidden in a document are recorded and never obeyed.
+
 ## What the results do not show
 
 - The review agent has never run with a real model.
@@ -34,7 +38,7 @@ apps/web          Next.js interface          apps/api        FastAPI workflow, g
 agents/           requirements, extraction, verification, challenger, clarification
 packages/         evidence-engine, financial-engine, decision-engine, ui
 evaluations/      labelled scenarios, runner, Future AGI evaluator, results
-demo/             synthetic supplier documents and presenter scripts
+demo/             synthetic supplier documents
 infrastructure/   Dockerfiles            tests/          pytest and Playwright        docs/
 ```
 
@@ -42,7 +46,7 @@ infrastructure/   Dockerfiles            tests/          pytest and Playwright  
 
 All install, usage and test steps are in [SETUP.md](SETUP.md).
 
-Test results from the build are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+Evaluation results are in [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
 
 ## Future AGI
 
@@ -52,20 +56,18 @@ Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI tra
 
 | Topic | File |
 | --- | --- |
-| Product requirements | [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Decision engine | [docs/DECISION_ENGINE.md](docs/DECISION_ENGINE.md) |
-| Agent workflows | [docs/AGENT_WORKFLOWS.md](docs/AGENT_WORKFLOWS.md) |
+| Workflow and approval gates | [docs/AGENT_WORKFLOWS.md](docs/AGENT_WORKFLOWS.md) |
 | Data model | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |
 | API | [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) (live OpenAPI at `/api/docs`) |
 | Design system | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) |
 | Security and privacy | [docs/SECURITY.md](docs/SECURITY.md), [docs/PRIVACY.md](docs/PRIVACY.md) |
 | Evaluation | [docs/EVALUATION_METHODOLOGY.md](docs/EVALUATION_METHODOLOGY.md), [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md) |
-| Competitors and innovation | [docs/COMPETITOR_ANALYSIS.md](docs/COMPETITOR_ANALYSIS.md), [docs/INNOVATION.md](docs/INNOVATION.md) |
-| Demo and judging | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md), [docs/JUDGES_QA.md](docs/JUDGES_QA.md), [docs/HACKATHON_SUBMISSION.md](docs/HACKATHON_SUBMISSION.md) |
-| Deployment and release | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
-| Build log, decisions and defects | [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) |
-| Quality, security and privacy checks | [docs/QUALITY_CHECKS.md](docs/QUALITY_CHECKS.md) |
+| Start-here walkthrough | [docs/FIRST_PURCHASE.md](docs/FIRST_PURCHASE.md) |
+| Commercial replay checks | [docs/COMMERCIAL_REPLAY.md](docs/COMMERCIAL_REPLAY.md) |
+| Deployment | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Future AGI tracing | [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md) |
 
 ## Licence
 

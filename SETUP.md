@@ -89,8 +89,6 @@ The app stores data in SQLite by default. No keys are needed. All organisations,
 4. Approve the drafted question, then use the simulated supplier reply. A range is not accepted as a price; a firm figure changes the decision.
 5. Switch to Daniel Okafor, the approver, to approve the award.
 
-The 2 to 3 minute presentation script is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
-
 ## Optional: the review agent and Claude
 
 The agent has been tested only with scripted stand-ins. It has never been run with a real model.

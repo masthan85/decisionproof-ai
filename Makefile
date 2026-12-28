@@ -14,5 +14,3 @@ eval:
 	$(PY) evaluations/scenarios.py && $(PY) evaluations/run.py --tag manual
 demo-docs:
 	$(PY) demo/generate.py
-security:
-	@echo "Runs the design-system secret scan against this repository; see docs/QUALITY_CHECKS.md"
