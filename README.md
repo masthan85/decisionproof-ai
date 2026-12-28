@@ -6,7 +6,7 @@
 
 DecisionProof reads the quotes, cites every figure, and keeps an unknown cost unknown. What makes it different is that it works out the figure that would change the decision and asks only for that.
 
-Built for Future AGI Hacks (Track 01). All organisations, people and documents in this repository are synthetic.
+Built for Future AGI Hacks (Track 01, Real business problems). All organisations, people and documents in this repository are synthetic.
 
 ## What it does, in one example
 
@@ -19,6 +19,7 @@ None of these results are hardcoded. They are computed from the five files in `d
 - The review agent has never run with a real model.
 - The 60 frozen comparison cases were written by Claude, have not yet been checked by a person, and have not been scored.
 - The older scenario sets were used to improve the engine, so later runs on them do not measure new wording. First runs on unseen wording matched far less often: see [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+- On the first run of 100 new synthetic clauses, 2 of 14 verified recommendations were wrong. The rules were then fixed, so that set no longer tests unseen wording.
 - Nothing has been tried on real supplier documents or with a real buyer.
 - Future AGI evaluations have not been run. Trace export was accepted by Future AGI for one rule-only run, with no model spans.
 

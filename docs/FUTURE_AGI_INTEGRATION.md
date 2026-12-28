@@ -8,7 +8,7 @@
 | Export of traces to Future AGI | Accepted by the collector on 23 December 2026 (44 spans, rule-only run); the owner confirmed the run appears in the dashboard | `fi_instrumentation.register(project_type=ProjectType.OBSERVE)` when `FI_API_KEY` and `FI_SECRET_KEY` are set |
 | Local trace store and viewer | Implemented and tested | Agent trace screen, `GET /api/traces` |
 | `ai-evaluation` faithfulness (local engine) | Implemented and run | `evaluations/run.py`; results in `evaluations/results/final.json` |
-| Cloud evaluators | Not run (no keys) | |
+| Cloud evaluators | Not run | |
 
 The first attempt with real keys failed: registration passed a project version name, which Future AGI refuses for an Observe project, so nothing could ever have been exported. The app carried on tracing locally and said so on the Settings screen. Fixed the same day, with a test.
 
@@ -46,8 +46,8 @@ Every span carries the workflow version, event id, latency and a status. Each st
 1. Follow the Future AGI steps in [SETUP.md](../SETUP.md).
 2. In the project, find the `agent.analyse` trace for the first analysis and the one triggered by Supplier D's reply.
 3. Run `python evaluations/run.py --tag with-keys` and attach the evaluation output.
-4. Screenshot the trace and evaluation views for the submission. Until this is done, the submission must describe Future AGI export as configured but unverified.
+4. Screenshot the trace and evaluation views for the submission. A rule-only export was accepted on 23 December 2026; model spans and cloud evaluations are still unverified.
 
-## The fix found through evaluation
+## A fix found by our own evaluation
 
-The required "fix found by trace or eval" is D-009: the first held-out evaluation run showed five scenarios blocked because "covered within the subscription" was not read as included. Before the fix, such a cost appears in the product as unknown, and the decision falls to "Insufficient evidence". A first version of the fix changed extraction only, and the next evaluation run showed 24 inclusion lines failing the provenance gate, because the gate used its own, narrower wording list. Both now share one definition. The fix and the rerun are in `DEVELOPMENT_PROGRESS.md` and `EVALUATION_RESULTS.md`.
+The bonus asks for a fix made because a Future AGI trace or eval showed a fault. There is none yet. D-009 was found by this repository's own scenario runner: the first held-out evaluation run showed five scenarios blocked because "covered within the subscription" was not read as included. Before the fix, such a cost appears in the product as unknown, and the decision falls to "Insufficient evidence". A first version of the fix changed extraction only, and the next evaluation run showed 24 inclusion lines failing the provenance gate, because the gate used its own, narrower wording list. Both now share one definition. The fix and the rerun are in `DEVELOPMENT_PROGRESS.md` and `EVALUATION_RESULTS.md`.

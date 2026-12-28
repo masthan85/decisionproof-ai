@@ -15,7 +15,7 @@ Before recording: start the API and web app, sign in as Priya Shah. Use a 1440 p
 | 1:55 | Guided demonstration panel | Choose "Reply with a range", then "Reply £7,500" (labelled simulated sandbox replies) | "A range is not a price, so it asks again. A firm price is used." |
 | 2:05 | Decision as Daniel | Show version 2 | "D's migration went from unknown to £7,500, D totals £152,500, and A is now a verified recommendation, £2,500 cheaper." |
 | 2:20 | Report and approval (button under the verdict) | Approve the award | "The approver signs off this exact version. If it had changed, the approval would be refused." |
-| 2:30 | Decision, then Reliability | Open "Checks and agent activity", scroll | "Every step traced for Future AGI, and on scenario sets it had never seen it made zero unsafe recommendations. DecisionProof tells you what would have to be true for your recommendation to be wrong." |
+| 2:30 | Decision, then Reliability | Open "Checks and agent activity", scroll | "Every step is traced for Future AGI, and we publish our first-run results, including the mistakes. DecisionProof tells you what would have to be true for your recommendation to be wrong." |
 | 2:45 | | End | |
 
 ## Storyboard

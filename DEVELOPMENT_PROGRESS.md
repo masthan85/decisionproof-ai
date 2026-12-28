@@ -151,3 +151,6 @@ Later on 22 December: the owner chose to go ahead without a model. Plan Task 6 (
 
 Design: docs/superpowers/specs/2026-12-23-quiet-paper-ui-design.md. New colours and Geist fonts, a five-step menu inside a purchase, and a shorter Decision screen. Engines and API unchanged. Browser tests ran in installed Chrome on Windows against local servers. The sign-in visual baseline exists for Linux only, so that comparison was not made and the Linux image is now out of date. Firefox and WebKit not run. Uberdesigner's terms for using their look in a public repository are unchecked.
 
+## 28 December 2026 | Submission documents (branch fix/submission-docs)
+
+Checked against the official participant guide. Corrected the track name, replaced claims of no unsafe recommendations with the 100-clause first-run result, separated our own test findings from Future AGI evidence, and updated statements that predated the 23 December trace export. Documents only. Still open: repository visibility, licence, video, Future AGI screenshots and evaluations, a live model run.

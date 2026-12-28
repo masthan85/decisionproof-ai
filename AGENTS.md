@@ -4,7 +4,7 @@ Read this file and DEVELOPMENT_PROGRESS.md at the start of every session. Update
 
 ## Project
 
-DecisionProof AI, an entry for Future AGI Hacks (Track 01, agents that don't hallucinate). It turns mixed supplier documents into cited cost lines, keeps unknown costs unknown, computes the break-even figure that would change the decision, asks only questions that matter, and binds human approval to a decision version.
+DecisionProof AI, an entry for Future AGI Hacks (Track 01, Real business problems; the theme for every track is agents that don't hallucinate). It turns mixed supplier documents into cited cost lines, keeps unknown costs unknown, computes the break-even figure that would change the decision, asks only questions that matter, and binds human approval to a decision version.
 
 - Primary repository: https://github.com/masthan85/decisionproof-ai (private; do not change visibility without the owner's approval).
 - Engineering foundation: the owner's private design system, version 5.0 (not public; never link or name it in public files). Use its process and checks; never copy its code, styles, assets or proprietary material into this repository, never add a dependency on it, and never modify it.
