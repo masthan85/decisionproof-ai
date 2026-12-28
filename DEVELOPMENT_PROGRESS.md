@@ -154,3 +154,7 @@ Design: docs/superpowers/specs/2026-12-23-quiet-paper-ui-design.md. New colours 
 ## 28 December 2026 | Submission documents (branch fix/submission-docs)
 
 Checked against the official participant guide. Corrected the track name, replaced claims of no unsafe recommendations with the 100-clause first-run result, separated our own test findings from Future AGI evidence, and updated statements that predated the 23 December trace export. Documents only. Still open: repository visibility, licence, video, Future AGI screenshots and evaluations, a live model run.
+
+## 28 December 2026 | Agent trace (branch feat/agent-trace-io)
+
+The `agent.investigate` span now records its input and output, masked when masking is on. Two tests added with a scripted client. No live model call.

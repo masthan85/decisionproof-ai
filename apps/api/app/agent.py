@@ -238,8 +238,10 @@ def investigate(a, docs, months: int, event: int | None, client, history: list[d
         return AgentResult("skipped")
     run = _Run(a, docs, history, months, names or {})
     result = run.result
-    messages = [{"role": "user", "content": _brief(a, months, history)}]
+    brief = _brief(a, months, history)
+    messages = [{"role": "user", "content": brief}]
     with span("agent.investigate", "AGENT", event, **{"llm.model_name": llm.MODEL}) as root:
+        root.set_attribute("input.value", mask(brief))
         try:
             result.status = "incomplete"
             deadline = time.monotonic() + DEADLINE_SECONDS
@@ -276,6 +278,9 @@ def investigate(a, docs, months: int, event: int | None, client, history: list[d
             root.set_attribute("decisionproof.error_category", type(exc).__name__)
         root.set_attribute("decisionproof.agent_status", result.status)
         root.set_attribute("decisionproof.agent_turns", result.turns)
+        root.set_attribute("output.value", mask(json.dumps(
+            {"status": result.status, "leads": result.leads, "concerns": result.concerns,
+             "questions": result.questions}, ensure_ascii=False)))
     return result
 
 

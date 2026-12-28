@@ -37,7 +37,7 @@ Span kinds follow Future AGI's conventions through the `fi.span.kind` attribute.
 | `tool.what_if` | TOOL | Number of overrides (values are not stored) |
 | `llm.*` | LLM | Model, tokens and estimated cost, only if a model is configured |
 
-With `DP_AGENT=1` there are also `agent.investigate`, `llm.agent_turn` and `tool.<name>` spans. These have only been produced with a scripted stand-in for the model. The `agent.investigate` span records no input or output yet.
+With `DP_AGENT=1` there are also `agent.investigate`, `llm.agent_turn` and `tool.<name>` spans. These have only been produced with a scripted stand-in for the model. The `agent.investigate` span records the brief given to the model and what was accepted from it (status, leads, concerns and draft questions), both masked when `MASK_TRACE_VALUES` is on.
 
 Every span carries the workflow version, event id, latency and a status. Each step span wraps the actual work (they were empty markers before the independent review's finding 11). The local trace store records `export_configured`, meaning Future AGI export was set up when the span ended; it does not confirm delivery. Set `MASK_TRACE_VALUES=true` to replace supplier values with short hashes before export.
 
