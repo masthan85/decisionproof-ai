@@ -14,5 +14,3 @@ eval:
 	$(PY) evaluations/scenarios.py && $(PY) evaluations/run.py --tag manual
 demo-docs:
 	$(PY) demo/generate.py
-skill:
-	$(PY) scripts/build_skill.py

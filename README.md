@@ -31,10 +31,6 @@ No language model produces a number that drives the decision. A cost counts only
 
 With `DP_AGENT=1` and a Claude API key, a tool-using agent reads the passages after the rules have run. It can note a possible price, draft a question or hold a result for a person. It cannot change a figure or name a winner. It is off by default, and it has only been tested against scripted stand-ins: **no live model call has been made**, so nothing here shows how well it works. `evaluations/compare.py` is ready to compare a single prompt, the rules and rules with the agent on 60 frozen cases; that comparison has not been run.
 
-## The skill
-
-[`skills/decisionproof`](skills/decisionproof/SKILL.md) packages the method for coding agents: cite a line for every price, then run a checker that rejects what the line does not state firmly. It is separate from the application, needs only Python and no key. Build the ZIP with `python scripts/build_skill.py`; the listing copy is in [`agensi/`](agensi/listing.md).
-
 ## Repository layout
 
 ```
@@ -42,9 +38,8 @@ apps/web          Next.js interface          apps/api        FastAPI workflow, g
 agents/           requirements, extraction, verification, challenger, clarification
 packages/         evidence-engine, financial-engine, decision-engine, ui
 evaluations/      labelled scenarios, runner, Future AGI evaluator, results
-demo/             synthetic supplier documents and presenter scripts
-infrastructure/   Dockerfiles            tests/          pytest and Playwright
-skills/           standalone skill       agensi/         marketplace listing          docs/
+demo/             synthetic supplier documents
+infrastructure/   Dockerfiles            tests/          pytest and Playwright        docs/
 ```
 
 ## Install and use
@@ -69,6 +64,8 @@ Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI tra
 | Design system | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) |
 | Security and privacy | [docs/SECURITY.md](docs/SECURITY.md), [docs/PRIVACY.md](docs/PRIVACY.md) |
 | Evaluation | [docs/EVALUATION_METHODOLOGY.md](docs/EVALUATION_METHODOLOGY.md), [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md) |
+| Start-here walkthrough | [docs/FIRST_PURCHASE.md](docs/FIRST_PURCHASE.md) |
+| Commercial replay checks | [docs/COMMERCIAL_REPLAY.md](docs/COMMERCIAL_REPLAY.md) |
 | Deployment | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | Future AGI tracing | [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md) |
 
