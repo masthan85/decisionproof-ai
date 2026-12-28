@@ -11,7 +11,7 @@ function Invoke-Step([string]$Name, [scriptblock]$Command) {
 
 Invoke-Step "Getting the latest code" { git pull --ff-only }
 
-if (-not (Test-Path .venv\Scripts\python.exe)) {
+if (-not (Test-Path .\.venv\Scripts\python.exe)) {
     Invoke-Step "Creating the Python environment" { python -m venv .venv }
 }
 
@@ -19,10 +19,10 @@ if (-not (Test-Path .venv\Scripts\python.exe)) {
 $list = ".requirements-app.tmp"
 try {
     Get-Content requirements-local.txt | Where-Object { $_ -notmatch "evaluations/" } | Set-Content $list
-    Invoke-Step "Installing Python packages" { .venv\Scripts\python -m pip install --quiet -r $list }
+    Invoke-Step "Installing Python packages" { .\.venv\Scripts\python.exe -m pip install --quiet -r $list }
 }
 finally {
-    Remove-Item $list -ErrorAction SilentlyContinue
+    Remove-Item $list -Force -ErrorAction SilentlyContinue
 }
 
 Invoke-Step "Installing web packages" { npm ci }
