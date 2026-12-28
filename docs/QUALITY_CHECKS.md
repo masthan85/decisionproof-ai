@@ -47,7 +47,7 @@ Capabilities applied across the build:
 | Component | Licence | Assessment |
 | --- | --- | --- |
 | Most Python and npm dependencies | MIT, Apache-2.0, BSD, ISC, PSF, MPL-2.0 | Compatible with any repository licence |
-| **PyMuPDF** (PDF reading and page rendering, plus its helper packages) | **AGPL-3.0 or Artifex commercial licence** | **Decision needed.** A network service built on AGPL code must offer its complete source to users. Options: license this repository AGPL-3.0 (no code change), buy a commercial licence, or replace PyMuPDF with pdfplumber (MIT) and pypdfium2 (Apache-2.0/BSD), which would need the PDF reader and hidden-text detection rewritten and retested |
+| **PyMuPDF** (PDF reading and page rendering, plus its helper packages) | **AGPL-3.0 or Artifex commercial licence** | **Decided 28 December 2026:** this repository is licensed AGPL-3.0-only. A hosted copy must offer its users the source of the version they are using |
 | psycopg and psycopg-binary | LGPL-3.0 | Used as an unmodified library; acceptable |
 | sharp's bundled libvips (optional Next.js image optimiser, unused) | LGPL-3.0 | Not used by the application |
 | Levenshtein (pulled in by ai-evaluation) | GPL-2.0-or-later | Evaluation-only, not in the API image; acceptable for development use, review before redistributing an evaluation image |
