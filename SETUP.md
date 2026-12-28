@@ -43,6 +43,22 @@ cp .env.example .env
 
 `make setup` includes the evaluation package.
 
+## After pulling new code
+
+On Windows, stop the API and the web app, then run one script. It pulls the code and installs the packages it lists, at the listed versions.
+
+```powershell
+.\update.ps1
+```
+
+If Windows blocks the script, run it this way instead. This allows it for that one run only.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\update.ps1
+```
+
+On macOS or Linux, run `git pull` and then `make setup`.
+
 ## Start the app
 
 Use two terminals.
