@@ -6,7 +6,7 @@
 
 **Alternative line:** AI that proves why a decision deserves your trust.
 
-**Track:** 01, agents that don't hallucinate.
+**Track:** 01, Real business problems. The theme for every track is "AI agents hallucinate. Build ones that don't."
 
 **Stack:** Next.js 15, TypeScript, Tailwind 4; FastAPI, Pydantic, SQLAlchemy, Alembic; PostgreSQL or SQLite; PyMuPDF, openpyxl, python-docx, Tesseract; OpenTelemetry with Future AGI traceAI; Future AGI ai-evaluation; pytest and Playwright.
 
@@ -16,7 +16,7 @@ DecisionProof reads supplier quotes in PDF, Word, Excel, CSV and email, cites ev
 
 ## 150-word abstract
 
-Comparing supplier quotes is where procurement decisions quietly go wrong: costs sit in emails, prices are "to be confirmed", and headline figures mislead. General-purpose assistants make this worse by stating figures no document contains. DecisionProof is an agent workflow that turns mixed supplier documents into cited cost lines, verifies each citation at its page, cell or paragraph, and normalises every quote over the full contract term. Unknown costs stay unknown. Instead of guessing, the agent computes the break-even value at which each gap would change the winner, drafts a clarification only when the answer matters, and re-decides when the supplier replies. A deterministic engine does the arithmetic; an independent checker recalculates it another way. Every decision is versioned, every approval is bound to a version, and every step is traced for Future AGI. On first runs of synthetic scenario sets it had not seen, it made no unsafe recommendations; where it did not understand wording, it withheld a recommendation instead of guessing.
+Comparing supplier quotes is where procurement decisions quietly go wrong: costs sit in emails, prices are "to be confirmed", and headline figures mislead. AI assistants can invent figures. DecisionProof is an agent workflow that turns mixed supplier documents into cited cost lines, verifies each citation at its page, cell or paragraph, and normalises every quote over the full contract term. Unknown costs stay unknown. Instead of guessing, the agent computes the break-even value at which each gap would change the winner, drafts a clarification only when the answer matters, and re-decides when the supplier replies. A deterministic engine does the arithmetic; an independent checker recalculates it another way. Approvals are bound to a decision version, and every step is traced for Future AGI. New synthetic wording can still catch it out: on 100 unseen clauses, 2 of 14 verified recommendations were wrong before fixes.
 
 ## Three lines for the video
 
@@ -36,11 +36,16 @@ DecisionProof does not let a language model produce any number that drives the d
 
 - Spans for every agent, tool and guardrail step with OpenTelemetry and Future AGI span kinds, viewable on the Agent trace screen (screenshots in `docs/screenshots`).
 - Future AGI `ai-evaluation` faithfulness run on 137 explanation sentences (mean 0.585, with its limits documented).
-- Fixes found by evaluation: D-009, D-010, D-021 and D-022, with every before-and-after run kept in `evaluations/results` and summarised in `docs/EVALUATION_RESULTS.md`.
 - An independent review that found real defects, and the fixes (docs/reviews, DEVELOPMENT_PROGRESS.md D-014 to D-020).
 - A rule-only demonstration run exported 44 spans on 23 December 2026 and the collector accepted them. The first attempt showed that registration had been refused all along; fixed in `apps/api/app/tracing.py`.
 - The run appears in project `decisionproof-ai`.
 - **Still needed from the author:** capture screenshots of it.
+
+**Not yet met for the bonus:** a fix made because a Future AGI trace or eval showed a fault, and a trace of a full run that includes model spans.
+
+## Fixes found by our own tests
+
+D-009, D-010, D-021 and D-022 were found by this repository's scenario runner (`evaluations/run.py`), not by Future AGI. Before-and-after runs are kept in `evaluations/results` and summarised in `docs/EVALUATION_RESULTS.md`.
 
 ## Agent review (say exactly this much)
 
@@ -60,4 +65,4 @@ Before the build: idea research and a scored shortlist, and six clickable mock s
 
 ## Checklist for the form
 
-Public GitHub repository with README and setup steps · 2 to 3 minute video (see `DEMO_SCRIPT.md`) · track and stack (above) · Future AGI screenshots (needs keys) · hallucination paragraph (above).
+Public GitHub repository with README and setup steps · 2 to 3 minute video (see `DEMO_SCRIPT.md`) · track and stack (above) · Future AGI trace and evaluation screenshots (still to capture) · hallucination paragraph (above).

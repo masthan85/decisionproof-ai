@@ -21,6 +21,8 @@ The figures that measure the engine on wording it had not seen are the **first r
 
 In every first run, when the engine did not understand a phrasing it withheld a recommendation rather than choosing wrongly. That is the intended failure mode, but it also shows recall on new wording is the main weakness, and real documents will contain wording we have not seen.
 
+The table above covers the 15 December sets only. A later set of 100 new clauses, scored under the firm-price award policy, did produce wrong recommendations on its first run: 78 of 100 matched, 2 of 14 verified recommendations were wrong and 5 expected abstentions were missed. After the rules were adapted all 100 match, so that result is no longer a test on unseen wording. Details are in [reviews/REMEDIATION.md](reviews/REMEDIATION.md).
+
 The independent review (docs/reviews/INDEPENDENT_REVIEW_2026-12-15.md) found that the version evaluated in runs 1 to 6 **did** count some qualified figures as firm prices (for example "not included", "per user per month", "between £3,000 and £9,000"). Our own scenarios never used that wording, which is why runs 1 to 6 reported 0 unsafe recommendations. The adversarial split and 32 adversarial tests were added because of this.
 
 ## Clean first runs from the original build
@@ -78,4 +80,6 @@ Final run (unchanged since run 6, same 40 development scenarios): 137 explanatio
 ## Not run
 
 - Language-model baseline (no API key).
-- Future AGI cloud evaluators and trace export (no keys).
+- Future AGI cloud evaluators (no keys).
+
+Trace export was also not run on 15 December. Future AGI's collector accepted it on 23 December; see [FUTURE_AGI_INTEGRATION.md](FUTURE_AGI_INTEGRATION.md).
