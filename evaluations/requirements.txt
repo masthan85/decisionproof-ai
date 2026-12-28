@@ -1,4 +1,4 @@
 # Evaluation-only dependencies. Not installed in the API image.
 # ai-evaluation 1.1.0 (latest release) requires litellm <1.83 with openai <2, which carries published
-# advisories. It runs offline here (engine="local") on synthetic data; see docs/QUALITY_CHECKS.md.
+# advisories. It runs offline here (engine="local") on synthetic data.
 ai-evaluation==1.1.0

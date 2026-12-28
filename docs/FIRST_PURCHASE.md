@@ -27,7 +27,3 @@ The search uses simple keyword matching. Check the displayed product and quantit
 ## Local profiles
 
 Create a profile with a test username, display name, purpose and unique test password. These accounts use the local database and create separate buyer workspaces. They are available only while demo sign-in is enabled. Open My workspace to create a software or service purchase. No invitation, password recovery, account administration, supplier discovery or automatic quotation dispatch is included. Use the separate role demo for end-to-end multi-user approvals. Do not expose this development setup publicly.
-
-## Design review
-
-The original opening screen applied the shared palette, type and controls but made persona selection the main task. The new entry starts with the purchasing question, editable examples and direct product evidence. Demo roles are secondary. Profile setup is optional. Each business purchase can be resumed from the workspace by title, with a suggested next action.

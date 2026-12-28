@@ -1,12 +1,12 @@
 # Evaluation results
 
-**Current status.** See [remediation results and outstanding verification](reviews/REMEDIATION.md). The original build report below predates the firm-only award policy and optional model investigation. Earlier test counts do not certify this revision.
+**Current status.** The build report below predates the firm-price award policy and the optional model review. Its test counts do not certify the current code.
 
 ## 22 December 2026: rules only, no model
 
 No model was called, so there are no results for the agent or the single prompt. The 60 frozen cases in `evaluations/frozen/` have **not** been scored and their labels have not been checked by a person. The only check run was the rules on the 115 older cases that contain no estimated prices: 115 of 115 recommendations matched, with no wrong totals. Those cases were used while building the engine, so this is a regression check, not a measure of accuracy on new wording.
 
-All numbers below were produced by `evaluations/run.py` in the build environment on 15 December 2026. Raw outputs are in `evaluations/results/`. Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) first: it explains which changes were made after seeing results.
+All numbers below were produced by `evaluations/run.py` in the build environment on 15 December 2026. The last raw output is `evaluations/results/final.json`; earlier runs are summarised below. Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) first: it explains which changes were made after seeing results.
 
 ## Headline (read this first)
 
@@ -21,9 +21,9 @@ The figures that measure the engine on wording it had not seen are the **first r
 
 In every first run, when the engine did not understand a phrasing it withheld a recommendation rather than choosing wrongly. That is the intended failure mode, but it also shows recall on new wording is the main weakness, and real documents will contain wording we have not seen.
 
-The table above covers the 15 December sets only. A later set of 100 new clauses, scored under the firm-price award policy, did produce wrong recommendations on its first run: 78 of 100 matched, 2 of 14 verified recommendations were wrong and 5 expected abstentions were missed. After the rules were adapted all 100 match, so that result is no longer a test on unseen wording. Details are in [reviews/REMEDIATION.md](reviews/REMEDIATION.md).
+The table above covers the 15 December sets only. A later set of 100 new clauses, scored under the firm-price award policy, did produce wrong recommendations on its first run: 78 of 100 matched, 2 of 14 verified recommendations were wrong and 5 expected abstentions were missed. After the rules were adapted all 100 match, so that result is no longer a test on unseen wording.
 
-The independent review (docs/reviews/INDEPENDENT_REVIEW_2026-12-15.md) found that the version evaluated in runs 1 to 6 **did** count some qualified figures as firm prices (for example "not included", "per user per month", "between £3,000 and £9,000"). Our own scenarios never used that wording, which is why runs 1 to 6 reported 0 unsafe recommendations. The adversarial split and 32 adversarial tests were added because of this.
+An independent review on 15 December 2026 found that the version evaluated in runs 1 to 6 **did** count some qualified figures as firm prices (for example "not included", "per user per month", "between £3,000 and £9,000"). Our own scenarios never used that wording, which is why runs 1 to 6 reported 0 unsafe recommendations. The adversarial split and 32 adversarial tests were added because of this.
 
 ## Clean first runs from the original build
 
@@ -50,7 +50,7 @@ In run 1, the five wrong recommendations on the held-out split were all "no reco
 | 7 | Fail-safe extraction and independent challenger (review fixes) | Held-out | 31/40 | 31/40 | 95/117 | 11/12 |
 | 7 | | Second held-out | 24/40 | 24/40 | 118/118 | 10/10 |
 | 8 | D-021: the new rules had false positives ("at no extra charge") | All 160 | 160/160 | 160/160 | 471/471 | 47/47 |
-| 9a | Third held-out and adversarial splits added | | Scorer crashed on 10 scenarios (D-023); kept as run-9a | | | |
+| 9a | Third held-out and adversarial splits added | | Scorer crashed on 10 scenarios (D-023) | | | |
 | 9b | Scorer fixed | Third held-out | 21/40 | 21/40 | 77/128 | 9/17 |
 | 9b | | Adversarial | 48/60 | 48/60 | 108/173 | 6/18 |
 | 10 | D-022: "licensing", "no separate charge", pronoun reference | All 260 | 260/260 | 260/260 | 772/772 | 82/82 |

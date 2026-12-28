@@ -1,6 +1,6 @@
 # Future AGI integration
 
-**Current status.** See [remediation results and outstanding verification](reviews/REMEDIATION.md). The original build report below predates the firm-only award policy and optional model investigation. Earlier test counts do not certify this revision.
+**Current status.** No trace with model spans and no cloud evaluation has been recorded.
 
 | Capability | Status | Where |
 | --- | --- | --- |
@@ -50,4 +50,4 @@ Every span carries the workflow version, event id, latency and a status. Each st
 
 ## A fix found by our own evaluation
 
-The bonus asks for a fix made because a Future AGI trace or eval showed a fault. There is none yet. D-009 was found by this repository's own scenario runner: the first held-out evaluation run showed five scenarios blocked because "covered within the subscription" was not read as included. Before the fix, such a cost appears in the product as unknown, and the decision falls to "Insufficient evidence". A first version of the fix changed extraction only, and the next evaluation run showed 24 inclusion lines failing the provenance gate, because the gate used its own, narrower wording list. Both now share one definition. The fix and the rerun are in `DEVELOPMENT_PROGRESS.md` and `EVALUATION_RESULTS.md`.
+The bonus asks for a fix made because a Future AGI trace or eval showed a fault. There is none yet. D-009 was found by this repository's own scenario runner: the first held-out evaluation run showed five scenarios blocked because "covered within the subscription" was not read as included. Before the fix, such a cost appears in the product as unknown, and the decision falls to "Insufficient evidence". A first version of the fix changed extraction only, and the next evaluation run showed 24 inclusion lines failing the provenance gate, because the gate used its own, narrower wording list. Both now share one definition. The fix and the rerun are in `EVALUATION_RESULTS.md`.

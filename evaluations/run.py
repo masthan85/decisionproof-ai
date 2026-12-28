@@ -24,7 +24,6 @@ from app.orchestrator import DocInput, run  # noqa: E402
 from evidence_engine.readers import read_document  # noqa: E402
 from financial_engine.money import convert, find_money, fmt, q  # noqa: E402
 
-SAFE_STATES = {"insufficient_evidence", "human_review_required", "conflicting_evidence", "decision_sensitive"}
 
 
 def engine(sc, firm_only=False):
