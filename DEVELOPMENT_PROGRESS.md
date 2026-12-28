@@ -158,3 +158,7 @@ Checked against the official participant guide. Corrected the track name, replac
 ## 28 December 2026 | Licence (branch chore/agpl-licence)
 
 The owner chose AGPL-3.0-only in place of the MIT placeholder, matching PyMuPDF. LICENSE, README, package manifests, the licence review and the release checklist updated. No code change. Not legal advice; a hosted copy must offer its source (section 13).
+
+## 28 December 2026 | Agent trace (branch feat/agent-trace-io)
+
+The `agent.investigate` span now records its input and output, masked when masking is on. Two tests added with a scripted client. No live model call.

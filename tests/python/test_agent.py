@@ -6,8 +6,10 @@ import json
 from types import SimpleNamespace as NS
 
 import pytest
+from sqlalchemy import func
 
-from app import agent
+from app import agent, tracing
+from app.db import SessionLocal, TraceSpan
 from app.orchestrator import run
 from conftest import SUPPLIERS, text_doc
 
@@ -207,3 +209,31 @@ def test_review_stops_at_its_deadline(monkeypatch):
     result = agent.investigate(a, docs, 36, None, client, [])
     assert result.status == "incomplete" and len(client.requests) == 1
     assert json.loads(client.requests[0])["timeout"] <= 20
+
+
+def review_span(monkeypatch, masked: str):
+    """Run one review that drafts a question, and return the attributes of its parent span."""
+    monkeypatch.setenv("MASK_TRACE_VALUES", masked)
+    docs, a = case(UNSURE)
+    question = use("draft_question", supplier="Supplier D", category="migration",
+                   question="Please confirm one fixed figure for data migration.")
+    tracing.flush()
+    with SessionLocal() as db:
+        seen = db.query(func.max(TraceSpan.id)).scalar() or 0
+    agent.investigate(a, docs, 36, None, FakeClient([question]), [])
+    tracing.flush()
+    with SessionLocal() as db:
+        return db.query(TraceSpan).filter(TraceSpan.id > seen, TraceSpan.name == "agent.investigate").one().attributes
+
+
+def test_review_span_shows_what_went_in_and_what_came_out(client, monkeypatch):
+    attrs = review_span(monkeypatch, "false")
+    assert json.loads(attrs["input.value"])["term_months"] == 36
+    out = json.loads(attrs["output.value"])
+    assert out["status"] == "completed" and out["leads"] == [] and out["concerns"] == []
+    assert out["questions"][0]["supplier"] == "Supplier D"
+
+
+def test_review_span_is_masked_when_masking_is_on(client, monkeypatch):
+    attrs = review_span(monkeypatch, "true")
+    assert attrs["input.value"].startswith("masked:") and attrs["output.value"].startswith("masked:")
