@@ -162,3 +162,7 @@ The owner chose AGPL-3.0-only in place of the MIT placeholder, matching PyMuPDF.
 ## 28 December 2026 | Agent trace (branch feat/agent-trace-io)
 
 The `agent.investigate` span now records its input and output, masked when masking is on. Two tests added with a scripted client. No live model call.
+
+## 28 December 2026 | Update script (branch chore/update-script)
+
+`update.ps1` pulls the code and installs the listed packages on Windows. Run on Linux with PowerShell 7.4.6, with a stand-in for the Windows interpreter path: a clean install passed and a bad package stopped the script with exit code 1. Not run on Windows.
