@@ -13,24 +13,22 @@ This is the one place for install and usage steps. Run every command from the re
 ## Install on Windows
 
 ```powershell
-python -m venv .venv
-```
-
-```powershell
-.venv\Scripts\python -m pip install -e packages/evidence-engine -e packages/financial-engine -e packages/decision-engine -e agents/requirements -e agents/extraction -e agents/verification -e agents/challenger -e agents/clarification -r apps/api/requirements.txt -r apps/api/requirements-dev.txt
-```
-
-```powershell
-npm ci
+.\update.ps1
 ```
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Copy `.env.example` only once: running that command again replaces your `.env`, including your keys.
+The script creates the Python environment, installs the Python and web packages, and updates pip and npm. Copy `.env.example` only once: running that command again replaces your `.env`, including your keys.
 
-This installs everything needed to run the app and its tests. It leaves out the evaluation package. If you have Rust and want it, also run:
+If Windows blocks the script, run it this way instead. This allows it for that one run only.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\update.ps1
+```
+
+The evaluation package is left out. If you have Rust and want it, also run:
 
 ```powershell
 .venv\Scripts\python -m pip install -r evaluations/requirements.txt
@@ -57,13 +55,7 @@ git checkout main
 .\update.ps1
 ```
 
-The script pulls the code, updates pip and npm to their latest releases, and installs the project packages at the listed versions. If a pip or npm update fails, it warns you and carries on. If the pull changes the script itself, the new steps apply from the next run.
-
-If Windows blocks the script, run it this way instead. This allows it for that one run only.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\update.ps1
-```
+The script pulls the code before installing. If a pip or npm update fails, it warns you and carries on. If the pull changes the script itself, the new steps apply from the next run.
 
 On macOS or Linux, run `git pull` and then `make setup`.
 
@@ -121,11 +113,11 @@ FI_SECRET_KEY=your-future-agi-secret
 MASK_TRACE_VALUES=false
 ```
 
-Keep keys only in `.env`. Never commit it or paste a key into a chat, issue or screenshot. `MASK_TRACE_VALUES=true` replaces supplier values with short hashes before export; `false` keeps them readable for a synthetic demonstration.
+Keep keys only in `.env`, and never paste a key into a chat, issue or screenshot. `MASK_TRACE_VALUES=true` replaces supplier values with short hashes before export; `false` keeps them readable for a synthetic demonstration.
 
 ### 3. Run and check
 
-1. Stop the API and start it again, so that it reads the new `.env`.
+1. Stop the API and start it again. It reads `.env` only when it starts.
 2. Open Settings in the app. Future AGI tracing should show as connected.
 3. Start the demonstration afresh. The review can take up to a minute.
 4. In Future AGI, open the `decisionproof-ai` project under Tracing and pick the newest `agent.analyse` trace. It should contain `agent.investigate`, with `llm.agent_turn` steps inside.
@@ -140,7 +132,6 @@ A result that needs a person's review can be normal, because the agent is allowe
 | Python reports a missing module | Run `.\update.ps1`, then start the API again. |
 | Settings does not show tracing as connected | Check both Future AGI keys in `.env` and restart the API. |
 | The second review did not finish | Check the Anthropic key and credit, then the error in the `llm.agent_turn` step or the API window. |
-| A new setting has no effect | Restart the API; it reads `.env` only when it starts. |
 
 ## Check it
 
