@@ -11,7 +11,7 @@ Previous build evidence only. See [the remediation report](reviews/REMEDIATION.m
 
 For the author before making the repository public:
 
-- [ ] Confirm the licence (MIT is a placeholder choice)
+- [x] Licence chosen: AGPL-3.0-only
 - [ ] Run `git log` and a secret scanner over the full history before the first push
 - [ ] Add Future AGI keys, run the demo and evaluation, save platform screenshots
 - [ ] Optionally run the language-model baseline with a key
