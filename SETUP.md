@@ -45,7 +45,7 @@ cp .env.example .env
 
 ## After pulling new code
 
-On Windows, stop the API and the web app, then run one script. It pulls the code and installs the packages it lists, at the listed versions.
+On Windows, stop the API and the web app, then run one script. It pulls the code, updates pip and npm to their latest releases, and installs the project packages at the listed versions.
 
 ```powershell
 .\update.ps1
