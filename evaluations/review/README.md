@@ -12,4 +12,4 @@ Recovery requires initial abstention with incomplete cost followed by a correct 
 
 ## Subsequent runs
 
-See [remediation report](../../docs/reviews/REMEDIATION.md). Use --dataset audit100 for the separate 100-clause audit. The current default requires firm prices and uses version 2 for supplier replies. Use --budget for provisional costs and --same-version to reproduce the older version policy. JSON names distinguish baseline, first repair, budget refinement (blind_after), firm-only policy (blind_award) and newer replies (blind_final). Each first run preceded tuning on that dataset.
+Use --dataset audit100 for the separate 100-clause audit. The current default requires firm prices and uses version 2 for supplier replies. Use --budget for provisional costs and --same-version to reproduce the older version policy. JSON names distinguish baseline, first repair, budget refinement (blind_after), firm-only policy (blind_award) and newer replies (blind_final). Each first run preceded tuning on that dataset.

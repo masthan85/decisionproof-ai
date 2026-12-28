@@ -16,3 +16,4 @@ build/
 apps/api/data/
 .next-e2e/
 .requirements-app.tmp
+artifacts/

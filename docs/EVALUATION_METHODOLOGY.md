@@ -35,7 +35,7 @@ Expected state, in order: no complete supplier, or an incomplete supplier whose 
 ## Changes made after seeing results, disclosed
 
 1. **Label rules, after run 1.** The original labeller had no rule for currency conversion or rival estimates, so it expected "verified" where the engine (by its documented design) said "conditional" or "decision sensitive". Two rules were added to the labeller to match the documented product behaviour: a winner quoted in another currency is conditional on the exchange rate; a rival's estimate that could close the gap makes the decision sensitive. This is a change to what counts as correct, so run 1's results are kept unchanged in `evaluations/results/run-1-before-fixes.json`.
-2. **Engine fixes.** D-009 (wider "included" wording) and D-010 (thresholds against the cheapest complete rival). Both are recorded in `DEVELOPMENT_PROGRESS.md`.
+2. **Engine fixes.** D-009 (wider "included" wording) and D-010 (thresholds against the cheapest complete rival).
 3. **Faithfulness method.** See below.
 
 ## Future AGI evaluation
@@ -54,7 +54,7 @@ The local faithfulness score is reported as a weak signal, not as proof of corre
 
 ## Independent review
 
-A context-isolated reviewer with no part in the build tested the engine with its own phrasings and found that the version measured in runs 1 to 6 counted qualified figures as firm prices. Its 32 cases are now automated tests. The review is kept in docs/reviews.
+A context-isolated reviewer with no part in the build tested the engine with its own phrasings and found that the version measured in runs 1 to 6 counted qualified figures as firm prices. Its 32 cases are now automated tests.
 
 ## Limits
 

@@ -1,4 +1,4 @@
-"""Adversarial cases from the independent review (15 December 2026, docs/INDEPENDENT_REVIEW.md).
+"""Adversarial cases from the independent review (15 December 2026).
 
 Each case was written by the reviewer, not by the developer. The assertion is the safe outcome: a figure the
 wording does not support must never be counted as a firm price, and the result must not be "verified".

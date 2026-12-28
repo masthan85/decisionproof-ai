@@ -1,6 +1,6 @@
 # Evaluation results
 
-**Current status.** See [remediation results and outstanding verification](reviews/REMEDIATION.md). The original build report below predates the firm-only award policy and optional model investigation. Earlier test counts do not certify this revision.
+**Current status.** The build report below predates the firm-price award policy and the optional model review. Its test counts do not certify the current code.
 
 ## 22 December 2026: rules only, no model
 
@@ -21,9 +21,9 @@ The figures that measure the engine on wording it had not seen are the **first r
 
 In every first run, when the engine did not understand a phrasing it withheld a recommendation rather than choosing wrongly. That is the intended failure mode, but it also shows recall on new wording is the main weakness, and real documents will contain wording we have not seen.
 
-The table above covers the 15 December sets only. A later set of 100 new clauses, scored under the firm-price award policy, did produce wrong recommendations on its first run: 78 of 100 matched, 2 of 14 verified recommendations were wrong and 5 expected abstentions were missed. After the rules were adapted all 100 match, so that result is no longer a test on unseen wording. Details are in [reviews/REMEDIATION.md](reviews/REMEDIATION.md).
+The table above covers the 15 December sets only. A later set of 100 new clauses, scored under the firm-price award policy, did produce wrong recommendations on its first run: 78 of 100 matched, 2 of 14 verified recommendations were wrong and 5 expected abstentions were missed. After the rules were adapted all 100 match, so that result is no longer a test on unseen wording.
 
-The independent review (docs/reviews/INDEPENDENT_REVIEW_2026-12-15.md) found that the version evaluated in runs 1 to 6 **did** count some qualified figures as firm prices (for example "not included", "per user per month", "between £3,000 and £9,000"). Our own scenarios never used that wording, which is why runs 1 to 6 reported 0 unsafe recommendations. The adversarial split and 32 adversarial tests were added because of this.
+An independent review on 15 December 2026 found that the version evaluated in runs 1 to 6 **did** count some qualified figures as firm prices (for example "not included", "per user per month", "between £3,000 and £9,000"). Our own scenarios never used that wording, which is why runs 1 to 6 reported 0 unsafe recommendations. The adversarial split and 32 adversarial tests were added because of this.
 
 ## Clean first runs from the original build
 

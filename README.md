@@ -14,6 +14,10 @@ Four suppliers bid for a three-year data platform. Supplier D looks cheapest at 
 
 None of these results are hardcoded. They are computed from the five files in `demo/suppliers`, and you can type any value for D's migration and watch the decision move. A buyer can also upload their own quotes.
 
+## How it avoids hallucination
+
+No language model produces a number that drives the decision. A cost counts only when its clause states one firm price for one named cost; ranges, unit rates, conditions and partial terms become clarification questions. Every counted figure must be found at its cited location, and an independent challenger re-reads each cited passage and can block approval. Missing costs stay unknown, never zero, and no winner is named while one of them could change it. Instructions hidden in a document are recorded and never obeyed.
+
 ## What the results do not show
 
 - The review agent has never run with a real model.
@@ -27,6 +31,10 @@ None of these results are hardcoded. They are computed from the five files in `d
 
 With `DP_AGENT=1` and a Claude API key, a tool-using agent reads the passages after the rules have run. It can note a possible price, draft a question or hold a result for a person. It cannot change a figure or name a winner. It is off by default, and it has only been tested against scripted stand-ins: **no live model call has been made**, so nothing here shows how well it works. `evaluations/compare.py` is ready to compare a single prompt, the rules and rules with the agent on 60 frozen cases; that comparison has not been run.
 
+## The skill
+
+[`skills/decisionproof`](skills/decisionproof/SKILL.md) packages the method for coding agents: cite a line for every price, then run a checker that rejects what the line does not state firmly. It is separate from the application, needs only Python and no key. Build the ZIP with `python scripts/build_skill.py`; the listing copy is in [`agensi/`](agensi/listing.md).
+
 ## Repository layout
 
 ```
@@ -35,14 +43,15 @@ agents/           requirements, extraction, verification, challenger, clarificat
 packages/         evidence-engine, financial-engine, decision-engine, ui
 evaluations/      labelled scenarios, runner, Future AGI evaluator, results
 demo/             synthetic supplier documents and presenter scripts
-infrastructure/   Dockerfiles            tests/          pytest and Playwright        docs/
+infrastructure/   Dockerfiles            tests/          pytest and Playwright
+skills/           standalone skill       agensi/         marketplace listing          docs/
 ```
 
 ## Install and use
 
 All install, usage and test steps are in [SETUP.md](SETUP.md).
 
-Test results from the build are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
+Evaluation results are in [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md).
 
 ## Future AGI
 
@@ -52,20 +61,16 @@ Set `FI_API_KEY` and `FI_SECRET_KEY` and every run is traced with Future AGI tra
 
 | Topic | File |
 | --- | --- |
-| Product requirements | [docs/PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Decision engine | [docs/DECISION_ENGINE.md](docs/DECISION_ENGINE.md) |
-| Agent workflows | [docs/AGENT_WORKFLOWS.md](docs/AGENT_WORKFLOWS.md) |
+| Workflow and approval gates | [docs/AGENT_WORKFLOWS.md](docs/AGENT_WORKFLOWS.md) |
 | Data model | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |
 | API | [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) (live OpenAPI at `/api/docs`) |
 | Design system | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) |
 | Security and privacy | [docs/SECURITY.md](docs/SECURITY.md), [docs/PRIVACY.md](docs/PRIVACY.md) |
 | Evaluation | [docs/EVALUATION_METHODOLOGY.md](docs/EVALUATION_METHODOLOGY.md), [docs/EVALUATION_RESULTS.md](docs/EVALUATION_RESULTS.md) |
-| Competitors and innovation | [docs/COMPETITOR_ANALYSIS.md](docs/COMPETITOR_ANALYSIS.md), [docs/INNOVATION.md](docs/INNOVATION.md) |
-| Demo and judging | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md), [docs/JUDGES_QA.md](docs/JUDGES_QA.md), [docs/HACKATHON_SUBMISSION.md](docs/HACKATHON_SUBMISSION.md) |
-| Deployment and release | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
-| Build log, decisions and defects | [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) |
-| Quality, security and privacy checks | [docs/QUALITY_CHECKS.md](docs/QUALITY_CHECKS.md) |
+| Deployment | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Future AGI tracing | [docs/FUTURE_AGI_INTEGRATION.md](docs/FUTURE_AGI_INTEGRATION.md) |
 
 ## Licence
 
