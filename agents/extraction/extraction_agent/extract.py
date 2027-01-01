@@ -29,7 +29,8 @@ UNKNOWN = re.compile(r"\bto be confirmed\b|\bTBC\b|\bTBD\b|\bto be agreed\b|\baf
 PER_YEAR = re.compile(r"per\s+(year|annum)|\bannual(ly)?\b|\bp\.?a\.?\b|/\s?(yr|year)|\ba year\b|\byearly\b", re.I)
 PER_MONTH = re.compile(r"per\s+month|\bmonthly\b|/\s?(mo|month)\b|\bpcm\b|\ba month\b", re.I)
 ONE_TIME = re.compile(r"one[- ]?off|one[- ]?time|\bfixed\b|\bonce\b|\bsingle payment\b", re.I)
-TERM = re.compile(r"(\d{1,3})[- ]month|\bover (three|two|four|five|\d) years\b|\btotal contract value\b|\bfor the term\b|\bthree-year\b", re.I)
+TERM = re.compile(r"(\d{1,3})[- ]month|\b(?:over|for) (?:a )?(one|two|three|four|five|\d) years?\b|"
+                  r"\b(two|three|four|five|\d)-year\b|\btotal contract value\b|\bfor the term\b", re.I)
 ESTIMATE = re.compile(r"\bestimat\w*|\bapprox\w*|\bindicative\b|\baround\b|\bc\.\s?\d", re.I)
 OPTIONAL = re.compile(r"\boptional\b|\bif required\b|\badd-on\b", re.I)
 ESCALATION = re.compile(r"(?:increase|rise|uplift|escalat\w*)[^%]{0,30}?(\d{1,2}(?:\.\d+)?)\s?%", re.I)
@@ -41,7 +42,7 @@ DISCOUNT_FIGURE = re.compile(
 # A liability cap or turnover figure describes the supplier. It is a price only if the sentence says so.
 ABOUT_THE_SUPPLIER = re.compile(r"\b(?:liability|indemnity|turnover|revenue)\b", re.I)
 CHARGING = re.compile(r"\b(?:price[ds]?|fees?|costs?|charge[sd]?|pay\w*|invoice[sd]?|premium)\b", re.I)
-WORDS_YEARS = {"two": 2, "three": 3, "four": 4, "five": 5}
+WORDS_YEARS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 
 
 def categories_in(text: str) -> list[str]:
@@ -71,17 +72,14 @@ def basis_of(text: str) -> str:
 
 
 def stated_term_months(text: str) -> int | None:
-    m = TERM.search(text)
+    # "Total contract value £145,000 over three years": the length may follow another term phrase.
+    m = next((x for x in TERM.finditer(text) if any(x.groups())), None)
     if not m:
         return None
     if m.group(1):
         return int(m.group(1))
-    if m.group(2):
-        w = m.group(2).lower()
-        return 12 * (WORDS_YEARS.get(w) or int(w))
-    if "three-year" in m.group(0).lower():
-        return 36
-    return None
+    w = (m.group(2) or m.group(3) or "").lower()
+    return 12 * (WORDS_YEARS.get(w) or int(w)) if w else None
 
 
 PRONOUN = re.compile(r"^(?:it|this|these|they|that)\b", re.I)
@@ -269,7 +267,7 @@ def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry
         cat = "discount"
     status = "assumed" if "estimated" in quals else "verified"
     line = CostLine(supplier, cat, b, amount, money.currency, quals, _copy(ev),
-                    term_months=stated_term_months(text) if b == "per_term" else None,
+                    term_months=stated_term_months(text) if b != "one_time" else None,
                     escalation_pct=Decimal(esc.group(1)) if esc else None, status=status)
     if contextual:
         line.note = "Read as the answer to the clarification about this cost."
