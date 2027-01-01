@@ -169,6 +169,16 @@ class AuditHead(Base):
     mac: Mapped[str] = mapped_column(String(64))
 
 
+class TermReview(Base):
+    """The latest reading of contract terms for a purchase. Holds supplier quotations, so it goes with the event."""
+    __tablename__ = "term_reviews"
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), primary_key=True, autoincrement=False)
+    manifest: Mapped[str] = mapped_column(String(64))  # which documents were read
+    result: Mapped[dict] = mapped_column(JSON)
+    created_by: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class TraceSpan(Base):
     __tablename__ = "trace_spans"
     id: Mapped[int] = mapped_column(primary_key=True)

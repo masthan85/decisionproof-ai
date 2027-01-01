@@ -27,6 +27,10 @@ No language model produces a number that drives the decision. A cost counts only
 - Nothing has been tried on real supplier documents or with a real buyer.
 - Future AGI evaluations have not been run. Trace export was accepted by Future AGI for one rule-only run, with no model spans.
 
+## The contract terms agent (built, never run with a real model)
+
+On request, a model reads each supplier's documents and lists liability, renewal, notice, termination, exit fee and price increase clauses, each quoted from its source. Code refuses a quotation that is not there. It is advisory and changes no total or recommendation.
+
 ## The review agent (built, never run with a real model)
 
 With `DP_AGENT=1` and a Claude API key, a tool-using agent reads the passages after the rules have run. It can note a possible price, draft a question or hold a result for a person. It cannot change a figure or name a winner. It is off by default, and it has only been tested against scripted stand-ins: **no live model call has been made**, so nothing here shows how well it works. `evaluations/compare.py` is ready to compare a single prompt, the rules and rules with the agent on 60 frozen cases; that comparison has not been run.

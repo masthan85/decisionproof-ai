@@ -1,4 +1,5 @@
 "use client";
+import ContractTerms from "@/components/ContractTerms";
 import PurchaseSteps from "@/components/PurchaseSteps";
 import { use, useState } from "react";
 import Shell, { useUser } from "@/components/Shell";
@@ -81,6 +82,7 @@ export default function Documents({ params }: { params: Promise<{ id: string }> 
                 </select></label>))}</div>
           </section>
         )}
+        {data && <ContractTerms id={id} buyer={buyer} documents={data.document_list.length} />}
         {data && (
           <div className="sheet scroll-x">
             <table className="ledger">

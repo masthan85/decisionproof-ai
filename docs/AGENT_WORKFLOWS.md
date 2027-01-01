@@ -16,6 +16,12 @@ DecisionProof is a sequence of narrow agents, each a function with a clear input
 | 10. Supplier reply | Sandbox inbox (or the labelled simulated reply in the demo) | Reply text | New document version scoped to the question; re-analysis; decision version with change list; an earlier approval marked stale. A reply that is not a firm price (a range, a condition) leaves the cost unknown and drafts a follow-up question | |
 | 11. Award | Approver | Latest decision version | Approved, overridden (reason required) or rejected; stale versions refused | **Award approval** |
 
+## Contract terms agent
+
+Started by the buyer on the Supplier documents screen, outside the decision path. For each supplier, a model reads the visible passages of the latest documents and records liability caps, renewal, notice, termination, exit fees and price increases with one tool, `record_term`. Code refuses a quotation that is not in the cited passage, and drops a suggested question that names another supplier, compares offers or adds a figure. It changes no figure, state or winner, and sends nothing. At most four turns and 60 seconds for each supplier; an unfinished reading says so.
+
+The checks prove the words are in the document, not that the heading is right or that every term was found. `evaluations/contract_terms.py` scores it on twelve clauses written with the agent. It has not yet been run with a real model.
+
 ## Stopping rules
 
 - The decision stops at "Insufficient evidence" while any missing figure could change the winner. It never fills a gap with zero or an average.

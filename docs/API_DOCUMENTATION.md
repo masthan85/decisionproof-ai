@@ -17,6 +17,8 @@ FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/a
 | POST /api/events/{id}/suppliers `{name, organisation}` | buyer | Add a supplier |
 | PUT /api/events/{id}/suppliers/{name}/eligibility `{eligibility: confirmed, ineligible, unclear, not_checked; note}` | buyer | Record what was checked; re-analyses and marks an earlier award stale |
 | GET, POST /api/team `{username, password, name, role, supplier?}` | buyer of a local workspace | List or add colleagues; not available in the demonstration |
+| GET /api/events/{id}/terms | staff | Latest contract term reading, whether a model is configured and whether documents have changed since |
+| POST /api/events/{id}/terms | buyer | Run the contract terms agent; 409 without a Claude key |
 | GET /api/events/{id}/versions/{version}/replay | staff | Re-run a stored version and list any differences |
 | POST /api/events/{id}/documents (multipart: supplier, file) | buyer | Upload and read a document |
 | GET /api/documents/{id} | staff | Document passages with locators |

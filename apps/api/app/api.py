@@ -413,6 +413,18 @@ def analyse(event_id: int, user: User = Depends(current_user), db: Session = Dep
     return {"version": dv.version, "state": dv.state}
 
 
+@app.get("/api/events/{event_id}/terms")
+def contract_terms(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    return workflow.contract_terms_view(db, event_for(db, user, event_id))
+
+
+@app.post("/api/events/{event_id}/terms")
+def read_contract_terms(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    return workflow.read_contract_terms(db, user, event_for(db, user, event_id))
+
+
 class WhatIf(BaseModel):
     overrides: dict[str, str]
 
