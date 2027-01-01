@@ -19,6 +19,7 @@ from financial_engine.money import fmt, DEMO_RATES_TO_GBP
 from decision_engine.decision import Decision
 from financial_engine.normalise import SupplierCost
 from evidence_engine.types import CATEGORY_LABEL, CostLine
+from challenger_agent.reservations import reservation_in
 
 
 @dataclass
@@ -181,8 +182,26 @@ def _accounted(amount: Decimal, named: list[str], sentence: str, lines: list[Cos
     return False
 
 
-def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict[str, list[tuple[str, str]]]) -> list[Finding]:
-    """passages: supplier -> [(document name, visible passage text)]."""
+_EXTRA = re.compile(r"\b(?:additional|further|extra|also appl\w+|on top|surcharge|supplement)\b", re.I)
+# A price written with no currency, such as "a further 60,000 is payable" or "60k".
+_BARE_FIGURE = re.compile(r"(?<![£$€₹\d.,])\b(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s?[kK])\b(?![\d,]|\s?(?:GBP|USD|EUR|INR|"
+                          r"users|records|documents|transactions|rows|seats|devices)\b)")
+_MONEY_WORD = re.compile(r"\b(?:payable|fees?|charges?|costs?|priced?)\b", re.I)
+
+
+def _settled(named: list[str], version: int, sc: SupplierCost, lines: list[CostLine]) -> bool:
+    """A reservation is no longer open if its cost is already treated as a gap, or a later document priced it."""
+    comps = [sc.components.get(c) for c in named]
+    if not named or any(c is None for c in comps):
+        return False
+    return all(comp.term_amount is None
+               or any(l.category == cat and l.amount is not None and l.evidence and l.evidence.document_version > version
+                      for l in lines)
+               for cat, comp in zip(named, comps))
+
+
+def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict[str, list[tuple]]) -> list[Finding]:
+    """passages: supplier -> [(document name, visible passage text, document version)]."""
     from extraction_agent.extract import categories_in, segments
     from financial_engine.money import find_money, unreadable_amounts
 
@@ -226,29 +245,56 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                                        s, [lid], "independent re-reading"))
         # Figures in the supplier's documents that the comparison does not account for, or cannot read.
         own = [l for l in lines if l.supplier == s]
-        for doc, text in passages.get(s, []):
+        read = []  # (document, version, sentence, the costs it is about)
+        for doc, text, *rest in passages.get(s, []):
+            version = rest[0] if rest else 1
             previous: list[str] = []
             for sentence in segments(text):
                 named = categories_in(sentence) or (previous if _PRONOUN.match(sentence) else [])
                 previous = categories_in(sentence) or previous
-                if unreadable_amounts(sentence):
-                    out.append(Finding("unreadable_amount", "critical", "An amount cannot be read reliably",
-                                       f"{s}, {doc}: “{sentence[:160]}”. Confirm the figure in plain form, for example 30,000.",
-                                       s, [], "independent re-reading"))
+                read.append((doc, version, sentence, named))
+        newest = {}
+        for doc, version, _, _ in read:
+            newest[doc] = max(version, newest.get(doc, 0))
+        # A document replaced by a later one of the same name no longer speaks for the supplier.
+        read = [r for r in read if r[1] == newest[r[0]]]
+        seen: dict[tuple, int] = {}
+        for _, _, sentence, named in read:
+            for m in find_money(sentence):
+                for cat in named:
+                    seen[cat, abs(m.amount)] = seen.get((cat, abs(m.amount)), 0) + 1
+
+        for doc, version, sentence, named in read:
+            why = reservation_in(sentence)
+            if why and not _settled(named, version, sc, own):
+                out.append(Finding("reservation", "critical", "The supplier's wording qualifies its offer",
+                                   f"{s}, {doc}: “{sentence[:160]}” suggests that {why}.", s, [], "independent re-reading"))
+            if unreadable_amounts(sentence):
+                out.append(Finding("unreadable_amount", "critical", "An amount cannot be read reliably",
+                                   f"{s}, {doc}: “{sentence[:160]}”. Confirm the figure in plain form, for example 30,000.",
+                                   s, [], "independent re-reading"))
+                continue
+            bare = _BARE_FIGURE.search(sentence) if _MONEY_WORD.search(sentence) and not find_money(sentence) else None
+            if bare:
+                out.append(Finding("unused_figure", "critical", "A price in the documents is not used",
+                                   f"{s}, {doc}: “{sentence[:160]}” states {bare.group(0)} without a currency.",
+                                   s, [], "independent re-reading"))
+            # A conditional discount is reported and deliberately not applied.
+            if (_NOT_A_PRICE.search(sentence) or named == ["discount"]) and not _CHARGE.search(sentence):
+                continue
+            totals = {abs(comp.term_amount) for cat, comp in sc.components.items()
+                      if cat in named and comp.term_amount is not None}  # a cost restated over the whole term
+            for m in find_money(sentence):
+                # "An additional hosting charge" that matches a counted figure is a second charge, not a repeat.
+                extra = _EXTRA.search(sentence) and any(seen[cat, abs(m.amount)] > 1 for cat in named)
+                if m.amount == 0 or not extra and (abs(m.amount) in totals | {sc.known_total}
+                                                   or _accounted(m.amount, named, sentence, own)):
                     continue
-                # A conditional discount is reported and deliberately not applied.
-                if (_NOT_A_PRICE.search(sentence) or named == ["discount"]) and not _CHARGE.search(sentence):
-                    continue
-                totals = {abs(comp.term_amount) for cat, comp in sc.components.items()
-                          if cat in named and comp.term_amount is not None}  # a cost restated over the whole term
-                for m in find_money(sentence):
-                    if m.amount == 0 or abs(m.amount) in totals | {sc.known_total} or _accounted(m.amount, named, sentence, own):
-                        continue
-                    out.append(Finding("unused_figure", "critical", "A price in the documents is not used",
-                                       f"{s}, {doc}: “{sentence[:160]}” states {m.raw.strip()}, which is not part of the "
-                                       "counted total. Check it is not a competing or additional price.",
-                                       s, [], "independent re-reading"))
-                    break
+                out.append(Finding("unused_figure", "critical", "A price in the documents is not used",
+                                   f"{s}, {doc}: “{sentence[:160]}” states {m.raw.strip()}, which is not part of the "
+                                   "counted total. Check it is not a competing or additional price.",
+                                   s, [], "independent re-reading"))
+                break
     return out
 
 
