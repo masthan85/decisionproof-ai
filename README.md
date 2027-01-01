@@ -27,6 +27,10 @@ No language model produces a number that drives the decision. A cost counts only
 - Nothing has been tried on real supplier documents or with a real buyer.
 - Future AGI evaluations have not been run. Trace export was accepted by Future AGI for one rule-only run, with no model spans.
 
+## Before you approve
+
+The decision screen has a set of checks that use no model: what has and has not been verified, how far costs would have to move to change the winner, and where to negotiate. Each sentence of an explanation is also checked against the figures it rests on, which catches swapped suppliers and reversed thresholds that the local Future AGI faithfulness score did not.
+
 ## The contract terms agent (built, never run with a real model)
 
 On request, a model reads each supplier's documents and lists liability, renewal, notice, termination, exit fee and price increase clauses, each quoted from its source. Code refuses a quotation that is not there. It is advisory and changes no total or recommendation.

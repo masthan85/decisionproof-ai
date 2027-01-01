@@ -68,3 +68,19 @@ test("contract terms say plainly when no model is configured", async ({ page }, 
   await expect(terms).toContainText("The reading did not finish.");
   await terms.screenshot({ path: "test-results/contract-terms.png" });
 });
+
+test("the checks before approval show what is outstanding and what would change the answer", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desktop", "One browser is enough for this screen");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("button", { name: /Continue as Priya/ }).click();
+  await page.getByRole("button", { name: "Start the demonstration" }).click();
+  await page.waitForURL(/events\/\d+$/, { timeout: 60_000 });
+  const panel = page.getByRole("region", { name: "Before you approve" });
+  await panel.getByRole("button", { name: "Run the checks" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Not ready for approval yet.");
+  await expect(panel).toContainText("Mandatory requirements recorded: Needs attention");
+  await expect(panel).toContainText("Over other contract lengths:");
+  await panel.locator("summary").first().click();
+  await panel.screenshot({ path: "test-results/assurance.png" });
+});

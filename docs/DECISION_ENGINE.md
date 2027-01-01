@@ -63,6 +63,8 @@ The last three can also hold a sound quotation, for example one that states a su
 
 Nothing is "Verified" before the criteria are approved. Whether a supplier meets the mandatory requirements is recorded by a person on the Supplier documents screen; until then the result says it compares cost only. Quality scores for the weighted method are entered with the criteria.
 
+A price quoted for one contract length is not applied to another. "£150,000 for 36 months" or "over three years" is unknown over any other term, and a yearly or monthly rate agreed for a set period is unknown beyond it.
+
 ## Reproducing a decision
 
 Each version stores the criteria, eligibility, exchange rates and a fingerprint of the engine code. The History screen, or `GET /api/events/{id}/versions/{version}/replay`, runs it again from those inputs and names any difference. A stored agent review is reapplied, not re-run. The optional `DP_MODEL_REVIEW` step is not replayed.
