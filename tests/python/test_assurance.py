@@ -124,3 +124,32 @@ def test_checking_changes_nothing_and_suppliers_cannot_see_it(client, h):
     assert client.get(f"/api/events/{ev}", headers=h["buyer"]).json() == before
     supplier = next(k for k in h if k.startswith("Supplier"))
     assert client.get(url(ev), headers=h[supplier]).status_code in (403, 404)
+
+
+LONG = A + " Prices may increase at renewal."
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"eligibility": {"Supplier A": "unclear"}},
+    {"base": "EUR"},
+    {"a": LONG},
+    {"a": A + " All prices exclude VAT.", "b": B + " All prices include VAT."},
+])
+def test_other_engine_explanations_are_supported_too(kwargs):
+    docs = [text_doc("Supplier A", kwargs.pop("a", A)), text_doc("Supplier B", kwargs.pop("b", B))]
+    s = snapshot(run(docs, ["Supplier A", "Supplier B"], firm_only=True, approved_hash="x", current_hash="x", **kwargs))
+    assert explain.problems(s) == []
+
+
+def test_a_weighted_result_is_reported_as_not_checked(client, h):
+    an = run([text_doc("Supplier A", A), text_doc("Supplier B", B)], ["Supplier A", "Supplier B"], firm_only=True,
+             approved_hash="x", current_hash="x", mode="weighted", weights={"cost": 0.6, "quality": 0.4},
+             scores={"Supplier A": {"quality": 7}, "Supplier B": {"quality": 5}})
+    s = snapshot(an)
+    assert explain.applies(s) is False and explain.problems(s) == []
+
+
+def test_a_margin_rounded_a_penny_differently_is_still_supported():
+    docs = [text_doc("Supplier A", A), text_doc("Supplier B", A.replace("£30,000", "£40,000"))]
+    s = snapshot(run(docs, ["Supplier A", "Supplier B"], firm_only=True, approved_hash="x", current_hash="x", base="EUR"))
+    assert explain.problems(s) == []

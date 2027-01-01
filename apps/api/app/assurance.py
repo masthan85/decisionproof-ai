@@ -121,7 +121,9 @@ def _checks(db: Session, ev: Event, dv: DecisionVersion, terms: dict) -> list[di
                f"{len(counted) - len(unproved)} of {len(counted)} figures found at their cited place."),
         _check("challenge", "No critical finding is open", not critical, "; ".join(critical) or "None."),
         _check("explanation", "Explanation matches the figures", not unsupported,
-               "Not supported: " + " ".join(unsupported) if unsupported else "Every sentence follows from the stored figures."),
+               "Not supported: " + " ".join(unsupported) if unsupported else "Every sentence follows from the stored figures.")
+        if explain.applies(snap) else
+        _check("explanation", "Explanation matches the figures", None, "Not checked for weighted scoring.", required=False),
         _check("requirements", "Mandatory requirements recorded", not unchecked,
                "Not recorded for " + ", ".join(unchecked) + "." if unchecked else "Recorded for every supplier."),
         _check("replies", "No supplier reply awaited", not waiting,

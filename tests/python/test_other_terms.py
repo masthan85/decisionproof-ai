@@ -38,3 +38,22 @@ def test_a_yearly_rate_agreed_for_three_years_says_nothing_about_the_fourth():
     shorter = run(docs, ["Supplier A"], 24, firm_only=True, approved_hash="x", current_hash="x")
     assert not longer.costs["Supplier A"].complete
     assert shorter.costs["Supplier A"].known_total == 60000
+
+
+@pytest.mark.parametrize("sentence,total", [
+    ("Licence is £30,000 per year on a 12-month rolling contract.", 90000),
+    ("Licence is £90,000, payable within 1 month of order.", 90000),
+    ("Licence is £90,000 one-off with warranty for 1 year.", 90000),
+    ("Licence is £90,000 and this quotation is valid for 3 months.", 90000),
+])
+def test_other_periods_in_a_sentence_are_not_the_length_the_price_was_quoted_for(sentence, total):
+    docs = [text_doc("Supplier A", sentence + REST)]
+    a = run(docs, ["Supplier A"], 36, firm_only=True, approved_hash="x", current_hash="x")
+    assert a.costs["Supplier A"].complete and a.costs["Supplier A"].known_total == total
+
+
+@pytest.mark.parametrize("sentence", ["A 36-month licence costs £90,000.", "Licence is £90,000 for the initial 36-month term."])
+def test_a_length_that_does_describe_the_price_is_still_read(sentence):
+    docs = [text_doc("Supplier A", sentence + REST)]
+    a = run(docs, ["Supplier A"], 48, firm_only=True, approved_hash="x", current_hash="x")
+    assert not a.costs["Supplier A"].complete

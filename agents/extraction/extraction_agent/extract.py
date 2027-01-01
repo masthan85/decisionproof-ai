@@ -29,8 +29,15 @@ UNKNOWN = re.compile(r"\bto be confirmed\b|\bTBC\b|\bTBD\b|\bto be agreed\b|\baf
 PER_YEAR = re.compile(r"per\s+(year|annum)|\bannual(ly)?\b|\bp\.?a\.?\b|/\s?(yr|year)|\ba year\b|\byearly\b", re.I)
 PER_MONTH = re.compile(r"per\s+month|\bmonthly\b|/\s?(mo|month)\b|\bpcm\b|\ba month\b", re.I)
 ONE_TIME = re.compile(r"one[- ]?off|one[- ]?time|\bfixed\b|\bonce\b|\bsingle payment\b", re.I)
-TERM = re.compile(r"(\d{1,3})[- ]month|\b(?:over|for) (?:a )?(one|two|three|four|five|\d) years?\b|"
-                  r"\b(two|three|four|five|\d)-year\b|\btotal contract value\b|\bfor the term\b", re.I)
+# The length a price was quoted for. Other periods in the same sentence (a minimum or rolling contract, a
+# warranty, quote validity, payment days) say nothing about what the figure covers, so they are not matched.
+_COUNT = r"(?:one|two|three|four|five|\d{1,3})"
+_PRICED = r"(?:term\b|licen[cs]e|subscription|agreement|contract|total|price|period)"
+TERM = re.compile(
+    rf"(?<!minimum )(?<!min )\b(?P<span>{_COUNT})[- ](?P<span_unit>month|year) (?={_PRICED})|"
+    rf"(?<!valid )(?<!warranty )(?<!warranted )(?<!guaranteed )(?<!supported )"
+    rf"\b(?:over|for) (?:a |the )?(?:initial )?(?P<n>{_COUNT})[- ](?P<unit>month|year)s?\b|"
+    r"\btotal contract value\b|\bfor the term\b", re.I)
 ESTIMATE = re.compile(r"\bestimat\w*|\bapprox\w*|\bindicative\b|\baround\b|\bc\.\s?\d", re.I)
 OPTIONAL = re.compile(r"\boptional\b|\bif required\b|\badd-on\b", re.I)
 ESCALATION = re.compile(r"(?:increase|rise|uplift|escalat\w*)[^%]{0,30}?(\d{1,2}(?:\.\d+)?)\s?%", re.I)
@@ -76,10 +83,9 @@ def stated_term_months(text: str) -> int | None:
     m = next((x for x in TERM.finditer(text) if any(x.groups())), None)
     if not m:
         return None
-    if m.group(1):
-        return int(m.group(1))
-    w = (m.group(2) or m.group(3) or "").lower()
-    return 12 * (WORDS_YEARS.get(w) or int(w)) if w else None
+    count = (m["n"] or m["span"]).lower()
+    years = (m["unit"] or m["span_unit"]).lower() == "year"
+    return (WORDS_YEARS.get(count) or int(count)) * (12 if years else 1)
 
 
 PRONOUN = re.compile(r"^(?:it|this|these|they|that)\b", re.I)

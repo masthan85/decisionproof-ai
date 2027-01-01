@@ -34,11 +34,18 @@ def _supported(snapshot: dict) -> set[str]:
     totals = {s: Decimal(x["known_total"]) for s, x in suppliers.items()}
     complete = {s: v for s, v in totals.items() if suppliers[s]["complete"] and s in (d.get("eligible") or totals)}
     winner = d.get("recommended")
+    cheapest = min(complete, key=complete.get) if complete else None
+    if cheapest:
+        out.add(f"{cheapest} ranks first, but whether it meets the mandatory requirements is unclear.")
     with display_currency(snapshot.get("base_currency", "GBP")):
         if winner in complete and complete[winner] == min(complete.values()):
             lead = f"{winner} has the lowest complete, cited total at {fmt(complete[winner])}"
             rivals = sorted((s for s in (d.get("eligible") or totals) if s != winner), key=totals.get)
-            out.add(f"{lead}, {fmt(totals[rivals[0]] - totals[winner])} below {rivals[0]}." if rivals else f"{lead}.")
+            if not rivals:
+                out.add(f"{lead}.")
+            else:  # the engine subtracts before rounding, so the stored totals can be a penny out
+                gap = totals[rivals[0]] - totals[winner]
+                out.update(f"{lead}, {fmt(gap + p)} below {rivals[0]}." for p in (Decimal(0), Decimal("0.01"), Decimal("-0.01")))
         if complete:
             low = min(complete.values())
             tied = [s for s, v in complete.items() if v == low]
@@ -48,14 +55,23 @@ def _supported(snapshot: dict) -> set[str]:
         clashing = [CATEGORY_LABEL[c].lower() for c, comp in x["components"].items() if comp["kind"] == "contradictory"]
         if clashing:
             out.add(f"{s} gives conflicting figures for {', '.join(clashing)}.")
-    for f in snapshot.get("findings", []):  # a hold quotes the finding that caused it
+    findings = snapshot.get("findings", [])
+    for f in findings:  # a hold quotes the finding that caused it
         out.update(_sentences(f.get("detail", "")))
+        for n in range(1, len(findings) + 1):
+            out.update(_sentences(f"The independent challenge could not confirm the result: {f.get('detail', '')} "
+                                  f"({n} blocking finding{'s' if n > 1 else ''}.)"))
     return out
+
+
+def applies(snapshot: dict) -> bool:
+    """Only cost comparisons can be checked: a weighted score rests on people's judgements."""
+    return not any("score" in row for row in snapshot["decision"].get("ranking", []))
 
 
 def problems(snapshot: dict) -> list[str]:
     d = snapshot["decision"]
-    if d.get("mode") == "weighted":
+    if not applies(snapshot):
         return []
     supported = _supported(snapshot)
     return [s for s in _sentences(d.get("explanation", "")) if s not in supported]
