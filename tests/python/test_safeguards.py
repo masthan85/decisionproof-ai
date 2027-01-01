@@ -127,3 +127,44 @@ def test_unknown_charge_that_could_tie_the_leader_withholds_a_winner():
 
 def test_unknown_charge_that_cannot_tie_or_win_does_not_block():
     assert analyse(migration_pair("£101,000"), required=["licence", "migration"]).decision.recommended == A
+
+
+@pytest.mark.parametrize("first, second", [
+    ("£100,000 + VAT", "£110,000 VAT included"), ("£100,000 +VAT", "£110,000 VAT inclusive"),
+    ("£100,000 VAT exclusive", "£110,000 VAT inclusive"), ("£100,000 ex-VAT", "£110,000 including 20% VAT"),
+    ("£100,000 including VAT", "£110,000 not including VAT"), ("£100,000 VAT excluded", "£110,000 inc. VAT"),
+])
+def test_common_vat_wording_is_recognised(first, second):
+    r = analyse(pair(first, second))
+    blocked(r)
+    detail = next(f.detail for f in r.findings if f.code == "tax_treatment_differs")
+    assert "excluding VAT" in detail and "including VAT" in detail
+
+
+def test_vat_wording_that_cannot_be_classified_blocks():
+    blocked(analyse(pair("£100,000. VAT at 20% applies", "£110,000. VAT at 20% applies")))
+
+
+def test_a_vat_registration_number_is_not_a_tax_statement():
+    r = analyse(pair("£100,000. VAT registration number GB123456789", "£110,000"))
+    assert r.decision.state == "verified_recommendation"
+
+
+def three_way(b_score="6.3", migration="not included"):
+    docs = [quote(A, f"Licence fee £100,000. Migration is {migration}."),
+            quote(B, "Licence fee £120,000. Migration is included."),
+            quote("Supplier C", "Licence fee £200,000. Migration is included.")]
+    scores = {s: {"technical_compliance": Decimal(v)} for s, v in ((A, 0), (B, b_score), ("Supplier C", 10))}
+    return run(docs, [A, B, "Supplier C"], required=["licence", "migration"], mode="weighted", weights=WEIGHTS,
+               scores=scores, firm_only=True)
+
+
+def test_a_losing_suppliers_unknown_cost_that_could_reverse_others_withholds_a_winner():
+    r = three_way()
+    blocked(r, "insufficient_evidence")
+    assert "Supplier A" in r.decision.next_action
+    assert any(x["supplier"] == A and x["ask"] for x in r.questions)
+
+
+def test_an_unknown_cost_that_cannot_reverse_others_does_not_block():
+    assert three_way(b_score="2").decision.recommended == "Supplier C"

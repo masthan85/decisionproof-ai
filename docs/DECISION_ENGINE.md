@@ -47,10 +47,11 @@ It does not read prose quality, judge technical fit or negotiate. Those stay wit
 
 The engine does not name a verified winner when:
 
-- the quoted tax bases differ (including and excluding VAT), or some suppliers state one and others do not;
+- the quoted tax bases differ (including and excluding VAT), some suppliers state one and others do not, or the VAT wording cannot be classified;
 - a document from an eligible supplier could not be read and no readable copy with the same file name has replaced it;
 - weighted scores tie;
 - a missing quality score could change the winner (a missing score is unknown, not zero);
+- in weighted scoring, any supplier's unknown cost could change who ranks first, even a supplier that cannot win;
 - a score is not a number from 0 to 10;
 - the leading supplier's eligibility is unclear;
 - a supplier with an unknown charge would tie with the leader if that charge were zero.

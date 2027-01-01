@@ -27,7 +27,7 @@ def plan(costs: dict[str, SupplierCost], decision: Decision, eligibility_unclear
                     "supplier": t.supplier, "categories": cats, "priority": 1, "impact": "can_change_winner",
                     "missing": f"{t.supplier}'s {label} cost",
                     "why": t.explanation,
-                    "decision_at_stake": f"Whether {t.supplier} or {t.rival} is recommended.",
+                    "decision_at_stake": f"Whether {t.supplier} or {t.rival} is recommended." if t.rival else "Which supplier is recommended.",
                     "threshold": None if t.value is None else str(t.value), "threshold_display": t.to_dict()["display"],
                     "question": " ".join(TEMPLATES.get(c, f"Please confirm the {CATEGORY_LABEL.get(c, c).lower()} cost.") for c in cats),
                     "ask": True,

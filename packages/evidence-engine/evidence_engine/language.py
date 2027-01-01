@@ -34,8 +34,32 @@ QUALIFIERS = [
                               r"\bplus any\b|\band any additional\b|\bwhich (?:is|are) extra\b", re.I),
      "extra charges that are not priced"),
 ]
-VAT_EXCLUSIVE = re.compile(r"\b(?:plus|excl(?:uding|\.)?|exclusive of|ex|\+)\s*VAT\b|\bexclude[s]? VAT\b|\bVAT (?:is )?extra\b", re.I)
-VAT_INCLUSIVE = re.compile(r"\b(?:incl(?:uding|\.)?|inclusive of|inc)\s*VAT\b", re.I)
+_TAX = r"(?:VAT|GST|sales tax)"
+_RATE = r"(?:(?:at )?\d{1,2}(?:\.\d+)?\s?% )?"
+VAT_EXCLUSIVE = re.compile(
+    rf"(?:\+|\b(?:plus|excl(?:uding|\.)?|exclusive of|exclude[sd]?|ex[.-]?|before|net of))\s*{_RATE}{_TAX}\b|"
+    rf"\b(?:not|doesn't|don't) (?:incl(?:ude[sd]?|uding|usive of|\.)?)\s*{_RATE}{_TAX}\b|"
+    rf"\b{_TAX}[ -](?:is |will be )?(?:not included|excluded|exclusive|extra|additional|payable|charged|added|to be added)\b|"
+    rf"\b{_TAX} not[ -]inclusive\b|\bnot {_TAX}[ -]inclusive\b", re.I)
+VAT_INCLUSIVE = re.compile(
+    rf"\b(?:incl(?:uding|udes?|usive of|\.)?|inc\.?)\s*{_RATE}{_TAX}\b|\b{_TAX}[ -](?:is )?(?:included|inclusive)\b", re.I)
+_TAX_IDENTIFIER = re.compile(rf"\b{_TAX} (?:registration|reg\b\.?|number|no\b\.?)", re.I)
+_TAX_MENTION = re.compile(rf"\b{_TAX}\b", re.I)
+UNCLEAR_TAX = "unclear VAT wording"
+
+
+def tax_bases(text: str) -> set[str]:
+    """How a passage says its prices treat VAT. Wording that mentions VAT but cannot be classified is unclear."""
+    found: set[str] = set()
+    text = _TAX_IDENTIFIER.sub(" ", text)
+    # Exclusions come first, so that "not including VAT" is never read as including it.
+    for pattern, basis in ((VAT_EXCLUSIVE, "excluding VAT"), (VAT_INCLUSIVE, "including VAT")):
+        text, n = pattern.subn(" ", text)
+        if n:
+            found.add(basis)
+    if _TAX_MENTION.search(text):
+        found.add(UNCLEAR_TAX)
+    return found
 REVISION = re.compile(r"\brevis(?:ed|ion)\b|\bsupersed(?:es|ing)\b|\bupdated (?:quote|quotation|pricing|offer|proposal)\b|"
                       r"\bamended\b|\breplaces (?:our|the) (?:previous|earlier)\b", re.I)
 

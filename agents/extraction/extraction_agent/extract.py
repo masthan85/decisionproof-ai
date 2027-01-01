@@ -184,7 +184,7 @@ def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry
     # Costs named after an exclusion word ("£140,000 excluding hosting") are excluded, not priced.
     excluded = []
     m = EXCLUSION_WORD.search(text)
-    if m and VAT_EXCLUSIVE.search(text[m.start():m.end() + 12]):
+    if m and any(v.start() <= m.end() + 12 and m.start() < v.end() for v in VAT_EXCLUSIVE.finditer(text)):
         m = None  # "excluding VAT" is a tax statement, recorded at document level
     unpriced_exclusion = False
     if m:
