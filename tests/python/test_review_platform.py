@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import delete, select
 
 from app import agent, audit
-from app.db import AuditEntry, SessionLocal
+from app.db import AuditEntry, AuditHead, SessionLocal
 from evidence_engine import readers
 from test_review_api import new_event
 
@@ -121,3 +121,22 @@ def test_the_password_hash_fits_its_column(client):
     with SessionLocal() as db:
         stored = db.get(LocalProfile, account["username"]).verifier
     assert len(stored) <= LocalProfile.__table__.c.verifier.type.length  # SQLite would not complain
+
+
+@pytest.mark.parametrize("head_removed_too", [False, True])
+def test_removing_the_whole_audit_log_is_detected(client, h, head_removed_too):
+    ev, _ = analysed(client, h)
+    with SessionLocal() as db:
+        db.execute(delete(AuditEntry).where(AuditEntry.event_id == ev))
+        if head_removed_too:
+            db.execute(delete(AuditHead).where(AuditHead.chain == ev))
+        db.commit()
+        assert audit.verify(db, ev)["valid"] is False
+
+
+def test_a_changed_audit_entry_is_detected(client, h):
+    ev, _ = analysed(client, h)
+    with SessionLocal() as db:
+        db.scalars(select(AuditEntry).where(AuditEntry.event_id == ev)).first().actor = "someone else"
+        db.commit()
+        assert audit.verify(db, ev)["valid"] is False

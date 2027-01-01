@@ -77,6 +77,18 @@ The final run is after fixes informed by these same scenarios, so it shows that 
 
 Final run (unchanged since run 6, same 40 development scenarios): 137 explanation sentences from 40 scenarios, mean 0.585, 47.4% of sentences at or above 0.5. Earlier methods on the same 40 scenarios: whole explanation against whole context 0.422 (run 1) and 0.272 (run 4, longer context); per sentence without retrieval 0.423 (run 5). The rise comes from fixing how context is presented to the evaluator, not from changing the product. See the methodology for why this is a weak signal. In a fresh 30-scenario run on 1 January 2027 (mean 0.631, 53% at or above 0.5), many zero scores belonged to correct sentences that state a calculated difference or threshold, which a text-support check cannot confirm. Treat the score as a smoke test, not as a measure of correctness.
 
+A control check on 1 January 2027 shows why. The source was "Supplier D beats Supplier A only if its migration cost is under £5,000." and each claim below was scored against it.
+
+| Deliberate error in the claim | Score |
+| --- | --- |
+| "under" changed to "over" | 1.0 |
+| The two suppliers swapped | 1.0 |
+| "migration" changed to "hosting" | 1.0 |
+| "£5,000" changed to "£50,000" | 0.0 |
+| "beats" changed to "does not beat" | 0.0 |
+
+The local engine also scored a correct total and difference 0.0 when given only the two totals they follow from. The explanations have not been reworded to raise the score.
+
 ## Not run
 
 - Language-model baseline (no API key).

@@ -274,22 +274,36 @@ UNBOUNDED = Decimal("1e12")  # stands for "any amount, however large"
 def _flag_indirect_reversal(costs, eligible, weights, scores, leader, thresholds) -> None:
     """Cost scores are relative to the cheapest total, so a supplier that cannot win can still reorder the others.
 
-    Each score difference moves one way in each unknown amount, so checking every combination of
-    "nothing" and "unbounded" covers every value in between.
+    The gap between a rival and the leader moves one way in the rival's unknown amount, in the leader's, and in
+    the cheapest total, which the remaining suppliers can only raise. So each rival needs eight cases at most:
+    its amount, the leader's and everyone else's, each at "nothing" or "unbounded". No combinations are searched.
     """
     incomplete = [s for s in eligible if not costs[s].complete]
-    for size in range(1, len(incomplete) + 1):
-        for group in combinations(incomplete, size):
-            sc = _weighted_scores(costs, eligible, weights, scores, dict.fromkeys(group, UNBOUNDED))
-            rivals = [r for r in eligible if r != leader and sc[r] >= sc[leader]]
-            if not rivals:
-                continue
-            for t in thresholds:
-                if t.supplier == group[0]:
-                    t.can_change_winner, t.rival = True, None
-                    t.explanation = (f"{t.supplier} need not win for its missing costs to matter: they change how cost "
-                                     f"is scored for every supplier, and {rivals[0]} could then rank at or above {leader}.")
-            return
+
+    def overtaking(group):
+        sc = _weighted_scores(costs, eligible, weights, scores, dict.fromkeys(group, UNBOUNDED))
+        return next((r for r in eligible if r != leader and sc[r] >= sc[leader]), None)
+
+    for rival in (r for r in eligible if r != leader):
+        others = [s for s in incomplete if s not in (rival, leader)]
+        pair = [s for s in (rival, leader) if s in incomplete]
+        for own in ([], pair[:1], pair[1:], pair):
+            for rest in ([], others):
+                group = [*own, *rest]
+                if not group or not overtaking(group):
+                    continue
+                for s in list(group):  # name only the suppliers whose amounts are needed
+                    smaller = [g for g in group if g != s]
+                    if smaller and overtaking(smaller):
+                        group = smaller
+                first = min(group, key=eligible.index)
+                for t in thresholds:
+                    if t.supplier == first:
+                        t.can_change_winner, t.rival = True, None
+                        t.explanation = (f"{t.supplier} need not win for its missing costs to matter: they change how "
+                                         f"cost is scored for every supplier, and {overtaking(group)} could then rank "
+                                         f"at or above {leader}.")
+                return
 
 
 def _analyse_weighted(costs, eligible, excluded, weights, scores) -> Decision:

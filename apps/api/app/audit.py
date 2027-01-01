@@ -72,7 +72,10 @@ def verify(db: Session, event_id: int | None) -> dict:
         prev = e.hash
     mark = db.get(AuditHead, event_id or 0)
     last = entries[-1].seq if entries else 0
-    if entries and (mark is None or mark.seq != last or not hmac.compare_digest(mark.mac, _mac(event_id or 0, last, prev))):
+    # Every purchase begins with an entry, so an empty log is a removed one, with or without its signed end.
+    missing_all = not entries and (mark is not None or event_id is not None)
+    if missing_all or entries and (mark is None or mark.seq != last
+                                   or not hmac.compare_digest(mark.mac, _mac(event_id or 0, last, prev))):
         return {"valid": False, "broken_at": last, "entries": len(entries),
                 "detail": "The signed end of this log does not match, so entries may have been removed."}
     return {"valid": True, "entries": len(entries), "head": prev}
