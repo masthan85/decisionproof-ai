@@ -163,14 +163,32 @@ _NO_COST = re.compile(r"\bat no (?:extra|additional) (?:cost|charge)s?\b|\bno (?
                       r"\bwithout (?:extra |additional )?charge\b|\bfree of charge\b", re.I)
 
 
+_PRONOUN = re.compile(r"^(?:it|this|these|they|that)\b", re.I)
+# Sums that describe the supplier rather than a price, unless the sentence also speaks of charging.
+_NOT_A_PRICE = re.compile(r"\b(?:liability|indemnity|insurance|insured|turnover|revenue)\b", re.I)
+_CHARGE = re.compile(r"\b(?:price[ds]?|fees?|costs?|charge[sd]?|pay\w*|invoice[sd]?|premium)\b", re.I)
+
+
+def _accounted(amount: Decimal, named: list[str], sentence: str, lines: list[CostLine]) -> bool:
+    """A figure is accounted for by a line for a cost the sentence names: the same amount, or a gap already open.
+
+    A matching amount alone is not enough, or an extra charge equal to a counted cost would pass unnoticed.
+    """
+    for l in lines:
+        answers = (l.note or "").startswith("Read as the answer") and sentence in l.evidence.quote
+        if (l.category in named or answers) and (l.amount is None or abs(l.amount) == abs(amount)):
+            return True
+    return False
+
+
 def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict[str, list[tuple[str, str]]]) -> list[Finding]:
     """passages: supplier -> [(document name, visible passage text)]."""
-    from financial_engine.money import find_money
+    from extraction_agent.extract import categories_in, segments
+    from financial_engine.money import find_money, unreadable_amounts
 
     out: list[Finding] = []
     by_id = {l.id: l for l in lines}
     for s, sc in costs.items():
-        cited_amounts = set()
         for cat, comp in sc.components.items():
             if comp.kind not in ("confirmed", "included", "estimated"):
                 continue
@@ -179,8 +197,6 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                 if not l or not l.evidence:
                     continue
                 quote = l.evidence.quote
-                if l.amount is not None:
-                    cited_amounts.add(abs(l.amount))
                 label = CATEGORY_LABEL.get(cat, cat).lower()
                 plain = _NO_COST.sub(" ", quote)
                 # Independently read the cited words backwards, without extraction rules.
@@ -208,16 +224,30 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                                        f"{s}'s {label} is counted from “{quote[:160]}”, which contains "
                                        f"“{_HEDGE.search(plain).group(0)}”. A person must confirm it is a firm price for the whole term.",
                                        s, [lid], "independent re-reading"))
-        # Figures in the supplier's documents that no counted cost uses.
+        # Figures in the supplier's documents that the comparison does not account for, or cannot read.
+        own = [l for l in lines if l.supplier == s]
         for doc, text in passages.get(s, []):
-            for m in find_money(text):
-                if abs(m.amount) in cited_amounts or m.amount == 0:
+            previous: list[str] = []
+            for sentence in segments(text):
+                named = categories_in(sentence) or (previous if _PRONOUN.match(sentence) else [])
+                previous = categories_in(sentence) or previous
+                if unreadable_amounts(sentence):
+                    out.append(Finding("unreadable_amount", "critical", "An amount cannot be read reliably",
+                                       f"{s}, {doc}: “{sentence[:160]}”. Confirm the figure in plain form, for example 30,000.",
+                                       s, [], "independent re-reading"))
                     continue
-                if any(re.search(p, text, re.I) for p in (r"licen[cs]e|subscription|implementation|support|migration|hosting|"
-                                                         r"price|fee|cost|charge|total")):
-                    out.append(Finding("unused_figure", "major", "A price in the documents is not used",
-                                       f"{s}, {doc}: “{text[:160]}” states {m.raw.strip()}, which is not part of the counted total. "
-                                       "Check it is not a competing or additional price.", s, [], "independent re-reading"))
+                # A conditional discount is reported and deliberately not applied.
+                if (_NOT_A_PRICE.search(sentence) or named == ["discount"]) and not _CHARGE.search(sentence):
+                    continue
+                totals = {abs(comp.term_amount) for cat, comp in sc.components.items()
+                          if cat in named and comp.term_amount is not None}  # a cost restated over the whole term
+                for m in find_money(sentence):
+                    if m.amount == 0 or abs(m.amount) in totals | {sc.known_total} or _accounted(m.amount, named, sentence, own):
+                        continue
+                    out.append(Finding("unused_figure", "critical", "A price in the documents is not used",
+                                       f"{s}, {doc}: “{sentence[:160]}” states {m.raw.strip()}, which is not part of the "
+                                       "counted total. Check it is not a competing or additional price.",
+                                       s, [], "independent re-reading"))
                     break
     return out
 

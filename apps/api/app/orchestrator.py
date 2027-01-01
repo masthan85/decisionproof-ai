@@ -182,6 +182,10 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                 if not x.hidden:
                     passages.setdefault(d.supplier, []).append((d.name, x.text))
         findings += reread(lines, costs, passages)
+        for f in findings:
+            # A supplier already ruled out cannot be the winner, so its stray figures do not hold the result.
+            if f.code in ("unused_figure", "unreadable_amount") and f.supplier in decision.excluded:
+                f.severity = "major"
         stated = {s: ", ".join(sorted(v)) for s, v in tax_basis.items()}
         # Only suppliers with a readable quote can be silent about tax. One yet to respond is not.
         quoted = {d.supplier for d in docs if d.spans is not None}

@@ -54,6 +54,10 @@ The engine does not name a verified winner when:
 - in weighted scoring, any supplier's unknown cost could change who ranks first, even a supplier that cannot win;
 - a score is not a number from 0 to 10;
 - the leading supplier's eligibility is unclear;
-- a supplier with an unknown charge would tie with the leader if that charge were zero.
+- a supplier with an unknown charge would tie with the leader if that charge were zero;
+- an eligible supplier's document states a price that the comparison does not account for, even if that supplier is not the leader;
+- an amount is written in a form that cannot be read reliably, such as "€30.000", "£30 000" or "30,000 €".
+
+The last two can also hold a sound quotation, for example one that states a subtotal or a buyer's budget. A person then checks it.
 
 The app has no screen for entering scores or setting eligibility; both come through the API or the database.

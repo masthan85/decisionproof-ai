@@ -53,9 +53,31 @@ def to_decimal(value) -> Decimal:
     return d
 
 
+# A number that carries on past what was read ("€30.000", "£30 000", "£30'000") could be a thousand times larger
+# or smaller than the part matched, so it is never read at all.
+_CONTINUES = re.compile(r"[.,'’]\d|[ \u00a0\u202f]\d{3}(?!\d)")
+_STARTED_EARLIER = re.compile(r"\d[.,'’ \u00a0\u202f]$")
+# The symbol written after the number ("30.000,00 €") is not a supported form.
+_SYMBOL_AFTER = re.compile(r"(?<![\d.,])\d+(?:[.,'’ \u00a0\u202f]\d+)*\s?[£$€₹](?!\s?\d)")
+
+
+def _ambiguous(text: str, m: re.Match) -> bool:
+    if m.group("num"):
+        return not m.group("mult") and bool(_CONTINUES.match(text, m.end("num")))
+    return bool(_STARTED_EARLIER.search(text[:m.start()]))
+
+
+def unreadable_amounts(text: str) -> list[str]:
+    """Amounts of money that are written in a way that cannot be read safely."""
+    out = [text[m.start():].split(";")[0][:24].strip() for m in MONEY_RE.finditer(text) if _ambiguous(text, m)]
+    return out + [m.group(0) for m in _SYMBOL_AFTER.finditer(text)]
+
+
 def find_money(text: str) -> list[MoneyMatch]:
     out: list[MoneyMatch] = []
     for m in MONEY_RE.finditer(text):
+        if _ambiguous(text, m):
+            continue
         if m.group("num"):
             cur_token, num, mult = m.group("pre"), m.group("num"), m.group("mult")
         else:
