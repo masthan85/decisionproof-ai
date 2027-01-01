@@ -38,6 +38,9 @@ DISCOUNT_FIGURE = re.compile(
     r"\bdiscounts?(?:\s+(?:of|is|worth|applied|amounting to))?[\s:|(\-–−]*(?:\d+(?:\.\d+)?\s?%[\s:(=]*)?"
     r"(?=[£$€₹\d]|GBP|USD|EUR|INR)|"
     r"(?:[£$€₹]|\b(?:GBP|USD|EUR|INR))\s?\d[\d,]*(?:\.\d+)?\s?(?:[kKmM]\b)?\s+(?:\w+\s+)?discount", re.I)
+# A liability cap or turnover figure describes the supplier. It is a price only if the sentence says so.
+ABOUT_THE_SUPPLIER = re.compile(r"\b(?:liability|indemnity|turnover|revenue)\b", re.I)
+CHARGING = re.compile(r"\b(?:price[ds]?|fees?|costs?|charge[sd]?|pay\w*|invoice[sd]?|premium)\b", re.I)
 WORDS_YEARS = {"two": 2, "three": 3, "four": 4, "five": 5}
 
 
@@ -113,6 +116,8 @@ def extract_lines(supplier: str, doc_id: str, doc_name: str, version: int, spans
         for text in segments(sp.text):
             # "There is no separate charge for hosting; it is included": a pronoun refers to the previous clause's cost.
             carry = previous if (not categories_in(text) and PRONOUN.match(text)) else None
+            if ABOUT_THE_SUPPLIER.search(text) and not CHARGING.search(text) and not categories_in(text):
+                continue
             # A continuation may restrict the preceding charge, including across PDF spans.
             if (lines and not categories_in(text) and re.search(
                     r"\b(?:per|each(?! month)|every|extra[s]?|separately|only|subject to|unless|limited|minimum|maximum|if|excluding)\b", text, re.I)):

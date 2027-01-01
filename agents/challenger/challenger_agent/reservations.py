@@ -18,14 +18,17 @@ _PATTERNS = [
     ("something is not offered", r"\b(?:cannot|can ?not|unable to|not able to|do(?:es)? not|don't|doesn't|will not|won't) "
                                  r"(?:be )?(?:provided?|offer(?:ed)?|deliver(?:ed)?|supply|supplied|support(?:ed)?|meet|met|"
                                  r"comply|include[d]?)\b"),
-    ("the price covers only part of the work or term", r"\byears? \d+ (?:and|to|-) ?\d+\b|\b(?:first|initial) (?:\d+ )?(?:years?|months?)\b|"
-                                                       r"\bexclud\w+\b|\bcharged separately\b"),
+    ("the price covers only part of the work or term", r"\bexclud\w+\b|\bcharged separately\b"),
 ]
+# A period only matters when the sentence is about something with a price.
+_PART_TERM = re.compile(r"\byears? \d+ (?:and|to|-) ?\d+\b|\b(?:first|initial) (?:\d+ )?(?:years?|months?)\b", re.I)
 RESERVATIONS = [(why, re.compile(pattern, re.I)) for why, pattern in _PATTERNS]
 # Tax wording is compared separately, and these phrases reassure rather than reserve.
 _REASSURANCE = re.compile(r"\b(?:no|do(?:es)? not (?:include|charge)(?: any)?) hidden \w+\b", re.I)
 
 
-def reservation_in(sentence: str) -> str | None:
+def reservation_in(sentence: str, priced: bool = True) -> str | None:
     text = _REASSURANCE.sub(" ", VAT_EXCLUSIVE.sub(" ", sentence))
+    if priced and _PART_TERM.search(text):
+        return "the price covers only part of the work or term"
     return next((why for why, pattern in RESERVATIONS if pattern.search(text)), None)

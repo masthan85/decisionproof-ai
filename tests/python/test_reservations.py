@@ -43,3 +43,21 @@ def test_a_replacement_under_the_same_name_clears_an_old_reservation():
             text_doc("Supplier B", B)]
     result = run(docs, ["Supplier A", "Supplier B"], firm_only=True, approved_hash="x", current_hash="x")
     assert result.decision.recommended == "Supplier A"
+
+
+@pytest.mark.parametrize("sentence", [
+    "Our liability is limited to £1,000,000.",
+    "We hold professional indemnity insurance of up to £5,000,000.",
+    "The first year includes a named account manager.",
+])
+def test_statements_about_the_supplier_do_not_hold(sentence):
+    assert analyse(f"{A}\n{sentence}").decision.recommended == "Supplier A"
+
+
+@pytest.mark.parametrize("sentence", ["Support is included for the first year.", "The licence fee covers years 1 and 2."])
+def test_a_price_for_part_of_the_term_still_holds(sentence):
+    assert analyse(f"{A}\n{sentence}").decision.recommended is None
+
+
+def test_a_liability_fee_is_still_a_price():
+    assert analyse(f"{A}\nA liability insurance fee of £4,000 applies.").decision.recommended is None

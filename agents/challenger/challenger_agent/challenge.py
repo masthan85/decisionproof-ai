@@ -265,7 +265,7 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                     seen[cat, abs(m.amount)] = seen.get((cat, abs(m.amount)), 0) + 1
 
         for doc, version, sentence, named in read:
-            why = reservation_in(sentence)
+            why = reservation_in(sentence, priced=bool(named or find_money(sentence)))
             if why and not _settled(named, version, sc, own):
                 out.append(Finding("reservation", "critical", "The supplier's wording qualifies its offer",
                                    f"{s}, {doc}: “{sentence[:160]}” suggests that {why}.", s, [], "independent re-reading"))

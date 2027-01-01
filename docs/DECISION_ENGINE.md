@@ -59,7 +59,7 @@ The engine does not name a verified winner when:
 - an amount is written in a form that cannot be read reliably, such as "€30.000", "£30 000" or "30,000 €";
 - an eligible supplier's current document qualifies the offer anywhere: indexation, a figure that may change, a withdrawn or expired quotation, something not provided, or a price covering only part of the work or term.
 
-The last three can also hold a sound quotation, for example one that states a subtotal or a buyer's budget. A person then checks it. The synthetic scenarios showed no such holds, and no measurement exists for real quotations.
+The last three can also hold a sound quotation, for example one that states a subtotal or a buyer's budget. A person then checks it. The synthetic scenarios showed no such holds. In a check of 20 ordinary quotation sentences, each added to a clear quotation, three held the result: a VAT statement made by one supplier only, and two exclusions that carried no price. No measurement exists for real quotations.
 
 Nothing is "Verified" before the criteria are approved. Whether a supplier meets the mandatory requirements is recorded by a person on the Supplier documents screen; until then the result says it compares cost only. Quality scores for the weighted method are entered with the criteria.
 
