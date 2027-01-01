@@ -74,6 +74,18 @@ export default function Setup({ params }: { params: Promise<{ id: string }> }) {
                     <input className="input" type="number" min={0} max={100} value={String(v)} disabled={!buyer}
                       onChange={(e) => setCrit({ ...crit, weights: { ...crit.weights, [k]: e.target.value } })} /></label>))}</div>
                 {weightSum !== 100 && <p className="notice caution t-small">Weights add up to {weightSum}%. They are scaled to 100% when saved.</p>}
+                {data.supplier_list.length === 0 && <p className="t-small t-muted">Add suppliers, then score each one here from 0 to 10.</p>}
+                {data.supplier_list.map((s) => (
+                  <div key={s.name} className="row" style={{ marginTop: 6 }}><strong style={{ width: 150 }}>{s.name}</strong>
+                    {Object.keys(crit.weights).filter((k) => k !== "cost").map((k) => (
+                      <label key={k} className="field" style={{ width: 150 }}><span>{k.replace(/_/g, " ")} score</span>
+                        <input className="input" type="number" min={0} max={10} step="0.5" disabled={!buyer} aria-label={`${s.name} ${k.replace(/_/g, " ")} score`}
+                          value={crit.scores?.[s.name]?.[k] ?? ""} onChange={(e) => {
+                            const mine = { ...(crit.scores?.[s.name] ?? {}), [k]: e.target.value };
+                            if (e.target.value === "") delete mine[k];
+                            setCrit({ ...crit, scores: { ...(crit.scores ?? {}), [s.name]: mine } });
+                          }} /></label>))}
+                  </div>))}
               </fieldset>
             )}
             {buyer && (

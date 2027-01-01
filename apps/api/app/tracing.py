@@ -14,6 +14,7 @@ import os
 import threading
 import time
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 
 from opentelemetry import trace
@@ -117,10 +118,26 @@ def mask(value):
     return "masked:" + hashlib.sha256(str(value).encode()).hexdigest()[:10]
 
 
+_muted: ContextVar[bool] = ContextVar("dp_muted", default=False)
+
+
+@contextmanager
+def muted():
+    """Hypothetical runs are not events worth tracing: they would crowd out the real ones."""
+    token = _muted.set(True)
+    try:
+        yield
+    finally:
+        _muted.reset(token)
+
+
 @contextmanager
 def span(name: str, kind: str = "CHAIN", event_id: int | None = None, **attrs):
     """kind follows Future AGI span kinds: CHAIN, AGENT, TOOL, LLM, RETRIEVER, EVALUATOR, GUARDRAIL."""
     setup()
+    if _muted.get():
+        yield trace.INVALID_SPAN  # accepts attributes and records nothing
+        return
     t0 = time.perf_counter()
     with _tracer.start_as_current_span(name, record_exception=False, set_status_on_exception=False) as sp:
         sp.set_attribute("fi.span.kind", kind)

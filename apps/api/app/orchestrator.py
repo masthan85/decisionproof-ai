@@ -5,6 +5,8 @@ persistence, approvals, tracing and the optional language model around this core
 """
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
 import functools
 import inspect
 
@@ -58,6 +60,27 @@ def _in_base_currency(fn):
         with display_currency(bound.arguments["base"]):
             return fn(*args, **kwargs)
     return wrapper
+
+
+def _engine_version() -> str:
+    """A fingerprint of the code that decides, so a stored decision can say which code produced it."""
+    import decision_engine
+    import challenger_agent
+    import evidence_engine
+    import extraction_agent
+    import financial_engine
+    import verification_agent
+
+    files = [Path(__file__)]
+    for package in (challenger_agent, decision_engine, evidence_engine, extraction_agent, financial_engine, verification_agent):
+        files += sorted(Path(package.__file__).parent.glob("*.py"))
+    digest = hashlib.sha256()
+    for f in files:
+        digest.update(f.read_text(encoding="utf-8").encode())  # text mode: the same on Windows and Linux
+    return digest.hexdigest()[:12]
+
+
+ENGINE_VERSION = _engine_version()
 
 
 @_in_base_currency
@@ -180,8 +203,12 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         for d in docs:
             for x in d.spans or []:
                 if not x.hidden:
-                    passages.setdefault(d.supplier, []).append((d.name, x.text))
+                    passages.setdefault(d.supplier, []).append((d.name, x.text, d.version))
         findings += reread(lines, costs, passages)
+        for f in findings:
+            # A supplier already ruled out cannot be the winner, so its stray figures do not hold the result.
+            if f.code in ("unused_figure", "unreadable_amount", "reservation") and f.supplier in decision.excluded:
+                f.severity = "major"
         stated = {s: ", ".join(sorted(v)) for s, v in tax_basis.items()}
         # Only suppliers with a readable quote can be silent about tax. One yet to respond is not.
         quoted = {d.supplier for d in docs if d.spans is not None}

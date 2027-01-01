@@ -11,7 +11,7 @@ from decimal import Decimal
 from evidence_engine.language import EXCLUSION_WORD, INCLUDED, NOT_INCLUDED, VAT_EXCLUSIVE, qualifiers_in, states_included
 from evidence_engine.pricing import interpret
 from evidence_engine.types import CostLine, Evidence
-from financial_engine.money import find_money
+from financial_engine.money import find_money, unreadable_amounts
 from evidence_engine.readers import Span
 
 CATEGORY_TERMS = [
@@ -33,6 +33,14 @@ TERM = re.compile(r"(\d{1,3})[- ]month|\bover (three|two|four|five|\d) years\b|\
 ESTIMATE = re.compile(r"\bestimat\w*|\bapprox\w*|\bindicative\b|\baround\b|\bc\.\s?\d", re.I)
 OPTIONAL = re.compile(r"\boptional\b|\bif required\b|\badd-on\b", re.I)
 ESCALATION = re.compile(r"(?:increase|rise|uplift|escalat\w*)[^%]{0,30}?(\d{1,2}(?:\.\d+)?)\s?%", re.I)
+# The figure must be the discount itself: "a fee of £60,000 applies after any discount" is a charge.
+DISCOUNT_FIGURE = re.compile(
+    r"\bdiscounts?(?:\s+(?:of|is|worth|applied|amounting to))?[\s:|(\-–−]*(?:\d+(?:\.\d+)?\s?%[\s:(=]*)?"
+    r"(?=[£$€₹\d]|GBP|USD|EUR|INR)|"
+    r"(?:[£$€₹]|\b(?:GBP|USD|EUR|INR))\s?\d[\d,]*(?:\.\d+)?\s?(?:[kKmM]\b)?\s+(?:\w+\s+)?discount", re.I)
+# A liability cap or turnover figure describes the supplier. It is a price only if the sentence says so.
+ABOUT_THE_SUPPLIER = re.compile(r"\b(?:liability|indemnity|turnover|revenue)\b", re.I)
+CHARGING = re.compile(r"\b(?:price[ds]?|fees?|costs?|charge[sd]?|pay\w*|invoice[sd]?|premium)\b", re.I)
 WORDS_YEARS = {"two": 2, "three": 3, "four": 4, "five": 5}
 
 
@@ -108,6 +116,8 @@ def extract_lines(supplier: str, doc_id: str, doc_name: str, version: int, spans
         for text in segments(sp.text):
             # "There is no separate charge for hosting; it is included": a pronoun refers to the previous clause's cost.
             carry = previous if (not categories_in(text) and PRONOUN.match(text)) else None
+            if ABOUT_THE_SUPPLIER.search(text) and not CHARGING.search(text) and not categories_in(text):
+                continue
             # A continuation may restrict the preceding charge, including across PDF spans.
             if (lines and not categories_in(text) and re.search(
                     r"\b(?:per|each(?! month)|every|extra[s]?|separately|only|subject to|unless|limited|minimum|maximum|if|excluding)\b", text, re.I)):
@@ -197,6 +207,11 @@ def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry
         unpriced_exclusion = not excluded
         if not cats:
             return
+    if unreadable_amounts(text):
+        for c in cats:
+            lines.append(CostLine(supplier, c, "unknown", None, "GBP", quals, _copy(ev), status="requires_clarification",
+                                  note="The amount is written in a way that cannot be read reliably. Confirm it."))
+        return
     if UNKNOWN.search(text) and not monies:
         for c in cats:
             lines.append(CostLine(supplier, c, "unknown", None, "GBP", quals, _copy(ev), status="requires_clarification",
@@ -246,6 +261,10 @@ def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry
     b = basis_of(text)
     amount = money.amount
     if cat == "discount" or re.search(r"\bdiscount\b", text, re.I):
+        if not DISCOUNT_FIGURE.search(text):
+            notes.append({"kind": "qualified_figure", "locator": sp.locator, "text": ev.quote,
+                          "detail": f"{figure} is not clearly the discount. It is neither added nor subtracted."})
+            return
         amount = -abs(amount)
         cat = "discount"
     status = "assumed" if "estimated" in quals else "verified"

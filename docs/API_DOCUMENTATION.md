@@ -1,10 +1,10 @@
 # API
 
-FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/api/docs` and the schema at `/api/openapi.json`. All routes except sign-in and health need `Authorization: Bearer <token>`. Errors return `{"detail": "..."}` with 400 (invalid input), 401 (signed out or expired), 403 (role), 404 (absent or in another workspace), 409 (state conflict such as a stale decision version), 413 (upload too large) or 422 (validation).
+FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/api/docs` and the schema at `/api/openapi.json`. All routes except sign-in and health need `Authorization: Bearer <token>`. Errors return `{"detail": "..."}` with 400 (invalid input), 401 (signed out or expired), 403 (role), 404 (absent or in another workspace), 409 (state conflict such as a stale decision version), 413 (upload too large) 422 (validation) or 429 (too many sign-in attempts).
 
 | Method and path | Who | Purpose |
 | --- | --- | --- |
-| GET /api/auth/users | anyone, when `DEMO_SIGN_IN` is on | Demonstration people to sign in as (not authentication) |
+| GET /api/auth/users | same computer only, or anyone when `DEMO_SIGN_IN=true` | Demonstration people to sign in as (not authentication) |
 | POST /api/auth/login `{user_id}` | anyone | Returns `{token, user}`; token valid 12 hours |
 | GET /api/me | signed in | Current user |
 | GET /api/events | buyer, approver, auditor | Events in the workspace with current state |
@@ -15,6 +15,9 @@ FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/a
 | POST /api/events/{id}/rfq/approve `{markdown?}` | buyer | Approve the RFQ (nothing is sent) |
 | GET /api/events/{id}/rfq.md, rfq.docx | staff | Export the RFQ |
 | POST /api/events/{id}/suppliers `{name, organisation}` | buyer | Add a supplier |
+| PUT /api/events/{id}/suppliers/{name}/eligibility `{eligibility: confirmed, ineligible, unclear, not_checked; note}` | buyer | Record what was checked; re-analyses and marks an earlier award stale |
+| GET, POST /api/team `{username, password, name, role, supplier?}` | buyer of a local workspace | List or add colleagues; not available in the demonstration |
+| GET /api/events/{id}/versions/{version}/replay | staff | Re-run a stored version and list any differences |
 | POST /api/events/{id}/documents (multipart: supplier, file) | buyer | Upload and read a document |
 | GET /api/documents/{id} | staff | Document passages with locators |
 | GET /api/documents/{id}/page/{n} | staff | PDF page as PNG, for evidence highlighting |

@@ -58,7 +58,7 @@ TOOLS = [
     _tool("report_lead", "Record a passage that seems to state a price not yet counted.", passage=_STR, quote=_STR,
           category=_CATEGORY, amount={"type": "string", "description": "Digits only, e.g. 6000 or 1250.50"},
           currency=_STR, basis={"type": "string", "enum": BASES}),
-    _tool("report_concern", "Question whether a counted figure is the firm, full cost.",
+    _tool("report_concern", "Question whether a counted figure is the firm, full cost. Quote the supplier's own sentence that raises the doubt.",
           line_id={"type": "integer"}, reason={"type": "string", "enum": REASONS}, quote=_STR),
     _tool("draft_question", "Draft one question to a supplier. A buyer approves it before it is sent.",
           supplier=_STR, category=_CATEGORY, question=_STR),
@@ -180,8 +180,11 @@ class _Run:
 
     def report_concern(self, line_id, reason, quote):
         line = next((l for l in self.a.lines if l.id == line_id), None)
-        if line is None or reason not in REASONS or line.evidence is None or quote != line.evidence.quote:
-            return "not recorded: line_id and quote must match a counted line exactly"
+        # The contradiction may sit in another sentence, so any of that supplier's own visible words will do.
+        own = line is not None and (quote == getattr(line.evidence, "quote", None) or len(quote.strip()) >= 12 and any(
+            d.supplier == line.supplier and quote in s.text for d, s in self.passages.values() if not s.hidden))
+        if line is None or reason not in REASONS or line.evidence is None or not own:
+            return "not recorded: line_id must be a counted line and the quote must be that supplier's own words"
         self.result.concerns.append({"line_id": line_id, "reason": reason, "quote": quote})
         return "recorded"
 
@@ -297,6 +300,20 @@ def _record(sp, result: AgentResult, response) -> None:
         sp.set_attribute("decisionproof.estimated_cost_usd", round((tin * pin + tout * pout) / 1e6, 6))
 
 
+def _hold(a, why: str) -> None:
+    if a.decision.recommended or a.decision.state in HOLDABLE:
+        a.decision.state, a.decision.recommended = "human_review_required", None
+        a.decision.explanation = why
+        a.decision.next_action = "Check the finding, or ask the supplier, before any approval."
+
+
+def keep_hold(a) -> None:
+    why = ("An earlier second review questioned this result. The evidence has changed since and the review "
+           "has not run again.")
+    a.findings.append(Finding("agent_review_outstanding", "critical", "Second review is out of date", why, source="model"))
+    _hold(a, why)
+
+
 def apply(a, result: AgentResult) -> None:
     """Add the agent's findings and drafts. Wording is fixed here; only cited quotes come from documents."""
     for lead in result.leads:
@@ -316,10 +333,8 @@ def apply(a, result: AgentResult) -> None:
     if result.status == "incomplete":
         held = "The second review did not finish, so the result has not been checked."
         a.findings.append(Finding("agent_incomplete", "critical", "Second review did not finish", held, source="model"))
-    if held and (a.decision.recommended or a.decision.state in HOLDABLE):
-        a.decision.state, a.decision.recommended = "human_review_required", None
-        a.decision.explanation = held
-        a.decision.next_action = "Check the finding, or ask the supplier, before any approval."
+    if held:
+        _hold(a, held)
     for draft in result.questions:
         _place(a, draft)
 

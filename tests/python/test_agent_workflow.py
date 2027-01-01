@@ -147,6 +147,18 @@ def test_switching_the_agent_off_keeps_its_hold(monkeypatch, client, h, demo_eve
     assert concerns(demo_event) and len(versions(demo_event)) == count
 
 
+def test_the_hold_also_survives_new_evidence_while_the_agent_is_off(monkeypatch, client, h, demo_event):
+    switch_on(monkeypatch, Concerned())
+    analyse(client, h, demo_event)
+    monkeypatch.setenv("DP_AGENT", "0")
+    client.post(f"/api/events/{demo_event}/documents", headers=h["buyer"], data={"supplier": "Supplier A"},
+                files={"file": ("note.txt", b"We look forward to working with you.")})
+    analyse(client, h, demo_event)
+    latest = versions(demo_event)[-1]
+    assert latest.recommended is None
+    assert any(f["code"] == "agent_review_outstanding" for f in latest.snapshot["findings"])
+
+
 def rows(client, h, event):
     out = client.get(f"/api/events/{event}/clarifications", headers=h["buyer"]).json()
     return out["clarifications"] if isinstance(out, dict) else out

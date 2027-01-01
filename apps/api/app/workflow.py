@@ -19,15 +19,16 @@ from . import audit, llm, storage, investigation
 from .agent import acceptable_rewording
 from . import agent
 from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, now)
-from challenger_agent.challenge import criteria_fingerprint
+from challenger_agent.challenge import Finding, criteria_fingerprint
 from decision_engine.decision import score_problems
 from requirements_agent.intake import draft_spec, normalise_weights
+from . import orchestrator
 from .orchestrator import Analysis, DocInput, run
 from requirements_agent.rfq import build_rfq
 from evidence_engine.types import CATEGORY_LABEL
 from evidence_engine.readers import Span, UnreadableDocument, read_document
-from financial_engine.money import DEMO_RATES_VERSION, fmt, q, display_currency
-from .tracing import mask, span
+from financial_engine.money import DEMO_RATES_TO_GBP, DEMO_RATES_VERSION, fmt, q, display_currency
+from .tracing import mask, muted, span
 
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", Path(__file__).resolve().parents[1] / "data" / "uploads"))
 
@@ -64,19 +65,38 @@ def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event
         ev.criteria_hash = None
         ev.criteria_approved_by = None
         audit.record(db, ev.id, user.name, "criteria_reopened", {"version": ev.criteria_version})
-    mode = criteria.get("mode", "cost")
-    if mode not in ("cost", "weighted"):
-        raise WorkflowError("Mode must be cost or weighted")
-    normalise_weights(criteria.get("weights", {"cost": "100"}))
-    problems = score_problems(criteria.get("scores") or {})
-    if problems:
-        raise WorkflowError(". ".join(problems), 422)
-    term = int(criteria.get("term_months", 36))
-    if not 1 <= term <= 120:
-        raise WorkflowError("Term must be between 1 and 120 months")
+    term = _validate_criteria(criteria)
     ev.criteria = {**ev.criteria, **criteria, "term_months": term}
     audit.record(db, ev.id, user.name, "criteria_edited", {"criteria": ev.criteria})
     return ev
+
+
+def _validate_criteria(criteria: dict) -> int:
+    """Refuse anything a later analysis could not run with. Returns the term in months."""
+    def bad(msg):
+        return WorkflowError(msg, 422)
+
+    if criteria.get("mode", "cost") not in ("cost", "weighted"):
+        raise bad("Mode must be cost or weighted")
+    try:
+        normalise_weights(criteria.get("weights", {"cost": "100"}))
+    except (ArithmeticError, ValueError, TypeError, AttributeError):
+        raise bad("Weights must be non-negative numbers and not all zero")
+    problems = score_problems(criteria.get("scores") or {})
+    if problems:
+        raise bad(". ".join(problems))
+    try:
+        term = int(criteria.get("term_months", 36))
+    except (ValueError, TypeError):
+        raise bad("Term must be a whole number of months")
+    if not 1 <= term <= 120:
+        raise bad("Term must be between 1 and 120 months")
+    if criteria.get("base_currency", "GBP") not in DEMO_RATES_TO_GBP:
+        raise bad("The currency must be one of " + ", ".join(sorted(DEMO_RATES_TO_GBP)))
+    required = criteria.get("required_cost_categories", [])
+    if not isinstance(required, list) or any(c not in CATEGORY_LABEL for c in required):
+        raise bad("Required costs must be a list of known cost types")
+    return term
 
 
 def approve_criteria(db: Session, user: User, ev: Event) -> Event:
@@ -93,8 +113,11 @@ def approve_criteria(db: Session, user: User, ev: Event) -> Event:
 
 
 def approve_rfq(db: Session, user: User, ev: Event, edited_markdown: str | None = None) -> Event:
+    _serialise(db, ev)
     if not ev.criteria_hash:
         raise WorkflowError("Approve the evaluation criteria first", 409)
+    if ev.award and not ev.award.get("stale"):
+        raise WorkflowError("This purchase already has an award decision", 409)
     if edited_markdown:
         ev.rfq = {**(ev.rfq or {}), "markdown": edited_markdown[:50000]}
     ev.rfq_status = "sent"
@@ -102,7 +125,8 @@ def approve_rfq(db: Session, user: User, ev: Event, edited_markdown: str | None 
     db.add(Approval(event_id=ev.id, gate="rfq", outcome="approved", actor=user.name, role=user.role))
     sups = db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()
     audit.record(db, ev.id, user.name, "rfq_sent_sandbox",
-                 {"recipients": [s.name for s in sups], "note": "Sandbox only. No external message was sent."})
+                 {"recipients": [s.name for s in sups], "note": "Sandbox only. No external message was sent.",
+                  "text_sha256": hashlib.sha256((ev.rfq or {}).get("markdown", "").encode()).hexdigest()})
     return ev
 
 
@@ -140,6 +164,8 @@ def _documents(db, ev):
         "approved": ev.criteria_hash,
         "current": criteria_fingerprint(ev.criteria),
         "suppliers": list(db.scalars(select(Supplier.name).where(Supplier.event_id == ev.id).order_by(Supplier.id))),
+        "eligibility": [list(x) for x in db.execute(select(Supplier.name, Supplier.eligibility)
+                                                     .where(Supplier.event_id == ev.id).order_by(Supplier.id))],
         "documents": [[d.id, d.sha256] for d in db.execute(
             select(Document.id, Document.sha256).where(Document.event_id == ev.id).order_by(Document.id))],
     }
@@ -197,15 +223,59 @@ def _inputs(db: Session, ev: Event) -> tuple[list[DocInput], list[str]]:
     return ins, sups
 
 
-def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None) -> Analysis:
+def _current_inputs(db: Session, ev: Event) -> dict:
+    """Everything besides the documents that a decision depends on. Stored with each version."""
+    return {"criteria": ev.criteria, "criteria_hash": ev.criteria_hash,
+            "eligibility": {s.name: s.eligibility for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()},
+            "engine_version": orchestrator.ENGINE_VERSION, "rates": {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()}}
+
+
+def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None, inputs: dict | None = None,
+            manifest: dict | None = None) -> Analysis:
     docs, sups = _inputs(db, ev)
-    c = ev.criteria
-    elig = {s.name: s.eligibility for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()}
+    if manifest is not None:  # a replay uses the suppliers and documents of that version
+        wanted = {d[0] for d in manifest["documents"]}
+        docs, sups = [d for d in docs if int(d.id) in wanted], manifest["suppliers"]
+    inputs = inputs or _current_inputs(db, ev)
+    c, criteria_hash = inputs["criteria"], inputs["criteria_hash"]
+    elig = inputs["eligibility"]
     weights = normalise_weights(c.get("weights", {})) if c.get("mode") == "weighted" else None
     scores = {k: {kk: Decimal(str(vv)) for kk, vv in v.items()} for k, v in (c.get("scores") or {}).items()}
-    return run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
-               elig, overrides, ev.criteria_hash, criteria_fingerprint(c) if ev.criteria_hash else None,
-               c.get("mode", "cost"), weights, scores, event_id=ev.id, firm_only=True)
+    a = run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
+            elig, overrides, criteria_hash, criteria_fingerprint(c) if criteria_hash else None,
+            c.get("mode", "cost"), weights, scores, event_id=ev.id, firm_only=True)
+    _flag_unchecked_requirements(a, sups, elig)
+    if not criteria_hash and a.decision.state == "verified_recommendation":
+        a.decision.state = "conditional_recommendation"
+        a.decision.explanation += " The evaluation criteria have not been approved yet."
+        a.decision.next_action = "Approve the evaluation criteria."
+    return a
+
+
+def _flag_unchecked_requirements(a: Analysis, suppliers: list[str], eligibility: dict[str, str]) -> None:
+    """The engine compares cost. Whether a supplier meets the requirements is only known if a person recorded it."""
+    open_ = [s for s in suppliers if eligibility.get(s) not in ("confirmed", "ineligible")]
+    if not open_:
+        return
+    text = f"Mandatory requirements have not been confirmed for {', '.join(open_)}."
+    a.decision.headline_findings.insert(0, "This is a cost comparison only. " + text)
+    a.findings.append(Finding("requirements_not_checked", "major", "Requirements not checked", text, None, [],
+                              "eligibility record"))
+
+
+def set_eligibility(db: Session, user: User, ev: Event, supplier: str, eligibility: str, note: str) -> None:
+    if eligibility not in ("confirmed", "ineligible", "unclear", "not_checked"):
+        raise WorkflowError("Choose confirmed, ineligible, unclear or not_checked", 422)
+    _serialise(db, ev)
+    row = db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.name == supplier)).first()
+    if not row:
+        raise WorkflowError("Unknown supplier for this event", 404)
+    row.eligibility = eligibility
+    audit.record(db, ev.id, user.name, "eligibility_recorded",
+                 {"supplier": supplier, "eligibility": eligibility, "note": note})
+    db.flush()
+    if db.scalars(select(DecisionVersion.id).where(DecisionVersion.event_id == ev.id)).first():
+        analyse(db, user, ev, f"Eligibility recorded for {supplier}")  # marks an earlier award as stale
 
 
 def snapshot(a: Analysis) -> dict:
@@ -294,6 +364,10 @@ def _agent_review(db: Session, ev: Event, a: Analysis, prev: DecisionVersion | N
                                        agent.make_client(), history, names)
     elif stored.get("evidence") == evidence:
         key, result = stored["key"], agent.AgentResult(**stored["result"])
+    elif stored and (stored["result"]["concerns"] or stored["result"]["status"] == "incomplete"):
+        # The evidence moved on but nobody has looked again, so the earlier doubt still stands.
+        agent.keep_hold(a)
+        return stored
     else:
         return None
     agent.apply(a, result)
@@ -301,7 +375,7 @@ def _agent_review(db: Session, ev: Event, a: Analysis, prev: DecisionVersion | N
 
 
 def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
-    with span("agent.analyse", "AGENT", ev.id, **{"decisionproof.trigger": trigger}) as root:
+    with span("agent.analyse", "AGENT", ev.id, **{"decisionproof.trigger": mask(trigger)}) as root:
         _serialise(db, ev)
         a = compute(db, ev)
         prev = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version.desc())).first()
@@ -312,6 +386,7 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
         if review:
             snap["agent"] = review
         snap["pricing_policy"] = "firm_only"
+        snap["inputs"] = _current_inputs(db, ev)
         snap["document_manifest"] = _documents(db, ev)
         with display_currency(_base_currency(ev)):
             changes = _explain_change(prev.snapshot if prev else None, snap)
@@ -341,9 +416,38 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
     return dv
 
 
+def replay(db: Session, ev: Event, version: int) -> dict:
+    """Run a stored version again from its recorded inputs and say whether the answer is the same."""
+    dv = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id, DecisionVersion.version == version)).first()
+    if not dv:
+        raise WorkflowError("No such version", 404)
+    stored, manifest = dv.snapshot.get("inputs"), dv.snapshot.get("document_manifest")
+    if not stored or not manifest:
+        raise WorkflowError("This version was made before inputs were recorded, so it cannot be replayed", 409)
+    differences = []
+    if stored["engine_version"] != orchestrator.ENGINE_VERSION:
+        differences.append(f"The engine has changed since ({stored['engine_version']} then, {orchestrator.ENGINE_VERSION} now).")
+    if stored["rates"] != {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()}:
+        differences.append("The exchange-rate table has changed since.")
+    present = {d[0]: d[1] for d in _documents(db, ev)["documents"]}
+    if any(present.get(i) != sha for i, sha in manifest["documents"]):
+        differences.append("A document used then is no longer available.")
+    with muted():
+        a = compute(db, ev, inputs=stored, manifest=manifest)
+    if dv.snapshot.get("agent"):  # the model is not called again: its recorded result is applied
+        agent.apply(a, agent.AgentResult(**dv.snapshot["agent"]["result"]))
+    if (a.decision.state, a.decision.recommended) != (dv.state, dv.recommended):
+        differences.append(f"The result is now {a.decision.state} ({a.decision.recommended or 'no recommendation'}); "
+                           f"it was {dv.state} ({dv.recommended or 'no recommendation'}).")
+    totals = {s: str(q(sc.known_total)) for s, sc in a.costs.items()}
+    if totals != {s: x["known_total"] for s, x in dv.snapshot["suppliers"].items()}:
+        differences.append("One or more supplier totals differ.")
+    return {"version": version, "reproduced": not differences, "differences": differences}
+
+
 def whatif(db: Session, ev: Event, overrides: dict[str, str]) -> dict:
     vals = _validate_overrides(overrides)
-    with span("tool.what_if", "TOOL", ev.id, **{"decisionproof.overrides": len(vals)}):
+    with muted():
         a = compute(db, ev, vals)
     snap = snapshot(a)
     return {"decision": snap["decision"], "suppliers": snap["suppliers"], "hypothetical": True,
@@ -372,9 +476,9 @@ def sensitivity(db: Session, ev: Event, points: int = 21) -> dict:
 
     Nothing is stored; every point is a hypothetical run of the same pipeline.
     """
-    base = compute(db, ev)
     out = []
-    with span("tool.sensitivity", "TOOL", ev.id) as sp:
+    with muted():
+        base = compute(db, ev)
         for t in base.decision.thresholds:
             if not (t.can_change_winner and t.kind == "unknown" and t.value is not None and len(t.categories) == 1):
                 continue
@@ -388,7 +492,6 @@ def sensitivity(db: Session, ev: Event, points: int = 21) -> dict:
                                "totals": {s: str(q(c.known_total)) for s, c in a.costs.items() if c.complete}})
             out.append({"supplier": t.supplier, "category": t.categories[0], "label": t.to_dict()["labels"][0],
                         "threshold": str(t.value), "threshold_display": fmt(t.value, base.base), "rival": t.rival, "key": key, "series": series})
-        sp.set_attribute("decisionproof.curves", len(out))
     return {"curves": out, "hypothetical": True, "note": "Each point is a what-if run of the engine. Nothing is saved."}
 
 
@@ -403,7 +506,8 @@ def compare_scenarios(db: Session, ev: Event, scenarios: list[dict]) -> list[dic
     for sc in scenarios:
         name = str(sc.get("name", "Scenario"))[:60]
         vals = _validate_overrides(sc.get("overrides") or {})
-        a = compute(db, ev, vals or None)
+        with muted():
+            a = compute(db, ev, vals or None)
         out.append({"name": name, "overrides": {k: str(v) for k, v in vals.items()}, "state": a.decision.state,
                     "state_label": a.decision.to_dict()["state_label"], "recommended": a.decision.recommended,
                     "explanation": a.decision.explanation,
@@ -570,7 +674,10 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
     if claimed != 1:
         raise WorkflowError("This event already has a recorded decision", 409)
     ev.award = {"outcome": outcome, "supplier": chosen, "reason": reason or None, "by": user.name, "role": user.role,
-                "decision_version": version, "state_at_decision": state, "at": now().isoformat()}
+                "decision_version": version, "state_at_decision": state, "at": now().isoformat(),
+                # What the approver decided in spite of, kept with the decision.
+                "open_findings": [{k: f.get(k) for k in ("code", "severity", "supplier", "title", "detail")}
+                                  for f in latest.snapshot["findings"] if f.get("severity") in ("critical", "major")]}
     ev.stage = "awarded" if outcome != "rejected" else "rejected"
     db.add(Approval(event_id=ev.id, gate="award", outcome=outcome, reason=reason or None, actor=user.name, role=user.role,
                     ref=f"decision v{version}"))

@@ -8,4 +8,4 @@ Any container host works: one container for the API with a managed PostgreSQL an
 
 ## Configuration
 
-See `.env.example`. Optional: Future AGI keys, model provider and key, `MASK_TRACE_VALUES`, `SESSION_TTL_HOURS` (default 12), `UPLOAD_DIR`.
+See `.env.example`. Optional: Future AGI keys, model provider and key, `MASK_TRACE_VALUES`, `SESSION_TTL_HOURS` (default 12), `UPLOAD_DIR`. Before hosting, set `DEMO_SIGN_IN` deliberately (`false` unless the demonstration is meant to be public) and `AUDIT_KEY` to a long random value.
