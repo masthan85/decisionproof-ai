@@ -45,7 +45,7 @@ class LocalProfile(Base):
     username: Mapped[str] = mapped_column(String(48), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
     salt: Mapped[str] = mapped_column(String(32))
-    verifier: Mapped[str] = mapped_column(String(64))
+    verifier: Mapped[str] = mapped_column(String(128))  # scrypt, 64 bytes in hex
 
 
 class SessionToken(Base):

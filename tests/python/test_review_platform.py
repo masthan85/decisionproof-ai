@@ -111,3 +111,13 @@ def test_migrations_match_the_models(tmp_path):
     for command in (["upgrade", "head"], ["check"]):
         done = subprocess.run([sys.executable, "-m", "alembic", *command], cwd=api, env=env, capture_output=True, text=True)
         assert done.returncode == 0, done.stderr[-600:]
+
+
+def test_the_password_hash_fits_its_column(client):
+    from app.db import LocalProfile
+
+    account = dict(username="u_" + secrets.token_hex(5), password=secrets.token_urlsafe(20), name="N")
+    assert client.post("/api/auth/local/register", json=account).status_code == 200
+    with SessionLocal() as db:
+        stored = db.get(LocalProfile, account["username"]).verifier
+    assert len(stored) <= LocalProfile.__table__.c.verifier.type.length  # SQLite would not complain

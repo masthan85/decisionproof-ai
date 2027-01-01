@@ -24,7 +24,9 @@ def upgrade() -> None:
                         sa.Column("username", sa.String(48), primary_key=True),
                         sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id"), nullable=False, unique=True),
                         sa.Column("salt", sa.String(32), nullable=False),
-                        sa.Column("verifier", sa.String(64), nullable=False))
+                        sa.Column("verifier", sa.String(128), nullable=False))
+    elif op.get_bind().dialect.name != "sqlite":  # the hash is 128 characters; SQLite never enforced the old 64
+        op.alter_column("local_profiles", "verifier", type_=sa.String(128), existing_nullable=False)
     if "audit_heads" not in existing:
         op.create_table("audit_heads",
                         sa.Column("chain", sa.Integer(), primary_key=True, autoincrement=False),
