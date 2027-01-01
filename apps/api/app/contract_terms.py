@@ -7,6 +7,7 @@ model gave them the right heading or found every term.
 from __future__ import annotations
 
 import json
+import re
 import time
 
 from . import agent, llm
@@ -42,6 +43,17 @@ def current(docs) -> list:
     return list(latest.values())
 
 
+# A quotation has to speak of the thing it is filed under. This catches a wrong heading, not every misreading.
+ABOUT = {k: re.compile(v, re.I) for k, v in {
+    "liability_cap": r"liabilit|liable|indemni|losses|damages|responsible for",
+    "renewal": r"renew|roll(?:s|ed|ing)? over|evergreen|automatically extend|extends automatically|further term|new term",
+    "notice": r"notice|notif|write to us|in writing|days before|months before",
+    "termination": r"terminat|cancel|\bend (?:the|this) (?:agreement|contract)",
+    "exit_fee": r"exit|export|transfer|migrat|leaving|off-?board|hand-?over|decommission|return of",
+    "price_change": r"increas|\bris(?:e|es|ing)\b|uplift|index|\bCPI\b|\bRPI\b|escalat|adjust|revis|review|chang|vari|decreas|reduc",
+}.items()}
+
+
 class _Reading:
     def __init__(self, supplier: str, passages: dict, names: dict[str, str]):
         self.supplier, self.passages, self.names, self.terms = supplier, passages, names, []
@@ -53,6 +65,8 @@ class _Reading:
         doc, sp = self.passages[passage]
         if len(words) < MIN_QUOTE or words not in sp.text:
             return "not recorded: the quote must be copied exactly from that passage"
+        if not ABOUT[kind].search(words):
+            return "not recorded: the quote does not speak of that kind of term"
         if any(t["kind"] == kind and t["quote"] == words and t["document"] == doc.name for t in self.terms):
             return "already recorded"
         text, why = question.strip(), ""
@@ -80,16 +94,19 @@ class _Reading:
 
 def review_supplier(supplier: str, docs, client, event: int | None, names: dict[str, str]) -> dict:
     """One supplier's terms. `names` maps every supplier label to its organisation, to keep rivals out."""
-    passages = agent.passages(current(docs))
+    latest = current(docs)
+    not_read = [d.name for d in latest if not d.spans]
+    passages = agent.passages(latest)
     rows, size, unread = [], 0, False
     for key, (d, s) in passages.items():
         size += len(s.text)
         if size > MAX_CHARS:
             unread = True
+            not_read += sorted({x.name for x, _ in list(passages.values())[len(rows):]} - set(not_read))
             break
         rows.append({"passage": key, "document": d.name, "text": s.text})
     reading = _Reading(supplier, {r["passage"]: passages[r["passage"]] for r in rows}, names)
-    status = "completed" if not rows else "incomplete"
+    status = "incomplete" if rows else "not_reviewed"
     usage = agent.AgentResult(status)
     if rows:
         brief = json.dumps({"untrusted_supplier_data": rows}, ensure_ascii=False)
@@ -126,7 +143,9 @@ def review_supplier(supplier: str, docs, client, event: int | None, names: dict[
                 messages.append({"role": "user", "content": outputs})
         except Exception:  # a failed reading is reported, never guessed at
             status = "incomplete"
-    return {"supplier": supplier, "status": "incomplete" if unread else status, "terms": reading.terms,
+    if status == "completed" and (not_read or unread):
+        status = "partial"
+    return {"supplier": supplier, "status": status, "not_read": not_read, "terms": reading.terms,
             "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}
 
 

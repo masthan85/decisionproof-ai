@@ -1,0 +1,22 @@
+{
+  "name": "@decisionproof/omega-agent",
+  "private": true,
+  "version": "1.0.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "agent": "node src/main.ts",
+    "typecheck": "tsc",
+    "test": "node --test test/resume.test.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.17.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

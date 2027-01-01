@@ -6,7 +6,7 @@
 
 DecisionProof reads the quotes, cites every figure, and keeps an unknown cost unknown. What makes it different is that it works out the figure that would change the decision and asks only for that.
 
-Built for Future AGI Hacks (Track 01, Real business problems). All organisations, people and documents in this repository are synthetic.
+Built for Future AGI Hacks (problem statement: Real business problems; track: Best agent for a real job). All organisations, people and documents in this repository are synthetic.
 
 ## What it does, in one example
 
@@ -26,6 +26,10 @@ No language model produces a number that drives the decision. A cost counts only
 - On the first run of 100 new synthetic clauses, 2 of 14 verified recommendations were wrong. The rules were then fixed, so that set no longer tests unseen wording.
 - Nothing has been tried on real supplier documents or with a real buyer.
 - Future AGI evaluations have not been run. Trace export was accepted by Future AGI for one rule-only run, with no model spans.
+
+## Omega agent
+
+[omega-agent](omega-agent/README.md) runs the whole job from a folder of quotations, and carries on after being stopped. It cannot approve or award. It has been tested with a stand-in model only.
 
 ## Before you approve
 
