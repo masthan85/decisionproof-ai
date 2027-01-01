@@ -64,7 +64,8 @@ def over_other_terms(db: Session, ev: Event) -> list[dict]:
 def negotiation(a, reading: dict | None) -> list[dict]:
     months_terms = {s["supplier"]: s["terms"] for s in (reading or {}).get("suppliers", [])}
     out = []
-    for name, cost in a.costs.items():
+    eligible = {s: c for s, c in a.costs.items() if s in a.decision.eligible}
+    for name, cost in eligible.items():
         points = []
         for category, comp in cost.components.items():
             label = CATEGORY_LABEL.get(category, category).lower()
@@ -72,8 +73,10 @@ def negotiation(a, reading: dict | None) -> list[dict]:
                 points.append({"category": category, "above_lowest": None, "source": None,
                                "ask": f"Please give one firm figure for {label} before we discuss price."})
                 continue
-            others = [c.components[category].term_amount for s, c in a.costs.items()
-                      if s != name and category in c.components and c.components[category].term_amount is not None]
+            # Only a separately priced quote is comparable: an "included" zero says nothing about this price.
+            others = [c.components[category].term_amount for s, c in eligible.items()
+                      if s != name and category in c.components and c.components[category].term_amount is not None
+                      and c.components[category].kind != "included"]
             line = next((l for l in a.lines if l.id in comp.line_ids and l.evidence), None)
             if others and comp.term_amount > min(others) and line:
                 points.append({"category": category, "above_lowest": str(q(comp.term_amount - min(others))),
@@ -110,7 +113,7 @@ def _checks(db: Session, ev: Event, dv: DecisionVersion, terms: dict) -> list[di
     log = audit.verify(db, ev.id)
     review = (snap.get("agent") or {}).get("result", {}).get("status")
     reading = terms["review"]
-    unfinished = reading and any(s["status"] != "completed" for s in reading["suppliers"])
+    unfinished = reading and [s["supplier"] for s in reading["suppliers"] if s["status"] != "completed"]
     return [
         _check("criteria", "Criteria approved", ev.criteria_hash == criteria_fingerprint(ev.criteria),
                "The current criteria must be the approved ones."),
@@ -134,7 +137,8 @@ def _checks(db: Session, ev: Event, dv: DecisionVersion, terms: dict) -> list[di
                "Not run." if review is None else f"The review is {review}.", required=False),
         _check("contract_terms", "Contract terms read", None if reading is None else not terms["stale"] and not unfinished,
                "Not read." if reading is None else "Documents have changed since." if terms["stale"]
-               else "A reading did not finish." if unfinished else "Read for the current documents.", required=False),
+               else "Not fully read for " + ", ".join(unfinished) + "." if unfinished else "Read for the current documents.",
+               required=False),
     ]
 
 

@@ -6,7 +6,7 @@
 
 DecisionProof reads the quotes, cites every figure, and keeps an unknown cost unknown. What makes it different is that it works out the figure that would change the decision and asks only for that.
 
-Built for Future AGI Hacks (Track 01, Real business problems). All organisations, people and documents in this repository are synthetic.
+Built for Future AGI Hacks (problem statement: Real business problems; track: Best agent for a real job). All organisations, people and documents in this repository are synthetic.
 
 ## What it does, in one example
 

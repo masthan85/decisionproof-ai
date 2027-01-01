@@ -172,7 +172,8 @@ def _documents(db, ev):
 
 
 def _terms_manifest(db: Session, ev: Event) -> str:
-    return _digest(_documents(db, ev)["documents"])
+    current = _documents(db, ev)
+    return _digest([current["suppliers"], current["documents"]])
 
 
 def terms_available() -> bool:
@@ -679,6 +680,8 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
         raise WorkflowError("This event already has a recorded decision", 409)
     reason = (reason or "").strip()
     state = latest.state
+    if action in ("approve", "override") and not audit.verify(db, ev.id)["valid"]:
+        raise WorkflowError("The audit log does not verify, so nothing can be approved. An auditor needs to look at it.", 409)
     if action == "approve":
         if any(f.get("severity") == "critical" for f in latest.snapshot["findings"]):
             raise WorkflowError("Resolve critical findings before approval.", 409)

@@ -5,7 +5,7 @@ import { api, when } from "@/lib/api";
 type Term = { kind: string; label: string; quote: string; document: string; locator: string; question: string };
 type View = {
   available: boolean; stale: boolean;
-  review: null | { created_by: string; created_at: string; suppliers: { supplier: string; status: string; terms: Term[] }[] };
+  review: null | { created_by: string; created_at: string; suppliers: { supplier: string; status: string; not_read?: string[]; terms: Term[] }[] };
 };
 
 export default function ContractTerms({ id, buyer, documents }: { id: number; buyer: boolean; documents: number }) {
@@ -37,7 +37,10 @@ export default function ContractTerms({ id, buyer, documents }: { id: number; bu
       {view.review?.suppliers.map((s) => (
         <div key={s.supplier} className="stack">
           <h3 className="t-h3">{s.supplier}</h3>
-          {s.status !== "completed" && <p className="notice hold">The reading did not finish. There may be more terms than those shown.</p>}
+          {s.status === "incomplete" && <p className="notice hold">The reading did not finish. There may be more terms than those shown.</p>}
+          {s.status === "not_reviewed" && <p className="notice hold">Not reviewed: there was no readable document.</p>}
+          {s.status === "partial" && <p className="notice hold">Only part of the material was read. There may be more terms.</p>}
+          {!!s.not_read?.length && <p className="t-small">Not read: {s.not_read.join(", ")}.</p>}
           {s.status === "completed" && s.terms.length === 0 && <p className="t-small t-muted">None found. That does not show there are none.</p>}
           {s.terms.map((t, i) => (
             <div key={i}>
