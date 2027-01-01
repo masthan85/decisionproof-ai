@@ -53,6 +53,47 @@ jobs:
       - run: npm run build
       - run: npm audit --omit=dev
 
+  omega-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements-local.txt
+      - run: npm ci && npm run typecheck && npm test && npm audit --omit=dev
+        working-directory: omega-agent
+
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: none
+      DP_AGENT: "0"
+      PYTHONPATH: packages/evidence-engine:packages/financial-engine:packages/decision-engine:agents/requirements:agents/extraction:agents/verification:agents/challenger:agents/clarification:apps/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements-local.txt
+      - run: npm ci && npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Start the application
+        run: |
+          python -m uvicorn app.api:app --app-dir apps/api --port 8000 > api.log 2>&1 &
+          (cd apps/web && npx next start -p 3000 > ../../web.log 2>&1 &)
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8000/api/health && curl -sf http://127.0.0.1:3000 > /dev/null && exit 0; sleep 1; done
+          cat api.log web.log; exit 1
+      # Screenshot comparison depends on the machine's fonts, so it stays a local check.
+      - run: npx playwright test --ignore-snapshots --trace off
+        working-directory: apps/web
+
   dependencies:
     runs-on: ubuntu-latest
     steps:

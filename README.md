@@ -27,6 +27,10 @@ No language model produces a number that drives the decision. A cost counts only
 - Nothing has been tried on real supplier documents or with a real buyer.
 - Future AGI evaluations have not been run. Trace export was accepted by Future AGI for one rule-only run, with no model spans.
 
+## Omega agent
+
+[omega-agent](omega-agent/README.md) runs the whole job from a folder of quotations, and carries on after being stopped. It cannot approve or award. It has been tested with a stand-in model only.
+
 ## Before you approve
 
 The decision screen has a set of checks that use no model: what has and has not been verified, how far costs would have to move to change the winner, and where to negotiate. Each sentence of an explanation is also checked against the figures it rests on, which catches swapped suppliers and reversed thresholds that the local Future AGI faithfulness score did not.

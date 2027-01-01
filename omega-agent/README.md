@@ -1,0 +1,37 @@
+# Omega agent
+
+An [Omega](https://github.com/future-agi/omega) agent that takes a folder of supplier quotations to a decision ready for a person to approve. It works through the DecisionProof API as a buyer.
+
+## Run it
+
+Start DecisionProof AI first (see [SETUP.md](../SETUP.md)). You need Node 22.18 or later and a Claude API key.
+
+```bash
+cd omega-agent
+npm ci
+```
+
+```bash
+export ANTHROPIC_API_KEY=your-key
+npm run agent -- --folder jobs/office-software "Compare these quotations and get them ready for approval"
+```
+
+A job folder holds one folder per supplier, with their quotation files, and any notes at the top. The command prints a job id. If the job is stopped, carry on with:
+
+```bash
+npm run agent -- --resume <job id>
+```
+
+Settings: `DP_API_URL` (default `http://127.0.0.1:8000`), `DP_USERNAME` and `DP_PASSWORD` for a local account (otherwise the demonstration buyer), `DP_AGENT_MODEL` (default `anthropic:claude-haiku-5-5`).
+
+## What it may do
+
+It can open a purchase, add quotations, run the analysis, read contract terms, read the drafted questions and list what is outstanding. It has no tool to approve criteria, confirm requirements, send a question or award, and no web access. The status printed at the end comes from the application, not from the model.
+
+## Carrying on after a stop
+
+Omega journals each tool call. A resumed job replays finished calls instead of making them again, and every tool is also safe to run twice. A replayed reading can be older than the application's current state, which is why the final status is fetched again.
+
+## Tested and not tested
+
+`npm test` (set `PYTHON` to an interpreter with the API's packages) kills a job with `SIGKILL` part way, resumes it and checks that nothing was done twice. The tests use a stand-in that follows a fixed plan. **The agent has not yet run with a real model**, so how well Claude plans a new task is unknown.
