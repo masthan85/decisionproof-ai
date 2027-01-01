@@ -153,6 +153,10 @@ def _decide(costs: dict[str, SupplierCost], eligibility: dict[str, str] | None =
             expl = (f"{s} stays below {rival}'s known costs only if its {label} {noun} under {fmt(gap)}. "
                     f"{rival}'s total is also incomplete, so no supplier can be ranked on cost yet.")
             thresholds.append(Threshold(s, cats, gap, rival, True, "unknown", expl, True))
+        elif gap == 0 and not rival_uncertain:
+            expl = (f"{s} would tie with {rival} if its {label} came to nothing, and loses to it otherwise. "
+                    f"Confirm the figure before relying on {rival}.")
+            thresholds.append(Threshold(s, cats, Decimal(0), rival, True, "unknown", expl, False))
         elif not rival_uncertain:
             expl = (f"Even at zero, {s}'s {label} cannot bring it below {rival} ({fmt(sc.known_total)} already exceeds "
                     f"{fmt(r_val)}). This gap cannot change the winner.")

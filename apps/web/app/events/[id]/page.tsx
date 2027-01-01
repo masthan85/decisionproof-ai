@@ -72,7 +72,7 @@ function BreakEven({ eventId, t, base, ask }: { eventId: number; t: Threshold; b
         <h2 id="be" className="t-h2">The figure that decides it: {t.supplier}&rsquo;s {label}</h2>
       </div>
       <BreakEvenRail threshold={threshold} max={max} value={value} thresholdLabel={`Break-even ${t.display}`}
-        lowLabel={`${symbol}0: ${t.supplier} wins`} highLabel={`${money(max, symbol)}: ${t.rival} wins`} />
+        lowLabel={`${symbol}0: ${threshold === 0 ? "they tie" : `${t.supplier} wins`}`} highLabel={`${money(max, symbol)}: ${t.rival} wins`} />
       <div className="row" style={{ alignItems: "flex-end" }}>
         <label className="field" style={{ maxWidth: 240 }}>
           <span>Try a value for {t.supplier}&rsquo;s {label}</span>

@@ -58,7 +58,8 @@ def supplier_a() -> tuple[str, bytes]:
          ("p", "Delivery is led from Manchester with a named architect for the full term.")],
         [("h", "Commercial offer"), ("p", "Fixed price of £150,000 for 36 months, all services included."),
          ("p", "Implementation, migration, hosting and UK support are included in the fixed price."),
-         ("p", "Invoices are raised quarterly in arrears.")],
+         ("p", "Invoices are raised quarterly in arrears."),
+         ("p", "Prices exclude VAT.")],
         [("h", "Service levels"), ("p", "UK support 08:00 to 18:00 on working days, four-hour response for priority one."),
          ("p", "Platform availability target 99.5% each month.")],
     ]
@@ -98,7 +99,8 @@ def supplier_c() -> tuple[str, bytes]:
         [("h", "Our approach"), ("p", "Fenwick Digital will deliver the platform in three phases over five months.")],
         [("h", "Commercials"), ("p", "Total contract value £145,000 over three years."),
          ("p", "Implementation and data migration are included."),
-         ("p", "Support: £2,000 per annum."), ("p", "Hosting: £1,000 per annum.")],
+         ("p", "Support: £2,000 per annum."), ("p", "Hosting: £1,000 per annum."),
+         ("p", "Prices exclude VAT.")],
         [("h", "Assurance"), ("p", "We hold ISO 27001 certification."),
          ("p", "References are available on request.")],
     ]
@@ -116,6 +118,7 @@ def supplier_d() -> tuple[str, bytes]:
     d.add_paragraph("Implementation: £5,000.")
     d.add_paragraph("Support and hosting are included.")
     d.add_paragraph("Migration: to be confirmed after discovery.")
+    d.add_paragraph("Prices exclude VAT.")
     d.add_heading("Team", level=2)
     d.add_paragraph("A delivery lead and two engineers based in Leeds.")
     b = io.BytesIO()
