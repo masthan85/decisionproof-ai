@@ -552,7 +552,7 @@ def status(user: User = Depends(current_user)):
         "rates": {"version": DEMO_RATES_VERSION, "to_gbp": {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()},
                   "label": "Demonstration rates, not live market rates"},
         "upload_limit_mb": MAX_BYTES // (1024 * 1024),
-        "trace_masking": os.getenv("MASK_TRACE_VALUES", "false"),
+        "trace_masking": os.getenv("MASK_TRACE_VALUES", "true"),
         "sign_in": "Demonstration sign-in (choose a synthetic person). Not authentication." if DEMO_SIGN_IN else "Switched off",
         "external_messages": "Disabled. Supplier communication is a sandbox.",
         "document_encryption": {"algorithm": "Tink AEAD, AES-256-GCM, bound to workspace, event and content hash",
