@@ -10,6 +10,7 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{_tmp}/test.db")
 os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ.pop("FI_API_KEY", None)
 os.environ["LLM_PROVIDER"] = "none"
+os.environ["DEMO_SIGN_IN"] = "true"  # the test client is not a loopback address
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps" / "api"))
 
 import pytest  # noqa: E402

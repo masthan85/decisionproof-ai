@@ -2,14 +2,39 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import os
+import secrets
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .db import AuditEntry, now
+from .db import AuditEntry, AuditHead, now
 
 GENESIS = "0" * 64
+
+
+_KEY_PATH = Path(os.getenv("AUDIT_KEY_PATH", Path(__file__).resolve().parents[1] / "data" / "audit.key"))
+
+
+def _key() -> bytes:
+    """AUDIT_KEY from the environment, or a key file created beside the local data."""
+    if os.getenv("AUDIT_KEY"):
+        return os.environ["AUDIT_KEY"].encode()
+    if not _KEY_PATH.exists():
+        _KEY_PATH.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with os.fdopen(os.open(_KEY_PATH, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+                f.write(secrets.token_hex(32))
+        except FileExistsError:
+            pass
+    return _KEY_PATH.read_text().strip().encode()
+
+
+def _mac(chain: int, seq: int, head: str) -> str:
+    return hmac.new(_key(), f"{chain}|{seq}|{head}".encode(), hashlib.sha256).hexdigest()
 
 
 def _digest(prev: str, seq: int, actor: str, action: str, detail: dict, ts: str) -> str:
@@ -27,6 +52,12 @@ def record(db: Session, event_id: int | None, actor: str, action: str, detail: d
     h = _digest(prev, seq, actor, action, detail, ts.isoformat())
     e = AuditEntry(event_id=event_id, seq=seq, actor=actor, action=action, detail=detail, prev_hash=prev, hash=h, created_at=ts)
     db.add(e)
+    chain = event_id or 0
+    mark = db.get(AuditHead, chain)
+    if mark is None:
+        db.add(AuditHead(chain=chain, seq=seq, mac=_mac(chain, seq, h)))
+    else:
+        mark.seq, mark.mac = seq, _mac(chain, seq, h)
     db.flush()
     return e
 
@@ -39,4 +70,9 @@ def verify(db: Session, event_id: int | None) -> dict:
         if e.prev_hash != prev or _digest(prev, e.seq, e.actor, e.action, e.detail, ts) != e.hash:
             return {"valid": False, "broken_at": e.seq, "entries": len(entries)}
         prev = e.hash
+    mark = db.get(AuditHead, event_id or 0)
+    last = entries[-1].seq if entries else 0
+    if entries and (mark is None or mark.seq != last or not hmac.compare_digest(mark.mac, _mac(event_id or 0, last, prev))):
+        return {"valid": False, "broken_at": last, "entries": len(entries),
+                "detail": "The signed end of this log does not match, so entries may have been removed."}
     return {"valid": True, "entries": len(entries), "head": prev}

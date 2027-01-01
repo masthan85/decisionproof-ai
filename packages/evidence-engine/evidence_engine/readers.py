@@ -9,9 +9,14 @@ from __future__ import annotations
 import csv
 import io
 import re
+import zipfile
 from dataclasses import dataclass, field
 
 MAX_BYTES = 10 * 1024 * 1024
+# A small file can expand into hours of work. These bounds are far above any real quotation.
+MAX_UNPACKED_BYTES = 60 * 1024 * 1024
+MAX_PAGES = 200
+MAX_SPANS = 20_000
 ALLOWED = {".pdf", ".xlsx", ".docx", ".csv", ".txt", ".eml", ".md", ".png", ".jpg", ".jpeg"}
 
 
@@ -52,11 +57,26 @@ def sniff_ok(name: str, data: bytes) -> str:
     }
     if ext in magic and not magic[ext]:
         raise UnreadableDocument("The file contents do not match its extension")
+    if ext in (".xlsx", ".docx"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                unpacked = sum(i.file_size for i in z.infolist())
+        except zipfile.BadZipFile as exc:
+            raise UnreadableDocument("The file is damaged") from exc
+        if unpacked > MAX_UNPACKED_BYTES:
+            raise UnreadableDocument("The file expands to more than can be read safely")
     return ext
 
 
 def read_document(name: str, data: bytes) -> ReadResult:
     ext = sniff_ok(name, data)
+    result = _read(ext, data)
+    if len(result.spans) > MAX_SPANS:
+        raise UnreadableDocument("The document is too long to read safely. Send the pricing pages on their own.")
+    return result
+
+
+def _read(ext: str, data: bytes) -> ReadResult:
     try:
         if ext == ".pdf":
             return _read_pdf(data)
@@ -81,6 +101,8 @@ def _read_pdf(data: bytes) -> ReadResult:
     doc = fitz.open(stream=data, filetype="pdf")
     spans: list[Span] = []
     warnings: list[str] = []
+    if len(doc) > MAX_PAGES:
+        raise UnreadableDocument(f"The document is too long to read safely (more than {MAX_PAGES} pages)")
     for pno, page in enumerate(doc, start=1):
         d = page.get_text("dict")
         page_spans = 0

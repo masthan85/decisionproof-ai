@@ -5,6 +5,7 @@ import io
 import json
 import os
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -104,18 +105,22 @@ def latest_version(db: Session, ev: Event):
 
 # ---------------- auth (demonstration sign-in) ----------------
 
-DEMO_SIGN_IN = os.getenv("DEMO_SIGN_IN", "true").lower() == "true"
+# "true" for anyone, "false" for no one. Unset means this computer only, so a hosted copy is not left open.
+DEMO_SIGN_IN = os.getenv("DEMO_SIGN_IN", "local").strip().lower()
+_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+_failed_sign_ins: dict[str, list[float]] = {}
 
 
-def _demo_sign_in_enabled():
-    if not DEMO_SIGN_IN:
-        raise HTTPException(403, "Demonstration sign-in is switched off. Configure an identity provider.")
+def _demo_sign_in_enabled(request: Request):
+    if DEMO_SIGN_IN == "true" or (DEMO_SIGN_IN == "local" and request.client and request.client.host in _LOOPBACK):
+        return
+    raise HTTPException(403, "Demonstration sign-in is switched off. Configure an identity provider.")
 
 
 @app.get("/api/auth/users")
-def demo_users(db: Session = Depends(get_db)):
+def demo_users(request: Request, db: Session = Depends(get_db)):
     """Demonstration sign-in only: lists the synthetic people. This is not authentication."""
-    _demo_sign_in_enabled()
+    _demo_sign_in_enabled(request)
     ws = seed.ensure_demo(db)
     return [{"id": u.id, "name": u.name, "title": u.title, "role": u.role, "supplier": u.supplier_name}
             for u in db.scalars(select(User).where(User.workspace_id == ws.id)).all()]
@@ -126,8 +131,8 @@ class Login(BaseModel):
 
 
 @app.post("/api/auth/login")
-def login(body: Login, db: Session = Depends(get_db)):
-    _demo_sign_in_enabled()
+def login(body: Login, request: Request, db: Session = Depends(get_db)):
+    _demo_sign_in_enabled(request)
     u = db.get(User, body.user_id)
     if u and not db.get(Workspace, u.workspace_id).is_demo:
         raise HTTPException(403, "Demonstration sign-in only works for the synthetic demonstration workspace")
@@ -148,7 +153,7 @@ class Account(BaseModel):
 @app.post("/api/auth/local/{action}")
 def local_account(action: str, body: Account, db: Session = Depends(get_db)):
     from sqlalchemy.exc import IntegrityError
-    if action not in ("register", "login") or not DEMO_SIGN_IN:
+    if action not in ("register", "login") or DEMO_SIGN_IN == "false":
         raise HTTPException(404, "Local accounts are unavailable")
     username = body.username.lower()
     profile = db.get(LocalProfile, username)
@@ -172,8 +177,13 @@ def local_account(action: str, body: Account, db: Session = Depends(get_db)):
         except IntegrityError:
             raise HTTPException(409, "Choose another username")
     else:
+        recent = [t for t in _failed_sign_ins.get(username, []) if time.monotonic() - t < 60]
+        if len(recent) >= 5:
+            raise HTTPException(429, "Too many attempts. Wait a minute and try again.")
         if not profile or not secrets.compare_digest(digest, profile.verifier):
+            _failed_sign_ins[username] = recent + [time.monotonic()]
             raise HTTPException(403, "Check your username and password")
+        _failed_sign_ins.pop(username, None)
         user = db.get(User, profile.user_id)
     token = secrets.token_urlsafe(32)
     db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id))
@@ -299,11 +309,11 @@ def add_supplier(event_id: int, body: SupplierBody, user: User = Depends(current
 
 
 @app.post("/api/events/{event_id}/documents")
-async def upload(event_id: int, supplier: str = Form(...), file: UploadFile = File(...),
+def upload(event_id: int, supplier: str = Form(...), file: UploadFile = File(...),
                  user: User = Depends(current_user), db: Session = Depends(get_db)):
     need(user, "buyer")
     ev = event_for(db, user, event_id)
-    data = await file.read(MAX_BYTES + 1)
+    data = file.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "The file is larger than 10 MB")
     d = workflow.add_document(db, user, ev, supplier, file.filename or "document", data)
@@ -389,6 +399,11 @@ def versions(event_id: int, user: User = Depends(current_user), db: Session = De
              "totals": {s: x["display"] + ("" if x["complete"] else " + unknown") for s, x in v.snapshot["suppliers"].items()},
              "explanation": v.snapshot["decision"]["explanation"]}
             for v in db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id).order_by(DecisionVersion.version)).all()]
+
+
+@app.get("/api/events/{event_id}/versions/{version}/replay")
+def replay(event_id: int, version: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return workflow.replay(db, event_for(db, user, event_id), version)
 
 
 # ---------------- clarifications ----------------
@@ -553,7 +568,7 @@ def status(user: User = Depends(current_user)):
                   "label": "Demonstration rates, not live market rates"},
         "upload_limit_mb": MAX_BYTES // (1024 * 1024),
         "trace_masking": os.getenv("MASK_TRACE_VALUES", "true"),
-        "sign_in": "Demonstration sign-in (choose a synthetic person). Not authentication." if DEMO_SIGN_IN else "Switched off",
+        "sign_in": "Demonstration sign-in (choose a synthetic person). Not authentication." if DEMO_SIGN_IN != "false" else "Switched off",
         "external_messages": "Disabled. Supplier communication is a sandbox.",
         "document_encryption": {"algorithm": "Tink AEAD, AES-256-GCM, bound to workspace, event and content hash",
                                 "keys": _storage_mode()},

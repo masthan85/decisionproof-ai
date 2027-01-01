@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import logging
 import os
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, create_engine
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///" + os.path.join(os.path.dirname(__file__), "..", "data", "decisionproof.db"))
@@ -160,6 +161,14 @@ class AuditEntry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class AuditHead(Base):
+    """A signed note of where each audit chain ends, so entries cannot be removed from the end unnoticed."""
+    __tablename__ = "audit_heads"
+    chain: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)  # event id, 0 for none
+    seq: Mapped[int] = mapped_column(Integer)
+    mac: Mapped[str] = mapped_column(String(64))
+
+
 class TraceSpan(Base):
     __tablename__ = "trace_spans"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -176,5 +185,17 @@ class TraceSpan(Base):
     exported_to_future_agi: Mapped[int] = mapped_column(Integer, default=0)
 
 
+UNIQUE = [Index("uq_audit_seq", AuditEntry.event_id, AuditEntry.seq, unique=True),
+          Index("uq_decision_version", DecisionVersion.event_id, DecisionVersion.version, unique=True),
+          Index("uq_supplier_name", Supplier.event_id, Supplier.name, unique=True)]
+
+
 def init_db():
+    if not DATABASE_URL.startswith("sqlite"):
+        return  # a server database is created and upgraded with `alembic upgrade head` only
     Base.metadata.create_all(engine)
+    for index in UNIQUE:  # create_all adds indexes to new tables only
+        try:
+            index.create(engine, checkfirst=True)
+        except Exception as exc:  # existing duplicate rows: keep running and say so
+            logging.getLogger("decisionproof.db").warning("Could not add %s: %s", index.name, type(exc).__name__)

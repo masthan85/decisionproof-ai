@@ -22,6 +22,7 @@ from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supp
 from challenger_agent.challenge import criteria_fingerprint
 from decision_engine.decision import score_problems
 from requirements_agent.intake import draft_spec, normalise_weights
+from . import orchestrator
 from .orchestrator import Analysis, DocInput, run
 from requirements_agent.rfq import build_rfq
 from evidence_engine.types import CATEGORY_LABEL
@@ -220,16 +221,28 @@ def _inputs(db: Session, ev: Event) -> tuple[list[DocInput], list[str]]:
     return ins, sups
 
 
-def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None) -> Analysis:
+def _current_inputs(db: Session, ev: Event) -> dict:
+    """Everything besides the documents that a decision depends on. Stored with each version."""
+    return {"criteria": ev.criteria, "criteria_hash": ev.criteria_hash,
+            "eligibility": {s.name: s.eligibility for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()},
+            "engine_version": orchestrator.ENGINE_VERSION, "rates": {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()}}
+
+
+def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None, inputs: dict | None = None,
+            manifest: dict | None = None) -> Analysis:
     docs, sups = _inputs(db, ev)
-    c = ev.criteria
-    elig = {s.name: s.eligibility for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()}
+    if manifest is not None:  # a replay uses the suppliers and documents of that version
+        wanted = {d[0] for d in manifest["documents"]}
+        docs, sups = [d for d in docs if int(d.id) in wanted], manifest["suppliers"]
+    inputs = inputs or _current_inputs(db, ev)
+    c, criteria_hash = inputs["criteria"], inputs["criteria_hash"]
+    elig = inputs["eligibility"]
     weights = normalise_weights(c.get("weights", {})) if c.get("mode") == "weighted" else None
     scores = {k: {kk: Decimal(str(vv)) for kk, vv in v.items()} for k, v in (c.get("scores") or {}).items()}
     a = run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
-            elig, overrides, ev.criteria_hash, criteria_fingerprint(c) if ev.criteria_hash else None,
+            elig, overrides, criteria_hash, criteria_fingerprint(c) if criteria_hash else None,
             c.get("mode", "cost"), weights, scores, event_id=ev.id, firm_only=True)
-    if not ev.criteria_hash and a.decision.state == "verified_recommendation":
+    if not criteria_hash and a.decision.state == "verified_recommendation":
         a.decision.state = "conditional_recommendation"
         a.decision.explanation += " The evaluation criteria have not been approved yet."
         a.decision.next_action = "Approve the evaluation criteria."
@@ -322,6 +335,10 @@ def _agent_review(db: Session, ev: Event, a: Analysis, prev: DecisionVersion | N
                                        agent.make_client(), history, names)
     elif stored.get("evidence") == evidence:
         key, result = stored["key"], agent.AgentResult(**stored["result"])
+    elif stored and (stored["result"]["concerns"] or stored["result"]["status"] == "incomplete"):
+        # The evidence moved on but nobody has looked again, so the earlier doubt still stands.
+        agent.keep_hold(a)
+        return stored
     else:
         return None
     agent.apply(a, result)
@@ -340,6 +357,7 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
         if review:
             snap["agent"] = review
         snap["pricing_policy"] = "firm_only"
+        snap["inputs"] = _current_inputs(db, ev)
         snap["document_manifest"] = _documents(db, ev)
         with display_currency(_base_currency(ev)):
             changes = _explain_change(prev.snapshot if prev else None, snap)
@@ -367,6 +385,35 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
                      {"version": dv.version, "state": dv.state, "recommended": dv.recommended, "trigger": trigger})
         db.flush()
     return dv
+
+
+def replay(db: Session, ev: Event, version: int) -> dict:
+    """Run a stored version again from its recorded inputs and say whether the answer is the same."""
+    dv = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id, DecisionVersion.version == version)).first()
+    if not dv:
+        raise WorkflowError("No such version", 404)
+    stored, manifest = dv.snapshot.get("inputs"), dv.snapshot.get("document_manifest")
+    if not stored or not manifest:
+        raise WorkflowError("This version was made before inputs were recorded, so it cannot be replayed", 409)
+    differences = []
+    if stored["engine_version"] != orchestrator.ENGINE_VERSION:
+        differences.append(f"The engine has changed since ({stored['engine_version']} then, {orchestrator.ENGINE_VERSION} now).")
+    if stored["rates"] != {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()}:
+        differences.append("The exchange-rate table has changed since.")
+    present = {d[0]: d[1] for d in _documents(db, ev)["documents"]}
+    if any(present.get(i) != sha for i, sha in manifest["documents"]):
+        differences.append("A document used then is no longer available.")
+    with muted():
+        a = compute(db, ev, inputs=stored, manifest=manifest)
+    if dv.snapshot.get("agent"):  # the model is not called again: its recorded result is applied
+        agent.apply(a, agent.AgentResult(**dv.snapshot["agent"]["result"]))
+    if (a.decision.state, a.decision.recommended) != (dv.state, dv.recommended):
+        differences.append(f"The result is now {a.decision.state} ({a.decision.recommended or 'no recommendation'}); "
+                           f"it was {dv.state} ({dv.recommended or 'no recommendation'}).")
+    totals = {s: str(q(sc.known_total)) for s, sc in a.costs.items()}
+    if totals != {s: x["known_total"] for s, x in dv.snapshot["suppliers"].items()}:
+        differences.append("One or more supplier totals differ.")
+    return {"version": version, "reproduced": not differences, "differences": differences}
 
 
 def whatif(db: Session, ev: Event, overrides: dict[str, str]) -> dict:

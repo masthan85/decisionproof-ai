@@ -14,6 +14,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://decisionproof:${POSTGRES_PASSWORD:-change-me-locally}@db:5432/decisionproof
       CORS_ORIGINS: http://localhost:3000
+      DEMO_SIGN_IN: "true"   # the port above is published on this computer only
     depends_on: { db: { condition: service_healthy } }
     ports: ["127.0.0.1:8000:8000"]
     volumes: [uploads:/srv/apps/api/data]
