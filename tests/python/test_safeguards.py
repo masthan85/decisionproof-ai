@@ -96,3 +96,34 @@ def test_api_rejects_invalid_scores(client, h):
     r = client.put(f"/api/events/{event['id']}/criteria", headers=h["buyer"],
                    json={"criteria": {"mode": "weighted", "weights": WEIGHTS, "scores": {A: {"technical_compliance": 100}}}})
     assert r.status_code == 422
+
+
+def test_tax_basis_stated_by_only_one_supplier_blocks():
+    blocked(analyse(pair("£100,000 excluding VAT", "£110,000")))
+
+
+def test_suppliers_that_both_mix_tax_bases_block():
+    mixed = "Licence fee £{} excluding VAT.\nSupport £{} including VAT."
+    r = analyse([quote(A, mixed.format("100,000", "10,000")), quote(B, mixed.format("105,000", "12,000"))],
+                required=["licence", "support"])
+    blocked(r)
+
+
+def test_a_supplier_yet_to_respond_does_not_count_as_silent_on_tax():
+    r = run([quote(A, "Licence fee £100,000 excluding VAT.")], NAMES + ["Supplier C"], required=["licence"], firm_only=True)
+    assert all(f.severity != "critical" for f in r.findings if f.code == "tax_treatment_differs")
+
+
+def migration_pair(second):
+    return [quote(A, "Licence fee £100,000. Migration is included."),
+            quote(B, f"Licence fee {second}. Migration is not included.")]
+
+
+def test_unknown_charge_that_could_tie_the_leader_withholds_a_winner():
+    r = analyse(migration_pair("£100,000"), required=["licence", "migration"])
+    blocked(r, "insufficient_evidence")
+    assert "Supplier B" in r.decision.next_action
+
+
+def test_unknown_charge_that_cannot_tie_or_win_does_not_block():
+    assert analyse(migration_pair("£101,000"), required=["licence", "migration"]).decision.recommended == A

@@ -184,10 +184,16 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                     passages.setdefault(d.supplier, []).append((d.name, x.text))
         findings += reread(lines, costs, passages)
         stated = {s: ", ".join(sorted(v)) for s, v in tax_basis.items()}
-        silent = [s for s in suppliers if s not in stated]
-        if stated and (silent or len(set(stated.values())) > 1):
-            compared = set().union(*(v for s, v in tax_basis.items() if s not in decision.excluded))
-            findings.append(Finding("tax_treatment_differs", "critical" if len(compared) > 1 else "major",
+        # Only suppliers with a readable quote can be silent about tax. One yet to respond is not.
+        quoted = {d.supplier for d in docs if d.spans is not None}
+        silent = [s for s in suppliers if s in quoted and s not in stated]
+        bases = set().union(*tax_basis.values())
+        if stated and (silent or len(bases) > 1):
+            eligible = [s for s in quoted if s not in decision.excluded]
+            compared = set().union(*(tax_basis.get(s, set()) for s in eligible))
+            # Mixed bases, or a basis stated by some and not others, mean the totals may not be comparable.
+            unsafe = len(compared) > 1 or (compared and any(s in silent for s in eligible))
+            findings.append(Finding("tax_treatment_differs", "critical" if unsafe else "major",
                                     "Tax treatment is not stated consistently",
                                     "; ".join(f"{s}: {v}" for s, v in stated.items()) + (f"; not stated by {', '.join(silent)}" if silent else "")
                                     + ". Totals are compared as stated; confirm all prices use the same tax basis.", None))
