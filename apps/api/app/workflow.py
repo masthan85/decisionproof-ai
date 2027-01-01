@@ -20,12 +20,13 @@ from .agent import acceptable_rewording
 from . import agent
 from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, now)
 from challenger_agent.challenge import criteria_fingerprint
+from decision_engine.decision import score_problems
 from requirements_agent.intake import draft_spec, normalise_weights
 from .orchestrator import Analysis, DocInput, run
 from requirements_agent.rfq import build_rfq
 from evidence_engine.types import CATEGORY_LABEL
 from evidence_engine.readers import Span, UnreadableDocument, read_document
-from financial_engine.money import DEMO_RATES_VERSION, fmt, q
+from financial_engine.money import DEMO_RATES_VERSION, fmt, q, display_currency
 from .tracing import mask, span
 
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", Path(__file__).resolve().parents[1] / "data" / "uploads"))
@@ -67,6 +68,9 @@ def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event
     if mode not in ("cost", "weighted"):
         raise WorkflowError("Mode must be cost or weighted")
     normalise_weights(criteria.get("weights", {"cost": "100"}))
+    problems = score_problems(criteria.get("scores") or {})
+    if problems:
+        raise WorkflowError(". ".join(problems), 422)
     term = int(criteria.get("term_months", 36))
     if not 1 <= term <= 120:
         raise WorkflowError("Term must be between 1 and 120 months")
@@ -205,6 +209,11 @@ def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None)
 
 
 def snapshot(a: Analysis) -> dict:
+    with display_currency(a.base):
+        return _snapshot(a)
+
+
+def _snapshot(a: Analysis) -> dict:
     return {
         "decision": a.decision.to_dict(),
         "suppliers": {s: {"known_total": str(q(sc.known_total)), "display": fmt(sc.known_total), "complete": sc.complete,
@@ -223,6 +232,7 @@ def snapshot(a: Analysis) -> dict:
         "injections": a.injections,
         "notes": a.notes,
         "rates_version": DEMO_RATES_VERSION,
+        "base_currency": a.base,
     }
 
 
@@ -250,6 +260,10 @@ def _explain_change(prev: dict | None, cur: dict) -> list[str]:
         out.append(f"Recommendation changed from {pd.get('recommended') or 'none'} to {cd.get('recommended') or 'none'}.")
     out.append(cd["explanation"])
     return out
+
+
+def _base_currency(ev: Event) -> str:
+    return ev.criteria.get("base_currency", "GBP")
 
 
 def _answers(db: Session, ev: Event) -> list[dict]:
@@ -299,7 +313,8 @@ def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion
             snap["agent"] = review
         snap["pricing_policy"] = "firm_only"
         snap["document_manifest"] = _documents(db, ev)
-        changes = _explain_change(prev.snapshot if prev else None, snap)
+        with display_currency(_base_currency(ev)):
+            changes = _explain_change(prev.snapshot if prev else None, snap)
         root.set_attribute("decisionproof.state", a.decision.state)
         root.set_attribute("decisionproof.recommended", mask(a.decision.recommended or "none"))
         if prev and prev.snapshot == json.loads(json.dumps(snap)):  # stored as JSON: compare like with like
@@ -372,7 +387,7 @@ def sensitivity(db: Session, ev: Event, points: int = 21) -> dict:
                 series.append({"value": str(x), "recommended": a.decision.recommended, "state": a.decision.state,
                                "totals": {s: str(q(c.known_total)) for s, c in a.costs.items() if c.complete}})
             out.append({"supplier": t.supplier, "category": t.categories[0], "label": t.to_dict()["labels"][0],
-                        "threshold": str(t.value), "threshold_display": fmt(t.value), "rival": t.rival, "key": key, "series": series})
+                        "threshold": str(t.value), "threshold_display": fmt(t.value, base.base), "rival": t.rival, "key": key, "series": series})
         sp.set_attribute("decisionproof.curves", len(out))
     return {"curves": out, "hypothetical": True, "note": "Each point is a what-if run of the engine. Nothing is saved."}
 
@@ -392,7 +407,7 @@ def compare_scenarios(db: Session, ev: Event, scenarios: list[dict]) -> list[dic
         out.append({"name": name, "overrides": {k: str(v) for k, v in vals.items()}, "state": a.decision.state,
                     "state_label": a.decision.to_dict()["state_label"], "recommended": a.decision.recommended,
                     "explanation": a.decision.explanation,
-                    "totals": {s: fmt(c.known_total) + ("" if c.complete else " + unknown") for s, c in a.costs.items()}})
+                    "totals": {s: fmt(c.known_total, a.base) + ("" if c.complete else " + unknown") for s, c in a.costs.items()}})
     return out
 
 

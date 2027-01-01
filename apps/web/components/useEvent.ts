@@ -19,7 +19,7 @@ export type Decision = { state: string; state_label: string; recommended: string
   headline_findings: string[]; explanation: string; next_action: string; eligible: string[]; excluded: Record<string, string> };
 export type Finding = { code: string; severity: string; title: string; detail: string; supplier: string | null; source: string };
 export type Analysis = { version: number; trigger: string; created_at: string; changes: string[]; decision: Decision;
-  suppliers: Record<string, SupplierCost>; lines: Line[]; findings: Finding[]; questions: any[]; injections: any[]; rates_version: string };
+  suppliers: Record<string, SupplierCost>; lines: Line[]; findings: Finding[]; questions: any[]; injections: any[]; rates_version: string; base_currency?: string };
 export type EventData = {
   id: number; title: string; stage: string; is_demo: boolean; requirement: string; spec: any; criteria: any; criteria_version: number;
   criteria_hash: string | null; criteria_approved_by: string | null; rfq: any; rfq_status: string | null; award: any;

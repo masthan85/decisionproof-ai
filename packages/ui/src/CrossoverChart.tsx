@@ -5,11 +5,11 @@
 export type CrossoverPoint = { value: number; totals: Record<string, number>; recommended: string | null };
 
 const PALETTE = ["var(--ink)", "var(--mark)", "var(--caution)", "var(--graphite)", "var(--proof)", "var(--hold)"];
-const money = (v: number) => "£" + Math.round(v).toLocaleString("en-GB");
 
-export default function CrossoverChart({ points, focus, threshold, label, current }: {
-  points: CrossoverPoint[]; focus: string; threshold: number; label: string; current?: number | null;
+export default function CrossoverChart({ points, focus, threshold, label, current, symbol = "£" }: {
+  points: CrossoverPoint[]; focus: string; threshold: number; label: string; current?: number | null; symbol?: string;
 }) {
+  const money = (v: number) => symbol + Math.round(v).toLocaleString("en-GB");
   if (points.length < 2) return null;
   const W = 720, H = 300, L = 78, R = 120, T = 16, B = 44;
   const suppliers = Array.from(new Set(points.flatMap((p) => Object.keys(p.totals))));

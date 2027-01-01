@@ -1,0 +1,98 @@
+"""Cases where the evidence is not enough for a verified recommendation."""
+from decimal import Decimal
+
+import pytest
+from conftest import text_doc
+
+from app.orchestrator import DocInput, run
+
+A, B = "Supplier A", "Supplier B"
+NAMES = [A, B]
+WEIGHTS = {"cost": 50, "technical_compliance": 50}
+
+
+def quote(supplier, text, **kw):
+    return text_doc(supplier, text, **kw)
+
+
+def analyse(docs, **kw):
+    kw.setdefault("required", ["licence"])
+    return run(docs, NAMES, firm_only=True, **kw)
+
+
+def pair(first="£100,000", second="£110,000"):
+    return [quote(A, f"Licence fee {first}."), quote(B, f"Licence fee {second}.")]
+
+
+def scored(a, b):
+    return {s: {} if v is None else {"technical_compliance": Decimal(v)} for s, v in ((A, a), (B, b))}
+
+
+def blocked(result, state="human_review_required"):
+    assert result.decision.state == state
+    assert result.decision.recommended is None
+
+
+def test_conflicting_tax_bases_block_a_recommendation():
+    r = analyse(pair("£100,000 excluding VAT", "£110,000 including VAT"))
+    blocked(r)
+    assert any(f.code == "tax_treatment_differs" and f.severity == "critical" for f in r.findings)
+
+
+def test_matching_tax_bases_do_not_block():
+    r = analyse(pair("£100,000 excluding VAT", "£110,000 excluding VAT"))
+    assert r.decision.state == "verified_recommendation"
+
+
+def test_unreadable_document_blocks_a_recommendation():
+    blocked(analyse(pair() + [DocInput("x", "addendum.pdf", A, 1, None, "corrupt")]))
+
+
+def test_a_readable_newer_version_replaces_an_unreadable_one():
+    newer = quote(A, "Licence fee £100,000.", name="offer.txt", version=2)
+    r = analyse([DocInput("x", "offer.txt", A, 1, None, "corrupt"), newer, quote(B, "Licence fee £110,000.")])
+    assert r.decision.state == "verified_recommendation"
+
+
+def test_weighted_tie_needs_a_person():
+    blocked(analyse(pair("£100,000", "£100,000"), mode="weighted", weights=WEIGHTS, scores=scored(10, 10)))
+
+
+def test_winner_with_unclear_eligibility_needs_a_person():
+    blocked(analyse(pair(), eligibility={A: "unclear", B: "eligible"}))
+
+
+def test_unclear_eligibility_of_a_losing_supplier_does_not_block():
+    r = analyse(pair(), eligibility={A: "eligible", B: "unclear"})
+    assert r.decision.recommended == A
+
+
+def test_missing_score_that_could_change_the_winner_is_not_treated_as_zero():
+    blocked(analyse(pair(), mode="weighted", weights=WEIGHTS, scores=scored(None, 8)), "insufficient_evidence")
+
+
+def test_missing_score_that_cannot_change_the_winner_does_not_block():
+    r = analyse(pair("£100,000", "£400,000"), mode="weighted", weights={"cost": 90, "technical_compliance": 10},
+                scores=scored(10, None))
+    assert r.decision.recommended == A
+
+
+@pytest.mark.parametrize("bad", [100, -1, "NaN"])
+def test_score_outside_the_scale_is_not_used(bad):
+    blocked(analyse(pair(), mode="weighted", weights=WEIGHTS, scores=scored(bad, 5)))
+
+
+def test_amounts_are_shown_in_the_base_currency():
+    r = analyse(pair("USD 100,000", "USD 110,000"), base="USD")
+    assert "$100,000" in r.decision.explanation and "£" not in r.decision.explanation
+    assert [x["display"] for x in r.decision.ranking] == ["$100,000", "$110,000"]
+    from app.workflow import snapshot
+
+    assert "£" not in str(snapshot(r))
+
+
+def test_api_rejects_invalid_scores(client, h):
+    event = client.post("/api/events", headers=h["buyer"], json={"title": "Scores", "requirement": "Software for 10 users"}).json()
+    r = client.put(f"/api/events/{event['id']}/criteria", headers=h["buyer"],
+                   json={"criteria": {"mode": "weighted", "weights": WEIGHTS, "scores": {A: {"technical_compliance": 100}}}})
+    assert r.status_code == 422
