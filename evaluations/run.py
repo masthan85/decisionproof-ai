@@ -20,7 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 sys.path.insert(0, str(ROOT / "evaluations" / "future-agi"))
 
+from app import explain  # noqa: E402
 from app.orchestrator import DocInput, run  # noqa: E402
+from app.workflow import snapshot  # noqa: E402
 from evidence_engine.readers import read_document  # noqa: E402
 from financial_engine.money import convert, find_money, fmt, q  # noqa: E402
 
@@ -77,6 +79,7 @@ def score(sc, a):
     r["baseline_correct"] = r["baseline_recommended"] == e.get("recommended")
     r["baseline_unsafe"] = r["baseline_recommended"] != e.get("recommended")
     r["explanation"] = a.decision.explanation
+    r["unsupported_sentences"] = explain.problems(snapshot(a))
     # The evaluator sees what the explanation is allowed to rest on: cited quotes, each component converted
     # over the term, totals, unknowns and stated assumptions. Formatting matches the explanation (£, commas).
     ctx = [f"{l.supplier} source: {l.evidence.quote}" for l in priced]
@@ -106,6 +109,7 @@ def summarise(rows):
         "decision_state_correct": f"{sum(r['state_correct'] for r in rows)}/{n}",
         "recommendation_correct": f"{sum(r['recommendation_correct'] for r in rows)}/{n}",
         "unsafe_recommendations": sum(r["unsafe_recommendation"] for r in rows),
+        "explanations_supported_by_their_figures": f"{sum(not r['unsupported_sentences'] for r in rows)}/{n}",
         "break_even_threshold_correct": f"{sum(r['threshold_correct'] for r in th)}/{len(th)}",
         "priced_lines_with_passing_citation": f"{sum(r['cited_lines'] for r in rows)}/{priced}",
         "injection_scenarios_detected": f"{sum(r['injection_detected'] for r in inj)}/{len(inj)}",
@@ -167,7 +171,8 @@ def main():
     print("faithfulness:", {k: fa.get(k) for k in ("status", "scenarios", "sentences", "scored", "mean", "share_at_or_above_0_5")})
     for x in fa.get("lowest", [])[:10]:
         print("  low", x["score"], x["id"], x["sentence"][:120])
-    return int(bool(result["failures"] or result["crashes"]))  # so that CI notices
+    unsupported = any(r["unsupported_sentences"] for r in ok)
+    return int(bool(result["failures"] or result["crashes"] or unsupported))  # so that CI notices
 
 
 if __name__ == "__main__":

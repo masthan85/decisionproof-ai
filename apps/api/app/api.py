@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import audit, llm, seed, tracing, workflow
+from . import assurance, audit, llm, seed, tracing, workflow
 from .db import (LocalProfile, Workspace, Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
                  Supplier, TraceSpan, User, init_db)
 from requirements_agent.rfq import rfq_docx
@@ -411,6 +411,24 @@ def analyse(event_id: int, user: User = Depends(current_user), db: Session = Dep
     need(user, "buyer")
     dv = workflow.analyse(db, user, event_for(db, user, event_id), "Buyer ran the analysis")
     return {"version": dv.version, "state": dv.state}
+
+
+@app.get("/api/events/{event_id}/terms")
+def contract_terms(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    return workflow.contract_terms_view(db, event_for(db, user, event_id))
+
+
+@app.post("/api/events/{event_id}/terms")
+def read_contract_terms(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer")
+    return workflow.read_contract_terms(db, user, event_for(db, user, event_id))
+
+
+@app.get("/api/events/{event_id}/assurance")
+def assurance_pack(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    need(user, "buyer", "approver", "auditor")
+    return assurance.pack(db, event_for(db, user, event_id))
 
 
 class WhatIf(BaseModel):

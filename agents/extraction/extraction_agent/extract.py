@@ -8,7 +8,8 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
-from evidence_engine.language import EXCLUSION_WORD, INCLUDED, NOT_INCLUDED, VAT_EXCLUSIVE, qualifiers_in, states_included
+from evidence_engine.language import (EXCLUSION_WORD, INCLUDED, NOT_INCLUDED, VAT_EXCLUSIVE, minimum_months, qualifiers_in,
+                                      states_included, without_minimum_period)
 from evidence_engine.pricing import interpret
 from evidence_engine.types import CostLine, Evidence
 from financial_engine.money import find_money, unreadable_amounts
@@ -29,7 +30,15 @@ UNKNOWN = re.compile(r"\bto be confirmed\b|\bTBC\b|\bTBD\b|\bto be agreed\b|\baf
 PER_YEAR = re.compile(r"per\s+(year|annum)|\bannual(ly)?\b|\bp\.?a\.?\b|/\s?(yr|year)|\ba year\b|\byearly\b", re.I)
 PER_MONTH = re.compile(r"per\s+month|\bmonthly\b|/\s?(mo|month)\b|\bpcm\b|\ba month\b", re.I)
 ONE_TIME = re.compile(r"one[- ]?off|one[- ]?time|\bfixed\b|\bonce\b|\bsingle payment\b", re.I)
-TERM = re.compile(r"(\d{1,3})[- ]month|\bover (three|two|four|five|\d) years\b|\btotal contract value\b|\bfor the term\b|\bthree-year\b", re.I)
+# The length a price was quoted for. Other periods in the same sentence (a minimum or rolling contract, a
+# warranty, quote validity, payment days) say nothing about what the figure covers, so they are not matched.
+_COUNT = r"(?:one|two|three|four|five|\d{1,3})"
+_PRICED = r"(?:term\b|licen[cs]e|subscription|agreement|contract|total|price|period)"
+TERM = re.compile(
+    rf"(?<!minimum )(?<!min )\b(?P<span>{_COUNT})[- ](?P<span_unit>month|year) (?={_PRICED})|"
+    rf"(?<!valid )(?<!warranty )(?<!warranted )(?<!guaranteed )(?<!supported )"
+    rf"\b(?:over|for) (?:a |the )?(?:initial )?(?P<n>{_COUNT})[- ](?P<unit>month|year)s?\b|"
+    r"\btotal contract value\b|\bfor the term\b", re.I)
 ESTIMATE = re.compile(r"\bestimat\w*|\bapprox\w*|\bindicative\b|\baround\b|\bc\.\s?\d", re.I)
 OPTIONAL = re.compile(r"\boptional\b|\bif required\b|\badd-on\b", re.I)
 ESCALATION = re.compile(r"(?:increase|rise|uplift|escalat\w*)[^%]{0,30}?(\d{1,2}(?:\.\d+)?)\s?%", re.I)
@@ -41,7 +50,7 @@ DISCOUNT_FIGURE = re.compile(
 # A liability cap or turnover figure describes the supplier. It is a price only if the sentence says so.
 ABOUT_THE_SUPPLIER = re.compile(r"\b(?:liability|indemnity|turnover|revenue)\b", re.I)
 CHARGING = re.compile(r"\b(?:price[ds]?|fees?|costs?|charge[sd]?|pay\w*|invoice[sd]?|premium)\b", re.I)
-WORDS_YEARS = {"two": 2, "three": 3, "four": 4, "five": 5}
+WORDS_YEARS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 
 
 def categories_in(text: str) -> list[str]:
@@ -71,17 +80,13 @@ def basis_of(text: str) -> str:
 
 
 def stated_term_months(text: str) -> int | None:
-    m = TERM.search(text)
+    # "Total contract value £145,000 over three years": the length may follow another term phrase.
+    m = next((x for x in TERM.finditer(text) if any(x.groups())), None)
     if not m:
         return None
-    if m.group(1):
-        return int(m.group(1))
-    if m.group(2):
-        w = m.group(2).lower()
-        return 12 * (WORDS_YEARS.get(w) or int(w))
-    if "three-year" in m.group(0).lower():
-        return 36
-    return None
+    count = (m["n"] or m["span"]).lower()
+    years = (m["unit"] or m["span_unit"]).lower() == "year"
+    return (WORDS_YEARS.get(count) or int(count)) * (12 if years else 1)
 
 
 PRONOUN = re.compile(r"^(?:it|this|these|they|that)\b", re.I)
@@ -118,9 +123,13 @@ def extract_lines(supplier: str, doc_id: str, doc_name: str, version: int, spans
             carry = previous if (not categories_in(text) and PRONOUN.match(text)) else None
             if ABOUT_THE_SUPPLIER.search(text) and not CHARGING.search(text) and not categories_in(text):
                 continue
+            # "The minimum term is 36 months", said on its own, belongs to the charge just read.
+            if lines and not categories_in(text) and minimum_months(text):
+                lines[-1].min_months = minimum_months(text)
             # A continuation may restrict the preceding charge, including across PDF spans.
             if (lines and not categories_in(text) and re.search(
-                    r"\b(?:per|each(?! month)|every|extra[s]?|separately|only|subject to|unless|limited|minimum|maximum|if|excluding)\b", text, re.I)):
+                    r"\b(?:per|each(?! month)|every|extra[s]?|separately|only|subject to|unless|limited|minimum|maximum|if|excluding)\b",
+                    without_minimum_period(text), re.I)):
                 prior = lines[-1]
                 if prior.amount is not None:
                     prior.amount, prior.basis, prior.status = None, "unknown", "requires_clarification"
@@ -269,8 +278,8 @@ def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry
         cat = "discount"
     status = "assumed" if "estimated" in quals else "verified"
     line = CostLine(supplier, cat, b, amount, money.currency, quals, _copy(ev),
-                    term_months=stated_term_months(text) if b == "per_term" else None,
-                    escalation_pct=Decimal(esc.group(1)) if esc else None, status=status)
+                    term_months=stated_term_months(text) if b != "one_time" else None,
+                    escalation_pct=Decimal(esc.group(1)) if esc else None, status=status, min_months=minimum_months(text))
     if contextual:
         line.note = "Read as the answer to the clarification about this cost."
     lines.append(line)

@@ -7,6 +7,7 @@ import EvidenceDrawer from "@/components/EvidenceDrawer";
 import BreakEvenRail from "@decisionproof/ui/BreakEvenRail";
 import CrossoverChart from "@decisionproof/ui/CrossoverChart";
 import AgentActivity from "@/components/AgentActivity";
+import Assurance from "@/components/Assurance";
 import GuidedDemo from "@/components/GuidedDemo";
 import { api, STATE_TONE, when } from "@/lib/api";
 import { CATEGORY_ORDER, useEvent, type Analysis, type Component, type Decision, type SupplierCost, type Threshold } from "@/components/useEvent";
@@ -243,6 +244,7 @@ export default function Workspace({ params }: { params: Promise<{ id: string }> 
                 </section>
               )}
               <Ledger a={a} onOpen={(s, c) => setOpen({ s, c })} />
+              {user && user.role !== "supplier" && <Assurance id={id} version={a.version} />}
               <details className="sheet pad more">
                 <summary>Checks and agent activity <span className="t-small t-muted">{blockers.length} flagged</span></summary>
                 <div className="stack">

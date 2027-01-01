@@ -41,3 +41,46 @@ test("a new workspace adds an approver, records requirements and enters scores",
   await expect(page.getByText("Saved as a new criteria version.")).toBeVisible();
   await expect(score).toHaveValue("7");
 });
+
+test("contract terms say plainly when no model is configured", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desktop", "One browser is enough for this screen");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("button", { name: /Continue as Priya/ }).click();
+  await page.getByRole("button", { name: "Start the demonstration" }).click();
+  await page.waitForURL(/events\/\d+$/, { timeout: 60_000 });
+  const id = page.url().match(/events\/(\d+)/)![1];
+  await page.goto(`/events/${id}/documents`);
+  await expect(page.getByRole("heading", { name: "Contract terms" })).toBeVisible();
+  await expect(page.getByText("Not switched on. It needs a Claude API key on the server.")).toBeVisible();
+
+  // what a finished reading looks like, with the server answer stood in
+  await page.route(`**/api/events/${id}/terms`, (route) => route.fulfill({ json: { available: true, stale: true, review: {
+    created_by: "Priya", created_at: "2027-01-01T10:00:00Z", suppliers: [
+      { supplier: "Supplier A", status: "completed", terms: [{ kind: "renewal", label: "Renewal", document: "quote.pdf", locator: "page 2",
+        quote: "This agreement renews automatically for successive 12 month periods.", question: "How much notice stops the renewal?" }] },
+      { supplier: "Supplier B", status: "incomplete", terms: [] }] } } }));
+  await page.reload();
+  const terms = page.getByRole("region", { name: "Contract terms" });
+  await expect(terms).toContainText("This agreement renews automatically");
+  await expect(terms).toContainText("quote.pdf, page 2");
+  await expect(terms).toContainText("The documents have changed since these terms were read.");
+  await expect(terms).toContainText("The reading did not finish.");
+  await terms.screenshot({ path: "test-results/contract-terms.png" });
+});
+
+test("the checks before approval show what is outstanding and what would change the answer", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desktop", "One browser is enough for this screen");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("button", { name: /Continue as Priya/ }).click();
+  await page.getByRole("button", { name: "Start the demonstration" }).click();
+  await page.waitForURL(/events\/\d+$/, { timeout: 60_000 });
+  const panel = page.getByRole("region", { name: "Before you approve" });
+  await panel.getByRole("button", { name: "Run the checks" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Not ready for approval yet.");
+  await expect(panel).toContainText("Mandatory requirements recorded: Needs attention");
+  await expect(panel).toContainText("Over other contract lengths:");
+  await panel.locator("summary").first().click();
+  await panel.screenshot({ path: "test-results/assurance.png" });
+});

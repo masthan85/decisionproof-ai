@@ -93,6 +93,12 @@ The app needs no keys. The next section adds the review agent and tracing.
 
 ## Run it with the review agent and Future AGI traces
 
+The Claude key also switches on the "Read contract terms" button on the Supplier documents screen, which works without `DP_AGENT`. To score it on the labelled clauses, which costs money:
+
+```powershell
+.venv\Scripts\python evaluations/contract_terms.py
+```
+
 Both are optional. The agent has been tested only with scripted stand-ins and has not been run with a real model. It sends supplier passages to Anthropic and costs money, so use synthetic documents only. Read [docs/PRIVACY.md](docs/PRIVACY.md) first.
 
 ### 1. Get the keys

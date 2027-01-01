@@ -57,6 +57,13 @@ def term_amount(line: CostLine, term_months: int, base: str) -> tuple[Decimal | 
             return None, "Rate without supported quantity"
         parts.append(f"{fmt(a, line.currency)} per {terms.unit} × {terms.quantity}")
         a *= terms.quantity
+    # A price says nothing about a contract length it was not quoted for, so it is never pro-rated or stretched.
+    quoted = line.term_months
+    if quoted and (quoted != term_months if line.basis == "per_term" else quoted < term_months):
+        return None, f"{fmt(a, line.currency)} is quoted for {quoted} months, so the {term_months}-month cost is unknown."
+    if line.basis in ("per_month", "per_year") and line.min_months and line.min_months > term_months:
+        return None, (f"{fmt(a, line.currency)} carries a minimum of {line.min_months} months, longer than the "
+                      f"{term_months}-month comparison, so the cost is unknown.")
     if line.basis == "per_month":
         total = a * term_months
         parts.append(f"{fmt(a, line.currency)} × {term_months} months")
@@ -73,11 +80,7 @@ def term_amount(line: CostLine, term_months: int, base: str) -> tuple[Decimal | 
             parts.append(f"{fmt(a, line.currency)} × {Decimal(term_months) / 12:g} years")
     elif line.basis == "per_term":
         total = a
-        if line.term_months and line.term_months != term_months:
-            parts.append(f"{fmt(a, line.currency)} quoted for {line.term_months} months, prorated to {term_months}")
-            total = a * Decimal(term_months) / Decimal(line.term_months)
-        else:
-            parts.append(f"{fmt(a, line.currency)} for the whole term")
+        parts.append(f"{fmt(a, line.currency)} for the whole term")
     else:
         total = a
         parts.append(f"{fmt(a, line.currency)} one-off")

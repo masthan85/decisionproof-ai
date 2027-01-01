@@ -19,7 +19,8 @@ from .tracing import mask, span
 PROVIDER = os.getenv("LLM_PROVIDER", "none").lower()     # none | openai | anthropic
 MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini" if PROVIDER == "openai" else "claude-haiku-5-5")
 # Indicative USD per million tokens, for the cost estimate shown in traces. Update to current list prices.
-PRICES = {"gpt-4o-mini": (0.15, 0.60), "claude-haiku-5-5": (0.10, 0.50)}
+PRICES = {"gpt-4o-mini": (0.15, 0.60), "claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-6": (2.00, 10.00),
+          "claude-opus-5-6": (4.00, 20.00)}
 
 
 def available() -> bool:

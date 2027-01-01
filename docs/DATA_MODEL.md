@@ -16,6 +16,7 @@ SQLAlchemy 2 models in `apps/api/app/db.py`; schema migration in `apps/api/migra
 | audit | event_id, seq, actor, action, detail, prev_hash, hash | Hash chain per event |
 | audit_heads | chain, seq, mac | Keyed signature over the last entry of each chain |
 | local_profiles | username, user_id, salt, verifier | Local accounts; scrypt hash |
+| term_reviews | event_id, manifest, result, created_by, created_at | Latest contract term reading; removed with the event |
 | trace_spans | trace_id, span_id, parent_id, event_id, name, kind, start, duration_ms, status, attributes, exported_to_future_agi | Local copy of every span |
 
 The analysis snapshot contains: decision (state, recommendation, ranking, thresholds, headline findings, explanation, next action), per-supplier components with term amounts and line ids, every cost line with its evidence (document, version, locator, quote, read method, gate result), findings, questions, detected instructions and the exchange-rate version.

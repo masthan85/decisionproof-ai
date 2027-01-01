@@ -89,6 +89,10 @@ A control check on 1 January 2027 shows why. The source was "Supplier D beats Su
 
 The local engine also scored a correct total and difference 0.0 when given only the two totals they follow from. The explanations have not been reworded to raise the score.
 
+## Explanation consistency (our own check)
+
+`apps/api/app/explain.py` requires every explanation sentence to be one the stored decision data supports: a threshold, an assumption, the comparison rebuilt from the totals or a fixed sentence. On 1 January 2027, 260 of 260 scenario explanations passed, and the tests show it flags all five deliberate errors in the table above. It compares the explanation with the engine's own figures, so it cannot show that those figures were read correctly; the scenario totals and citations above cover that. It applies to cost comparisons, not weighted scoring.
+
 ## Not run
 
 - Language-model baseline (no API key).

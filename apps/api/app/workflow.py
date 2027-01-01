@@ -15,10 +15,10 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import audit, llm, storage, investigation
+from . import audit, contract_terms, llm, storage, investigation
 from .agent import acceptable_rewording
 from . import agent
-from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, now)
+from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TermReview, TraceSpan, User, now)
 from challenger_agent.challenge import Finding, criteria_fingerprint
 from decision_engine.decision import score_problems
 from requirements_agent.intake import draft_spec, normalise_weights
@@ -169,6 +169,39 @@ def _documents(db, ev):
         "documents": [[d.id, d.sha256] for d in db.execute(
             select(Document.id, Document.sha256).where(Document.event_id == ev.id).order_by(Document.id))],
     }
+
+
+def _terms_manifest(db: Session, ev: Event) -> str:
+    return _digest(_documents(db, ev)["documents"])
+
+
+def terms_available() -> bool:
+    return llm.PROVIDER == "anthropic" and llm.available()
+
+
+def contract_terms_view(db: Session, ev: Event) -> dict:
+    row = db.get(TermReview, ev.id)
+    return {"available": terms_available(),
+            "review": None if row is None else {**row.result, "created_by": row.created_by,
+                                                "created_at": row.created_at.isoformat()},
+            "stale": row is not None and row.manifest != _terms_manifest(db, ev)}
+
+
+def read_contract_terms(db: Session, user: User, ev: Event) -> dict:
+    """Run the contract terms agent. The event is not locked: nothing it writes feeds the decision."""
+    if not terms_available():
+        raise WorkflowError("Set LLM_PROVIDER=anthropic and ANTHROPIC_API_KEY to read contract terms", 409)
+    manifest = _terms_manifest(db, ev)
+    docs, _ = _inputs(db, ev)
+    names = {s.name: s.organisation for s in
+             db.scalars(select(Supplier).where(Supplier.event_id == ev.id).order_by(Supplier.id)).all()}
+    suppliers = contract_terms.review(docs, agent.make_client(), ev.id, names)
+    result = {"model": llm.MODEL, "suppliers": suppliers}
+    db.merge(TermReview(event_id=ev.id, manifest=manifest, result=result, created_by=user.name, created_at=now()))
+    audit.record(db, ev.id, user.name, "contract_terms_read",
+                 {"terms": sum(len(s["terms"]) for s in suppliers),
+                  "incomplete": [s["supplier"] for s in suppliers if s["status"] != "completed"]})
+    return contract_terms_view(db, ev)
 
 
 def add_document(db: Session, user: User, ev: Event, supplier: str, filename: str, data: bytes, source: str = "upload",
@@ -523,7 +556,7 @@ def delete_event(db: Session, user: User, ev: Event) -> None:
 
     folder = UPLOAD_DIR / f"w{ev.workspace_id}" / f"e{ev.id}"
     _serialise(db, ev)
-    for model in (Clarification, DecisionVersion, Document, Supplier, Approval, TraceSpan):
+    for model in (Clarification, DecisionVersion, TermReview, Document, Supplier, Approval, TraceSpan):
         for row in db.scalars(select(model).where(model.event_id == ev.id)).all():
             db.delete(row)
     db.flush()

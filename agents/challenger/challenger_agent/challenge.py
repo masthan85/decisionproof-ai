@@ -15,6 +15,8 @@ from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from fractions import Fraction
 
+# The challenger keeps its own word lists; only the shape of a minimum contract length is shared.
+from evidence_engine.language import without_minimum_period
 from financial_engine.money import fmt, DEMO_RATES_TO_GBP
 from decision_engine.decision import Decision
 from financial_engine.normalise import SupplierCost
@@ -238,10 +240,10 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                     out.append(Finding("inclusion_challenged", "critical", "Counted as included, but the wording may say otherwise",
                                        f"{s}'s {label} is counted at {fmt(Decimal(0))} from “{quote[:160]}”, which contains "
                                        f"“{_NEG.search(plain).group(0)}”. A person must confirm it.", s, [lid], "independent re-reading"))
-                if comp.kind == "confirmed" and not quantified and _HEDGE.search(plain):
+                if comp.kind == "confirmed" and not quantified and _HEDGE.search(without_minimum_period(plain)):
                     out.append(Finding("qualified_figure_counted", "critical", "A counted price may be qualified",
                                        f"{s}'s {label} is counted from “{quote[:160]}”, which contains "
-                                       f"“{_HEDGE.search(plain).group(0)}”. A person must confirm it is a firm price for the whole term.",
+                                       f"“{_HEDGE.search(without_minimum_period(plain)).group(0)}”. A person must confirm it is a firm price for the whole term.",
                                        s, [lid], "independent re-reading"))
         # Figures in the supplier's documents that the comparison does not account for, or cannot read.
         own = [l for l in lines if l.supplier == s]
