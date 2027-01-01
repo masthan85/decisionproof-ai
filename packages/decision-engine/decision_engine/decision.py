@@ -5,7 +5,7 @@ Nothing here is specific to any demo supplier. Thresholds are derived from the d
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from financial_engine.money import fmt, q
 from financial_engine.normalise import SupplierCost
@@ -70,7 +70,40 @@ def _interval(sc: SupplierCost) -> tuple[Decimal, Decimal | None]:
     return sc.known_total, (sc.known_total if sc.complete else None)
 
 
+SCORE_MAX = Decimal(10)
+AWARDABLE = ("verified_recommendation", "conditional_recommendation", "decision_sensitive")
+
+
+def score_problems(scores) -> list[str]:
+    """Scores must be numbers from 0 to 10, held as {supplier: {criterion: score}}."""
+    if not isinstance(scores, dict) or not all(isinstance(v, dict) for v in scores.values()):
+        return ["Scores must be listed by supplier and then by criterion"]
+    out = []
+    for supplier, by_criterion in scores.items():
+        for criterion, value in by_criterion.items():
+            try:
+                n = Decimal(str(value))
+                valid = n.is_finite() and 0 <= n <= SCORE_MAX
+            except InvalidOperation:
+                valid = False
+            if not valid:
+                out.append(f"{supplier}'s {criterion.replace('_', ' ')} score must be from 0 to {SCORE_MAX}")
+    return out
+
+
 def analyse(costs: dict[str, SupplierCost], eligibility: dict[str, str] | None = None,
+            mode: str = "cost", weights: dict[str, Decimal] | None = None,
+            scores: dict[str, dict[str, Decimal]] | None = None) -> Decision:
+    decision = _decide(costs, eligibility, mode, weights, scores)
+    winner = decision.recommended
+    if winner and decision.state in AWARDABLE and (eligibility or {}).get(winner) == "unclear":
+        decision.state, decision.recommended = "human_review_required", None
+        decision.explanation = f"{winner} ranks first, but whether it meets the mandatory requirements is unclear."
+        decision.next_action = f"Confirm {winner}'s eligibility before any approval."
+    return decision
+
+
+def _decide(costs: dict[str, SupplierCost], eligibility: dict[str, str] | None = None,
             mode: str = "cost", weights: dict[str, Decimal] | None = None,
             scores: dict[str, dict[str, Decimal]] | None = None) -> Decision:
     eligibility = eligibility or {}
@@ -232,6 +265,10 @@ def _weighted_scores(costs, eligible, weights, scores, override: dict[str, Decim
 
 def _analyse_weighted(costs, eligible, excluded, weights, scores) -> Decision:
     weights = {k: Decimal(str(v)) for k, v in weights.items()}
+    problems = score_problems(scores)
+    if problems:
+        return Decision("human_review_required", None, None, [], [], [], " ".join(p + "." for p in problems),
+                        "Correct the scores, then analyse again.", eligible, excluded)
     scores = {s: {k: Decimal(str(v)) for k, v in d.items()} for s, d in (scores or {}).items()}
     wsum = sum(weights.values())
     weights = {k: v / wsum for k, v in weights.items()}
@@ -240,6 +277,17 @@ def _analyse_weighted(costs, eligible, excluded, weights, scores) -> Decision:
     rows = [{"supplier": s, "score": str(q(base[s])), "known_total": str(q(costs[s].known_total)),
              "complete": costs[s].complete, "unknowns": costs[s].unknowns} for s in ranking]
     leader = ranking[0]
+    # A missing score is unknown, not zero. A winner stands only if no value from 0 to 10 could change it.
+    missing = [(s, c) for s in eligible for c, w in weights.items()
+               if c != "cost" and w > 0 and c not in scores.get(s, {})]
+    if missing:
+        best_case = {s: base[s] + sum(weights[c] * SCORE_MAX for m, c in missing if m == s) for s in eligible}
+        settled = all(costs[s].complete for s in eligible) and all(base[leader] > best_case[s] for s in eligible if s != leader)
+        if not settled:
+            names = "; ".join(f"{s}: {c.replace('_', ' ')}" for s, c in missing)
+            return Decision("insufficient_evidence", None, leader, rows, [], [],
+                            f"Scores are missing and could change the result ({names}).",
+                            "Record the missing scores, then analyse again.", eligible, excluded)
     thresholds = []
     for s in eligible:
         if costs[s].complete:
@@ -266,6 +314,11 @@ def _analyse_weighted(costs, eligible, excluded, weights, scores) -> Decision:
     if critical:
         return Decision("insufficient_evidence", None, leader, rows, thresholds, [], critical[0].explanation,
                         f"Ask {critical[0].supplier} for its missing costs.", eligible, excluded, stability)
+    tied = [s for s in eligible if q(base[s]) == q(base[leader])]
+    if len(tied) > 1:
+        return Decision("human_review_required", None, leader, rows, thresholds, [],
+                        f"{' and '.join(tied)} tie on a weighted score of {q(base[leader])}.",
+                        "Decide on other grounds; your reason will be recorded.", eligible, excluded, stability)
     state = "decision_sensitive" if stability and stability.get("narrow") else "verified_recommendation"
     if state == "verified_recommendation" and costs[leader].assumptions:
         state = "conditional_recommendation"  # same rule as cost mode: estimates and conversions are assumptions

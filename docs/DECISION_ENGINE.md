@@ -42,3 +42,16 @@ A judge or buyer can supply a value for any unknown (`Supplier D::migration`). T
 ## Not done by the engine
 
 It does not read prose quality, judge technical fit or negotiate. Those stay with people, and the weighted mode only uses scores that people enter.
+
+## When a recommendation is held
+
+The engine does not name a verified winner when:
+
+- suppliers state conflicting tax bases (some including VAT, some excluding it);
+- a document from an eligible supplier could not be read and no readable copy with the same file name has replaced it;
+- weighted scores tie;
+- a missing quality score could change the winner (a missing score is unknown, not zero);
+- a score is not a number from 0 to 10;
+- the leading supplier's eligibility is unclear.
+
+If only some suppliers state a tax basis, the difference is reported as a finding but does not hold the result. The app has no screen for entering scores or setting eligibility; both come through the API or the database.

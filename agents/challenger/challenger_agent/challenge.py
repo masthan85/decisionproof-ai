@@ -12,6 +12,7 @@ import re
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
+from decimal import Decimal
 from fractions import Fraction
 
 from financial_engine.money import fmt, DEMO_RATES_TO_GBP
@@ -200,7 +201,7 @@ def reread(lines: list[CostLine], costs: dict[str, SupplierCost], passages: dict
                                        f"Check quantity and coverage for {label}.", s, [lid], "source review"))
                 if comp.kind == "included" and _NEG.search(plain):
                     out.append(Finding("inclusion_challenged", "critical", "Counted as included, but the wording may say otherwise",
-                                       f"{s}'s {label} is counted at £0 from “{quote[:160]}”, which contains "
+                                       f"{s}'s {label} is counted at {fmt(Decimal(0))} from “{quote[:160]}”, which contains "
                                        f"“{_NEG.search(plain).group(0)}”. A person must confirm it.", s, [lid], "independent re-reading"))
                 if comp.kind == "confirmed" and not quantified and _HEDGE.search(plain):
                     out.append(Finding("qualified_figure_counted", "critical", "A counted price may be qualified",

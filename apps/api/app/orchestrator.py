@@ -5,6 +5,9 @@ persistence, approvals, tracing and the optional language model around this core
 """
 from __future__ import annotations
 
+import functools
+import inspect
+
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -17,6 +20,7 @@ from decision_engine.decision import Decision, analyse
 from financial_engine.normalise import SupplierCost, normalise
 from evidence_engine.language import REVISION, VAT_EXCLUSIVE, VAT_INCLUSIVE
 from evidence_engine.types import CostLine
+from financial_engine.money import display_currency
 
 from .tracing import mask, span
 
@@ -41,8 +45,22 @@ class Analysis:
     questions: list[dict]
     injections: list[dict]
     notes: list[dict] = field(default_factory=list)
+    base: str = "GBP"
 
 
+def _in_base_currency(fn):
+    signature = inspect.signature(fn)
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        with display_currency(bound.arguments["base"]):
+            return fn(*args, **kwargs)
+    return wrapper
+
+
+@_in_base_currency
 def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base: str = "GBP",
         required: list[str] | None = None, eligibility: dict[str, str] | None = None,
         overrides: dict[str, Decimal] | None = None, approved_hash: str | None = None,
@@ -56,7 +74,10 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
     spans_by_doc = {}
     for d in docs:
         if d.spans is None:
-            notes.append({"kind": "unreadable", "document": d.name, "supplier": d.supplier, "detail": d.error})
+            replaced = any(o.spans is not None and (o.supplier, o.name) == (d.supplier, d.name) and o.version > d.version
+                           for o in docs)
+            notes.append({"kind": "unreadable", "document": d.name, "supplier": d.supplier, "detail": d.error,
+                          "replaced": replaced})
             continue
         spans_by_doc[d.id] = d.spans
         with span("agent.extraction", "AGENT", event_id, **{"decisionproof.document": mask(d.name),
@@ -145,8 +166,11 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                                             d.supplier))
         for n in notes:
             if n["kind"] == "unreadable":
-                findings.append(Finding("unreadable_document", "major", "Document could not be read",
-                                        f"{n['supplier']}: {n['document']} ({n['detail']}). Nothing from it is used.", n["supplier"]))
+                # It may change prices or terms, so it holds the result until a readable copy replaces it.
+                severity = "major" if n["replaced"] or n["supplier"] in decision.excluded else "critical"
+                findings.append(Finding("unreadable_document", severity, "Document could not be read",
+                                        f"{n['supplier']}: {n['document']} ({n['detail']}). Nothing from it is used. "
+                                        "Upload a readable copy under the same file name.", n["supplier"]))
             elif n["kind"] == "ambiguous":
                 findings.append(Finding("ambiguous_service", "major", "Ambiguous service description",
                                         f"{n['supplier']}: “{n['text'][:140]}”. {n['detail']}", n["supplier"]))
@@ -159,6 +183,14 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
                 if not x.hidden:
                     passages.setdefault(d.supplier, []).append((d.name, x.text))
         findings += reread(lines, costs, passages)
+        stated = {s: ", ".join(sorted(v)) for s, v in tax_basis.items()}
+        silent = [s for s in suppliers if s not in stated]
+        if stated and (silent or len(set(stated.values())) > 1):
+            compared = set().union(*(v for s, v in tax_basis.items() if s not in decision.excluded))
+            findings.append(Finding("tax_treatment_differs", "critical" if len(compared) > 1 else "major",
+                                    "Tax treatment is not stated consistently",
+                                    "; ".join(f"{s}: {v}" for s, v in stated.items()) + (f"; not stated by {', '.join(silent)}" if silent else "")
+                                    + ". Totals are compared as stated; confirm all prices use the same tax basis.", None))
         blocking = [f for f in findings if f.code in BLOCKING or f.severity == "critical"]
         if blocking and decision.state in ("verified_recommendation", "conditional_recommendation", "decision_sensitive"):
             decision.state = "human_review_required"
@@ -166,19 +198,13 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
             decision.explanation = ("The independent challenge could not confirm the result: " + blocking[0].detail +
                                     f" ({len(blocking)} blocking finding{'s' if len(blocking) > 1 else ''}.)")
             decision.next_action = "Resolve the challenge findings, or ask the supplier, before any approval."
-        stated = {s: ", ".join(sorted(v)) for s, v in tax_basis.items()}
-        silent = [s for s in suppliers if s not in stated]
-        if stated and (silent or len(set(stated.values())) > 1):
-            findings.append(Finding("tax_treatment_differs", "major", "Tax treatment is not stated consistently",
-                                    "; ".join(f"{s}: {v}" for s, v in stated.items()) + (f"; not stated by {', '.join(silent)}" if silent else "")
-                                    + ". Totals are compared as stated; confirm all prices use the same tax basis.", None))
         challenger_span.set_attribute("decisionproof.findings_total", len(findings))
         challenger_span.set_attribute("decisionproof.findings_blocking", sum(1 for f in findings if f.severity in ("critical", "major")))
     with span("agent.clarification", "AGENT", event_id) as sp:
         questions = plan(costs, decision, [s for s, e in (eligibility or {}).items() if e == "unclear"])
         sp.set_attribute("decisionproof.questions", len(questions))
         sp.set_attribute("decisionproof.questions_that_can_change_winner", sum(1 for q in questions if q.get("ask")))
-    return Analysis(lines, costs, decision, findings, questions, injections, notes)
+    return Analysis(lines, costs, decision, findings, questions, injections, notes, base=base)
 
 
 import re  # noqa: E402

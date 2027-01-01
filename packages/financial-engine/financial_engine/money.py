@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
@@ -74,7 +76,21 @@ def convert(amount: Decimal, currency: str, base: str = "GBP") -> Decimal:
     return in_gbp / DEMO_RATES_TO_GBP[base]
 
 
-def fmt(amount: Decimal | None, currency: str = "GBP") -> str:
+_DISPLAY_CURRENCY: ContextVar[str] = ContextVar("display_currency", default="GBP")
+
+
+@contextmanager
+def display_currency(currency: str):
+    """Totals are held in the event's base currency. Inside this block, fmt shows them in it."""
+    token = _DISPLAY_CURRENCY.set(currency)
+    try:
+        yield
+    finally:
+        _DISPLAY_CURRENCY.reset(token)
+
+
+def fmt(amount: Decimal | None, currency: str | None = None) -> str:
+    currency = currency or _DISPLAY_CURRENCY.get()
     if amount is None:
         return "Not stated"
     sign = "−" if amount < 0 else ""

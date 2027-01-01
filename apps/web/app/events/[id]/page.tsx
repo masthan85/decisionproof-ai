@@ -11,7 +11,9 @@ import GuidedDemo from "@/components/GuidedDemo";
 import { api, STATE_TONE, when } from "@/lib/api";
 import { CATEGORY_ORDER, useEvent, type Analysis, type Component, type Decision, type SupplierCost, type Threshold } from "@/components/useEvent";
 
-const gbp = (v: number) => "£" + v.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+const SYMBOLS: Record<string, string> = { GBP: "£", USD: "$", EUR: "€", INR: "₹" };
+const symbolOf = (a: Analysis) => SYMBOLS[a.base_currency ?? "GBP"] ?? `${a.base_currency} `;
+const money = (v: number, symbol: string) => symbol + v.toLocaleString("en-GB", { maximumFractionDigits: 2 });
 
 function Verdict({ d, version, when: at, hypothetical }: { d: Decision; version?: number; when?: string; hypothetical?: boolean }) {
   const tone = STATE_TONE[d.state] ?? "neutral";
@@ -45,13 +47,14 @@ function BreakEven({ eventId, t, base, ask }: { eventId: number; t: Threshold; b
     api(`/api/events/${eventId}/sensitivity`).then((r) => setCurve(r.curves.find((c: any) => c.supplier === t.supplier) ?? null)).catch(() => setCurve(null));
   }, [eventId, t.supplier, base.version]);
   const key = `${t.supplier}::${t.categories[0]}`;
-  const value = text === "" ? null : Number(text.replace(/[£,\s]/g, ""));
+  const symbol = symbolOf(base);
+  const value = text === "" ? null : Number(text.replace(/[£$€₹,\s]/g, ""));
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
     if (text === "") { setResult(null); setErr(""); return; }
-    const raw = text.replace(/[£,\s]/g, "");
-    if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setErr("Enter an amount in pounds, for example 7500 or 4999.99."); setResult(null); return; }
+    const raw = text.replace(/[£$€₹,\s]/g, "");
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setErr(`Enter an amount${symbol === "£" ? " in pounds" : ""}, for example 7500 or 4999.99.`); setResult(null); return; }
     timer.current = setTimeout(async () => {
       try {
         setResult(await api(`/api/events/${eventId}/whatif`, { method: "POST", json: { overrides: { [key]: raw } } }));
@@ -69,7 +72,7 @@ function BreakEven({ eventId, t, base, ask }: { eventId: number; t: Threshold; b
         <h2 id="be" className="t-h2">The figure that decides it: {t.supplier}&rsquo;s {label}</h2>
       </div>
       <BreakEvenRail threshold={threshold} max={max} value={value} thresholdLabel={`Break-even ${t.display}`}
-        lowLabel={`£0: ${t.supplier} wins`} highLabel={`${gbp(max)}: ${t.rival} wins`} />
+        lowLabel={`${symbol}0: ${t.supplier} wins`} highLabel={`${money(max, symbol)}: ${t.rival} wins`} />
       <div className="row" style={{ alignItems: "flex-end" }}>
         <label className="field" style={{ maxWidth: 240 }}>
           <span>Try a value for {t.supplier}&rsquo;s {label}</span>
@@ -82,7 +85,7 @@ function BreakEven({ eventId, t, base, ask }: { eventId: number; t: Threshold; b
       <div className="row t-small">
         <span className="t-muted">Try:</span>
         {presets.map((p) => (
-          <button key={p} className="btn" style={{ minHeight: 30, padding: "3px 10px" }} onClick={() => setText(p.toFixed(2).replace(/\.00$/, ""))}>{gbp(p)}</button>
+          <button key={p} className="btn" style={{ minHeight: 30, padding: "3px 10px" }} onClick={() => setText(p.toFixed(2).replace(/\.00$/, ""))}>{money(p, symbol)}</button>
         ))}
         {text && <button className="btn quiet" onClick={() => setText("")}>Clear</button>}
       </div>
@@ -90,7 +93,7 @@ function BreakEven({ eventId, t, base, ask }: { eventId: number; t: Threshold; b
         <details className="more">
           <summary><h3 className="t-h3">Ranking crossover</h3></summary>
           <p className="t-small t-muted">Each point is the engine run again with that value. The lines cross at the break-even figure.</p>
-          <CrossoverChart focus={t.supplier} threshold={Number(curve.threshold)} label={`${t.supplier}'s ${label}`}
+          <CrossoverChart symbol={symbol} focus={t.supplier} threshold={Number(curve.threshold)} label={`${t.supplier}'s ${label}`}
             current={value !== null && !Number.isNaN(value) ? value : null}
             points={curve.series.map((p: any) => ({ value: Number(p.value), recommended: p.recommended,
               totals: Object.fromEntries(Object.entries(p.totals).map(([k, v]) => [k, Number(v)])) }))} />
@@ -158,7 +161,7 @@ function Ledger({ a, onOpen }: { a: Analysis; onOpen: (s: string, c: Component |
             <tr>
               <td className="t-small t-muted" style={{ fontWeight: 400 }}>Headline licence price</td>
               {sups.map((s) => <td key={s} className="t-small t-muted" style={{ fontWeight: 400 }}>
-                {a.suppliers[s].headline ? gbp(Number(a.suppliers[s].headline)) : "None"}</td>)}
+                {a.suppliers[s].headline ? money(Number(a.suppliers[s].headline), symbolOf(a)) : "None"}</td>)}
             </tr>
           </tfoot>
         </table>
