@@ -145,3 +145,12 @@ def test_a_bundled_price_is_not_used_as_the_lowest_quote(client, h):
     pack = get(client, h, ready(client, h, b=bundled))
     for n in pack["negotiation"]:
         assert all(p["category"] == "licence" for p in n["points"] if p["above_lowest"])
+
+
+def test_the_evaluation_clauses_are_not_refused_by_the_category_check():
+    import json
+    from pathlib import Path
+    for line in Path("evaluations/datasets/contract_terms.jsonl").read_text().splitlines():
+        case = json.loads(line)
+        accepted = [k for k in case["kinds"] if reading(case["text"], k) == "recorded"]
+        assert accepted if case.get("any_of") else accepted == case["kinds"], case

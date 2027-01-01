@@ -45,9 +45,9 @@ def current(docs) -> list:
 
 # A quotation has to speak of the thing it is filed under. This catches a wrong heading, not every misreading.
 ABOUT = {k: re.compile(v, re.I) for k, v in {
-    "liability_cap": r"liabilit|liable|indemni",
-    "renewal": r"renew|roll(?:s|ed|ing)? over|evergreen|automatically extend|extends automatically",
-    "notice": r"notice|notif",
+    "liability_cap": r"liabilit|liable|indemni|losses|damages|responsible for",
+    "renewal": r"renew|roll(?:s|ed|ing)? over|evergreen|automatically extend|extends automatically|further term|new term",
+    "notice": r"notice|notif|write to us|in writing|days before|months before",
     "termination": r"terminat|cancel|\bend (?:the|this) (?:agreement|contract)",
     "exit_fee": r"exit|export|transfer|migrat|leaving|off-?board|hand-?over|decommission|return of",
     "price_change": r"increas|\bris(?:e|es|ing)\b|uplift|index|\bCPI\b|\bRPI\b|escalat|adjust|revis|review|chang|vari|decreas|reduc",
