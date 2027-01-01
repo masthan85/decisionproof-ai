@@ -1,6 +1,7 @@
 """Describe one commercial clause. Unrecognised denominators never default to one."""
 from dataclasses import dataclass
 import re
+from .language import without_minimum_period
 
 
 @dataclass(frozen=True)
@@ -32,7 +33,8 @@ def interpret(clause, raw, frequency, months, categories, rate_amount=None, curr
 
     scope = when(r'\b(?:phase|wave|stage|pilot|initial|partial|first|thereafter|remainder|limited to|balance|only for|additional work)\b')
     cond = when(r'\b(?:if|unless|conditional|provided (?:that|only)|budget(?:ary)?|allowance|provisional|typically|roughly|approximate|indicatively|preliminary|forecast|tentative|expected|deposit|instalment|installment|advance|retainer|down payment|starting price|starting from|subject to|contingent|depending|upon|assuming|valid until|signed by|as long as)\b')
-    low = when(r'\b(?:min(?:imum)?|at least|floor|starting at|from)\b')
+    # A minimum contract length is not a price floor; its length is checked by the calculation.
+    low = clause if re.search(r'\b(?:min(?:imum)?|at least|floor|starting at|from)\b', without_minimum_period(text)) else None
     high = when(r'\b(?:max(?:imum)?|up to|cap(?:ped)?|ceiling|no more than)\b')
     tax = when(r'\b(?:vat|gst|tax(?:es)?)\b')
     excluded = when(r'\b(?:excluded|not included|not covered|charged separately)\b')

@@ -8,7 +8,8 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
-from evidence_engine.language import EXCLUSION_WORD, INCLUDED, NOT_INCLUDED, VAT_EXCLUSIVE, qualifiers_in, states_included
+from evidence_engine.language import (EXCLUSION_WORD, INCLUDED, NOT_INCLUDED, VAT_EXCLUSIVE, minimum_months, qualifiers_in,
+                                      states_included, without_minimum_period)
 from evidence_engine.pricing import interpret
 from evidence_engine.types import CostLine, Evidence
 from financial_engine.money import find_money, unreadable_amounts
@@ -122,9 +123,13 @@ def extract_lines(supplier: str, doc_id: str, doc_name: str, version: int, spans
             carry = previous if (not categories_in(text) and PRONOUN.match(text)) else None
             if ABOUT_THE_SUPPLIER.search(text) and not CHARGING.search(text) and not categories_in(text):
                 continue
+            # "The minimum term is 36 months", said on its own, belongs to the charge just read.
+            if lines and not categories_in(text) and minimum_months(text):
+                lines[-1].min_months = minimum_months(text)
             # A continuation may restrict the preceding charge, including across PDF spans.
             if (lines and not categories_in(text) and re.search(
-                    r"\b(?:per|each(?! month)|every|extra[s]?|separately|only|subject to|unless|limited|minimum|maximum|if|excluding)\b", text, re.I)):
+                    r"\b(?:per|each(?! month)|every|extra[s]?|separately|only|subject to|unless|limited|minimum|maximum|if|excluding)\b",
+                    without_minimum_period(text), re.I)):
                 prior = lines[-1]
                 if prior.amount is not None:
                     prior.amount, prior.basis, prior.status = None, "unknown", "requires_clarification"
@@ -274,7 +279,7 @@ def _read_clause(text, supplier, ev, context_categories, lines, notes, sp, carry
     status = "assumed" if "estimated" in quals else "verified"
     line = CostLine(supplier, cat, b, amount, money.currency, quals, _copy(ev),
                     term_months=stated_term_months(text) if b != "one_time" else None,
-                    escalation_pct=Decimal(esc.group(1)) if esc else None, status=status)
+                    escalation_pct=Decimal(esc.group(1)) if esc else None, status=status, min_months=minimum_months(text))
     if contextual:
         line.note = "Read as the answer to the clarification about this cost."
     lines.append(line)

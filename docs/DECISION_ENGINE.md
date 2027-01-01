@@ -63,7 +63,7 @@ The last three can also hold a sound quotation, for example one that states a su
 
 Nothing is "Verified" before the criteria are approved. Whether a supplier meets the mandatory requirements is recorded by a person on the Supplier documents screen; until then the result says it compares cost only. Quality scores for the weighted method are entered with the criteria.
 
-A price quoted for one contract length is not applied to another. "£150,000 for 36 months" or "over three years" is unknown over any other term, and a yearly or monthly rate agreed for a set period is unknown beyond it.
+A price quoted for one contract length is not applied to another. "£150,000 for 36 months" or "over three years" is unknown over any other term, and a yearly or monthly rate agreed for a set period is unknown beyond it. A minimum contract length is not treated as a minimum price, but a recurring cost is unknown when the comparison is shorter than that minimum.
 
 ## Reproducing a decision
 

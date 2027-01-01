@@ -42,6 +42,7 @@ class CostLine:
     evidence: Optional[Evidence] = None
     term_months: Optional[int] = None  # stated term for per_term lines
     escalation_pct: Optional[Decimal] = None
+    min_months: Optional[int] = None  # shortest contract the supplier will accept at this price
     status: str = "verified"
     note: str = ""
     duplicate_of: Optional[int] = None

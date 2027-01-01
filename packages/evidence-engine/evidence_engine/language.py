@@ -73,5 +73,31 @@ def states_included(text: str) -> bool:
     return not any(name == "partial_term" and pat.search(text) for name, pat, _ in QUALIFIERS)
 
 
+# "Minimum" describing how long the contract runs, which is not a minimum price.
+_LENGTH = r"(?:\d{1,3}|one|two|three|four|five)"
+_MIN = r"\b(?:minimum|min\.)"
+_NOUN = r"(?:contract|commitment|subscription|agreement|term|period|duration)"
+MINIMUM_PERIOD = re.compile(
+    rf"{_MIN} (?:(?:contract|commitment|subscription) )?(?:term|period|duration|commitment) (?:of |is )?"
+    rf"(?P<a>{_LENGTH})[- ](?P<au>month|year)s?\b|"
+    rf"{_MIN} (?:of )?(?P<b>{_LENGTH})[- ](?P<bu>month|year)s? {_NOUN}(?: {_NOUN})?\b|"
+    rf"\b(?P<c>{_LENGTH})[- ](?P<cu>month|year)s? (?:minimum|min\.) {_NOUN}(?: {_NOUN})?\b", re.I)
+_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+
+def without_minimum_period(text: str) -> str:
+    return MINIMUM_PERIOD.sub(" ", text)
+
+
+def minimum_months(text: str) -> int | None:
+    found = []
+    for m in MINIMUM_PERIOD.finditer(text):
+        count = (m["a"] or m["b"] or m["c"]).lower()
+        years = (m["au"] or m["bu"] or m["cu"]).lower() == "year"
+        found.append((_WORDS.get(count) or int(count)) * (12 if years else 1))
+    return max(found, default=None)
+
+
 def qualifiers_in(text: str) -> list[tuple[str, str]]:
-    return [(name, why) for name, pat, why in QUALIFIERS if pat.search(text)]
+    return [(name, why) for name, pat, why in QUALIFIERS
+            if pat.search(without_minimum_period(text) if name == "minimum" else text)]
