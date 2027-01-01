@@ -111,6 +111,10 @@ _LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 _failed_sign_ins: dict[str, list[float]] = {}
 
 
+def _password_digest(password: str, salt: str) -> str:
+    return hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**15, r=8, p=3, maxmem=96*1024*1024).hex()
+
+
 def _demo_sign_in_enabled(request: Request):
     if DEMO_SIGN_IN == "true" or (DEMO_SIGN_IN == "local" and request.client and request.client.host in _LOOPBACK):
         return
@@ -158,8 +162,7 @@ def local_account(action: str, body: Account, db: Session = Depends(get_db)):
     username = body.username.lower()
     profile = db.get(LocalProfile, username)
     salt = profile.salt if profile else secrets.token_hex(16)
-    digest = hashlib.scrypt(body.password.encode(), salt=bytes.fromhex(salt), n=2**15,
-                            r=8, p=3, maxmem=96*1024*1024).hex()
+    digest = _password_digest(body.password, salt)
     if action == "register":
         if not body.name.strip():
             raise HTTPException(400, "Enter your display name")
@@ -188,7 +191,46 @@ def local_account(action: str, body: Account, db: Session = Depends(get_db)):
     token = secrets.token_urlsafe(32)
     db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id))
     return {"token": token, "user": {"id": user.id, "name": user.name, "title": user.title,
-                                    "role": "buyer", "supplier": None, "local": True}}
+                                    "role": user.role, "supplier": user.supplier_name, "local": True}}
+
+
+class Member(Account):
+    role: str = Field(pattern="^(buyer|approver|auditor|supplier)$")
+    supplier: str | None = Field(default=None, max_length=120)
+
+
+def _own_workspace(db: Session, user: User) -> None:
+    need(user, "buyer")
+    if db.get(Workspace, user.workspace_id).is_demo:
+        raise HTTPException(403, "The shared demonstration already has its own people")
+
+
+@app.get("/api/team")
+def team(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    _own_workspace(db, user)
+    rows = db.execute(select(User, LocalProfile.username).join(LocalProfile, LocalProfile.user_id == User.id)
+                      .where(User.workspace_id == user.workspace_id).order_by(User.id)).all()
+    return [{"name": u.name, "username": username, "role": u.role, "supplier": u.supplier_name} for u, username in rows]
+
+
+@app.post("/api/team")
+def add_member(body: Member, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A colleague in the same workspace, so that the person who buys need not be the person who approves."""
+    _own_workspace(db, user)
+    username = body.username.lower()
+    if db.get(LocalProfile, username):
+        raise HTTPException(409, "Choose another username")
+    if not body.name.strip():
+        raise HTTPException(422, "Enter their display name")
+    if body.role == "supplier" and not (body.supplier or "").strip():
+        raise HTTPException(422, "Say which supplier this person answers for")
+    member = User(name=body.name.strip(), title=body.role.capitalize(), role=body.role, workspace_id=user.workspace_id,
+                  supplier_name=body.supplier.strip() if body.role == "supplier" else None)
+    db.add(member)
+    db.flush()
+    salt = secrets.token_hex(16)
+    db.add(LocalProfile(username=username, user_id=member.id, salt=salt, verifier=_password_digest(body.password, salt)))
+    return {"username": username, "role": member.role}
 
 
 @app.post("/api/auth/logout")
@@ -306,6 +348,19 @@ def add_supplier(event_id: int, body: SupplierBody, user: User = Depends(current
     need(user, "buyer")
     s = workflow.add_supplier(db, event_for(db, user, event_id), body.name, body.organisation)
     return {"name": s.name}
+
+
+class Eligibility(BaseModel):
+    eligibility: str
+    note: str = Field(min_length=3, max_length=500)
+
+
+@app.put("/api/events/{event_id}/suppliers/{supplier}/eligibility")
+def eligibility(event_id: int, supplier: str, body: Eligibility, user: User = Depends(current_user),
+                db: Session = Depends(get_db)):
+    need(user, "buyer")
+    workflow.set_eligibility(db, user, event_for(db, user, event_id), supplier, body.eligibility, body.note.strip())
+    return {"ok": True}
 
 
 @app.post("/api/events/{event_id}/documents")

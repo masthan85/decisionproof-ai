@@ -19,7 +19,7 @@ from . import audit, llm, storage, investigation
 from .agent import acceptable_rewording
 from . import agent
 from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, now)
-from challenger_agent.challenge import criteria_fingerprint
+from challenger_agent.challenge import Finding, criteria_fingerprint
 from decision_engine.decision import score_problems
 from requirements_agent.intake import draft_spec, normalise_weights
 from . import orchestrator
@@ -164,6 +164,8 @@ def _documents(db, ev):
         "approved": ev.criteria_hash,
         "current": criteria_fingerprint(ev.criteria),
         "suppliers": list(db.scalars(select(Supplier.name).where(Supplier.event_id == ev.id).order_by(Supplier.id))),
+        "eligibility": [list(x) for x in db.execute(select(Supplier.name, Supplier.eligibility)
+                                                     .where(Supplier.event_id == ev.id).order_by(Supplier.id))],
         "documents": [[d.id, d.sha256] for d in db.execute(
             select(Document.id, Document.sha256).where(Document.event_id == ev.id).order_by(Document.id))],
     }
@@ -242,11 +244,38 @@ def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None,
     a = run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
             elig, overrides, criteria_hash, criteria_fingerprint(c) if criteria_hash else None,
             c.get("mode", "cost"), weights, scores, event_id=ev.id, firm_only=True)
+    _flag_unchecked_requirements(a, sups, elig)
     if not criteria_hash and a.decision.state == "verified_recommendation":
         a.decision.state = "conditional_recommendation"
         a.decision.explanation += " The evaluation criteria have not been approved yet."
         a.decision.next_action = "Approve the evaluation criteria."
     return a
+
+
+def _flag_unchecked_requirements(a: Analysis, suppliers: list[str], eligibility: dict[str, str]) -> None:
+    """The engine compares cost. Whether a supplier meets the requirements is only known if a person recorded it."""
+    open_ = [s for s in suppliers if eligibility.get(s) not in ("confirmed", "ineligible")]
+    if not open_:
+        return
+    text = f"Mandatory requirements have not been confirmed for {', '.join(open_)}."
+    a.decision.headline_findings.insert(0, "This is a cost comparison only. " + text)
+    a.findings.append(Finding("requirements_not_checked", "major", "Requirements not checked", text, None, [],
+                              "eligibility record"))
+
+
+def set_eligibility(db: Session, user: User, ev: Event, supplier: str, eligibility: str, note: str) -> None:
+    if eligibility not in ("confirmed", "ineligible", "unclear", "not_checked"):
+        raise WorkflowError("Choose confirmed, ineligible, unclear or not_checked", 422)
+    _serialise(db, ev)
+    row = db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.name == supplier)).first()
+    if not row:
+        raise WorkflowError("Unknown supplier for this event", 404)
+    row.eligibility = eligibility
+    audit.record(db, ev.id, user.name, "eligibility_recorded",
+                 {"supplier": supplier, "eligibility": eligibility, "note": note})
+    db.flush()
+    if db.scalars(select(DecisionVersion.id).where(DecisionVersion.event_id == ev.id)).first():
+        analyse(db, user, ev, f"Eligibility recorded for {supplier}")  # marks an earlier award as stale
 
 
 def snapshot(a: Analysis) -> dict:

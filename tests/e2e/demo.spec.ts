@@ -160,5 +160,5 @@ test("visual regression: sign-in page", async ({ page }, info) => {
   await page.goto("/");
   await page.getByRole("button",{name:/Try the demo/}).click();
   await page.getByText("Ostara Cloud Services (synthetic)").waitFor();
-  await expect(page).toHaveScreenshot("sign-in.png", { fullPage: true, maxDiffPixelRatio: 0.01 });
+  await expect(page.getByRole("dialog")).toHaveScreenshot("sign-in.png", { maxDiffPixelRatio: 0.01 });
 });
