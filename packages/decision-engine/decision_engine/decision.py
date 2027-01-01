@@ -4,6 +4,7 @@ Nothing here is specific to any demo supplier. Thresholds are derived from the d
 """
 from __future__ import annotations
 
+from itertools import combinations
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
@@ -267,6 +268,30 @@ def _weighted_scores(costs, eligible, weights, scores, override: dict[str, Decim
     return res
 
 
+UNBOUNDED = Decimal("1e12")  # stands for "any amount, however large"
+
+
+def _flag_indirect_reversal(costs, eligible, weights, scores, leader, thresholds) -> None:
+    """Cost scores are relative to the cheapest total, so a supplier that cannot win can still reorder the others.
+
+    Each score difference moves one way in each unknown amount, so checking every combination of
+    "nothing" and "unbounded" covers every value in between.
+    """
+    incomplete = [s for s in eligible if not costs[s].complete]
+    for size in range(1, len(incomplete) + 1):
+        for group in combinations(incomplete, size):
+            sc = _weighted_scores(costs, eligible, weights, scores, dict.fromkeys(group, UNBOUNDED))
+            rivals = [r for r in eligible if r != leader and sc[r] >= sc[leader]]
+            if not rivals:
+                continue
+            for t in thresholds:
+                if t.supplier == group[0]:
+                    t.can_change_winner, t.rival = True, None
+                    t.explanation = (f"{t.supplier} need not win for its missing costs to matter: they change how cost "
+                                     f"is scored for every supplier, and {rivals[0]} could then rank at or above {leader}.")
+            return
+
+
 def _analyse_weighted(costs, eligible, excluded, weights, scores) -> Decision:
     weights = {k: Decimal(str(v)) for k, v in weights.items()}
     problems = score_problems(scores)
@@ -313,6 +338,8 @@ def _analyse_weighted(costs, eligible, excluded, weights, scores) -> Decision:
                 hi_v = mid
         thresholds.append(Threshold(s, costs[s].unknowns, q(hi_v), None, True, "unknown",
                                     f"{s} stays top-scoring only if its missing costs total under about {fmt(q(hi_v))}."))
+    if not any(t.can_change_winner for t in thresholds):
+        _flag_indirect_reversal(costs, eligible, weights, scores, leader, thresholds)
     stability = _cost_weight_stability(costs, eligible, weights, scores, leader)
     critical = [t for t in thresholds if t.can_change_winner]
     if critical:

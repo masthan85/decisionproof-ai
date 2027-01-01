@@ -18,7 +18,7 @@ from challenger_agent.challenge import BLOCKING, Finding, challenge, reread
 from clarification_agent.clarify import plan
 from decision_engine.decision import Decision, analyse
 from financial_engine.normalise import SupplierCost, normalise
-from evidence_engine.language import REVISION, VAT_EXCLUSIVE, VAT_INCLUSIVE
+from evidence_engine.language import REVISION, UNCLEAR_TAX, tax_bases
 from evidence_engine.types import CostLine
 from financial_engine.money import display_currency
 
@@ -89,10 +89,9 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         if d.context_categories or REVISION.search(head):
             for l in ls:
                 l.qualifiers.append("revision")
-        if any(VAT_EXCLUSIVE.search(x.text) for x in d.spans if not x.hidden):
-            tax_basis.setdefault(d.supplier, set()).add("excluding VAT")
-        if any(VAT_INCLUSIVE.search(x.text) for x in d.spans if not x.hidden):
-            tax_basis.setdefault(d.supplier, set()).add("including VAT")
+        stated_here = set().union(*(tax_bases(x.text) for x in d.spans if not x.hidden))
+        if stated_here:
+            tax_basis.setdefault(d.supplier, set()).update(stated_here)
         if d.context_categories:
             # A clarification reply may only answer what was asked. Any other price change needs a revised quote.
             outside = [l for l in ls if l.category not in d.context_categories]
@@ -188,11 +187,11 @@ def run(docs: list[DocInput], suppliers: list[str], term_months: int = 36, base:
         quoted = {d.supplier for d in docs if d.spans is not None}
         silent = [s for s in suppliers if s in quoted and s not in stated]
         bases = set().union(*tax_basis.values())
-        if stated and (silent or len(bases) > 1):
+        if stated and (silent or len(bases) > 1 or UNCLEAR_TAX in bases):
             eligible = [s for s in quoted if s not in decision.excluded]
             compared = set().union(*(tax_basis.get(s, set()) for s in eligible))
             # Mixed bases, or a basis stated by some and not others, mean the totals may not be comparable.
-            unsafe = len(compared) > 1 or (compared and any(s in silent for s in eligible))
+            unsafe = len(compared) > 1 or UNCLEAR_TAX in compared or (compared and any(s in silent for s in eligible))
             findings.append(Finding("tax_treatment_differs", "critical" if unsafe else "major",
                                     "Tax treatment is not stated consistently",
                                     "; ".join(f"{s}: {v}" for s, v in stated.items()) + (f"; not stated by {', '.join(silent)}" if silent else "")
