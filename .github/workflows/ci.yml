@@ -1,0 +1,65 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: [sqlite, postgresql]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      LLM_PROVIDER: none
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-local.txt
+      - name: Use PostgreSQL
+        if: matrix.database == 'postgresql'
+        run: |
+          echo "DATABASE_URL=postgresql+psycopg://postgres:ci-only@localhost:5432/postgres" >> "$GITHUB_ENV"
+      - name: Create the schema
+        if: matrix.database == 'postgresql'
+        working-directory: apps/api
+        run: alembic upgrade head && alembic check
+      - run: python -m pytest -q tests/python
+      - run: python evaluations/run.py
+      - run: python evaluations/commercial.py
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm audit --omit=dev
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      # CVE-2026-137940 is in Pillow's ImageMath, which this project does not use, and has no confirmed fix.
+      - run: pip-audit -r apps/api/requirements.txt --ignore-vuln CVE-2026-137940

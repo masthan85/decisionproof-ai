@@ -167,7 +167,8 @@ def main():
     print("faithfulness:", {k: fa.get(k) for k in ("status", "scenarios", "sentences", "scored", "mean", "share_at_or_above_0_5")})
     for x in fa.get("lowest", [])[:10]:
         print("  low", x["score"], x["id"], x["sentence"][:120])
+    return int(bool(result["failures"] or result["crashes"]))  # so that CI notices
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

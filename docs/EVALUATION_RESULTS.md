@@ -75,7 +75,7 @@ The final run is after fixes informed by these same scenarios, so it shows that 
 
 ## Future AGI faithfulness (local engine)
 
-Final run (unchanged since run 6, same 40 development scenarios): 137 explanation sentences from 40 scenarios, mean 0.585, 47.4% of sentences at or above 0.5. Earlier methods on the same 40 scenarios: whole explanation against whole context 0.422 (run 1) and 0.272 (run 4, longer context); per sentence without retrieval 0.423 (run 5). The rise comes from fixing how context is presented to the evaluator, not from changing the product. See the methodology for why this is a weak signal.
+Final run (unchanged since run 6, same 40 development scenarios): 137 explanation sentences from 40 scenarios, mean 0.585, 47.4% of sentences at or above 0.5. Earlier methods on the same 40 scenarios: whole explanation against whole context 0.422 (run 1) and 0.272 (run 4, longer context); per sentence without retrieval 0.423 (run 5). The rise comes from fixing how context is presented to the evaluator, not from changing the product. See the methodology for why this is a weak signal. In a fresh 30-scenario run on 1 January 2027 (mean 0.631, 53% at or above 0.5), many zero scores belonged to correct sentences that state a calculated difference or threshold, which a text-support check cannot confirm. Treat the score as a smoke test, not as a measure of correctness.
 
 ## Not run
 

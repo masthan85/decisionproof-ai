@@ -16,7 +16,7 @@ None of these results are hardcoded. They are computed from the five files in `d
 
 ## How it avoids hallucination
 
-No language model produces a number that drives the decision. A cost counts only when its clause states one firm price for one named cost; ranges, unit rates, conditions and partial terms become clarification questions. Every counted figure must be found at its cited location, and an independent challenger re-reads each cited passage and can block approval. Missing costs stay unknown, never zero, and no winner is named while one of them could change it. Instructions hidden in a document are recorded and never obeyed.
+No language model produces a number that drives the decision. A cost counts only when its clause states one firm price for one named cost; ranges, unit rates, conditions and partial terms become clarification questions. Every counted figure must be found at its cited location, and an independent challenger reads every sentence of each supplier's documents and holds the result when it finds a price the totals do not account for, an amount it cannot read, or wording that qualifies the offer. It works from patterns, so wording it does not know can still pass. It does not check that a supplier meets your requirements; a person records that, and until then results say they compare cost only. Missing costs stay unknown, never zero, and no winner is named while one of them could change it. Instructions hidden in a document are recorded and never obeyed.
 
 ## What the results do not show
 

@@ -169,6 +169,10 @@ Comparison of a first-price rule, a single prompt, the rules, and the rules with
 
 Leave out `--arms` to include the model arms, which need the Claude settings above. Without `--cases` it runs the 60 frozen cases; check their labels ([evaluations/frozen/REVIEW.md](evaluations/frozen/REVIEW.md)) before the first such run, and do not use them to tune the agent.
 
+## Use your own account
+
+Choose "Create profile" on the front page. To have someone else approve awards or answer questions, open Settings and add them under "People in your workspace". Record whether each supplier meets your requirements on the Supplier documents screen.
+
 ## Run with Docker
 
 Written but never run.
