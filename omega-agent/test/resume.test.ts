@@ -2,13 +2,14 @@
 // Needs the API's Python packages: set PYTHON to that interpreter.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { createApi } from "../src/api.ts";
 import { runJob, saveJob } from "../src/run.ts";
 import { jobTools } from "../src/tools.ts";
+import { plan } from "./provider.ts";
 
 const root = resolve(import.meta.dirname, "..", "..");
 const folder = join(root, "omega-agent", "jobs", "office-software");
@@ -104,4 +105,25 @@ test("two jobs with the same title keep separate purchases and cannot write to e
   await assert.rejects(call(second, "analyse", { purchase_id: a.purchase_id }), /not this job's purchase/);
   await assert.rejects(call(second, "read_contract_terms", { purchase_id: a.purchase_id }), /not this job's purchase/);
   assert.equal((await api.call("GET", `/api/events/${a.purchase_id}`)).document_list.length, 0);
+});
+
+test("a quotation can only be filed under the supplier whose folder holds it", async () => {
+  const api = createApi(url, {});
+  const job = { id: "cccc3333", folder };
+  const call = (name: string, args: object) => (jobTools(api, job, () => {}).find((t) => t.name === name)!.execute as any)(args, {});
+  const { purchase_id } = await call("open_purchase", { title: "Filing", requirement: "Case management software for a team of 40 for three years." });
+  for (const [supplier, file] of [["Supplier B", "../Supplier A/quotation.txt"], ["Supplier B/../Supplier A", "quotation.txt"], [".", "brief.md"]]) {
+    await assert.rejects(call("add_quotation", { purchase_id, supplier, file }), /supplier's own folder/);
+  }
+  assert.equal((await api.call("GET", `/api/events/${purchase_id}`)).supplier_list.length, 0);
+});
+
+test("the same job cannot run twice at once, and a dead run does not block the next", async () => {
+  const state = join(work, "state3");
+  const job = { id: "dddd4444", task: "t", folder };
+  await saveJob(state, job);
+  await writeFile(join(state, "dddd4444.lock"), String(process.pid));  // a live process holds it
+  await assert.rejects(runJob(job, { state, apiUrl: url, provider: plan(), log: () => {} }), /already running/);
+  await writeFile(join(state, "dddd4444.lock"), String(spawnSync(process.execPath, ["-e", ""]).pid));
+  await runJob(job, { state, apiUrl: url, provider: plan(), log: () => {} });
 });

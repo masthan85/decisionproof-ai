@@ -2,7 +2,7 @@
 // a job's purchase is found by the job id in its title, suppliers by name and documents by their content.
 // A job can only work on its own purchase.
 import { readFile, readdir, realpath, stat } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { tool } from "@future-agi/omega-core";
 import type { Api } from "./api.ts";
 
@@ -14,6 +14,16 @@ export async function listJob(folder: string): Promise<{ suppliers: { supplier: 
     suppliers.push({ supplier: entry.name, files: files.filter((f) => f.isFile()).map((f) => f.name).sort() });
   }
   return { suppliers: suppliers.sort((a, b) => a.supplier.localeCompare(b.supplier)), notes: entries.filter((e) => e.isFile()).map((e) => e.name) };
+}
+
+// A quotation must sit directly in that supplier's folder, so it cannot be filed under someone else.
+async function quotation(folder: string, supplier: string, file: string): Promise<string> {
+  const plain = (name: string) => name === basename(name) && name !== "." && name !== "..";
+  const refused = new Error("A quotation must be a file in that supplier's own folder.");
+  if (!plain(supplier) || !plain(file)) throw refused;
+  const path = await inside(folder, supplier, file);
+  if (dirname(path) !== join(await realpath(folder), supplier)) throw refused;
+  return path;
 }
 
 // Only files inside the job folder can be read, whatever path the model asks for.
@@ -67,7 +77,7 @@ export function jobTools(api: Api, job: { id: string; folder: string }, done: (p
       inputSchema: { ...id, supplier: "string", file: "string" }, annotations: { idempotent: true },
       execute: async ({ purchase_id, supplier, file }: { purchase_id: number; supplier: string; file: string }) => {
         await own(purchase_id);
-        const path = await inside(folder, supplier, file);
+        const path = await quotation(folder, supplier, file);
         await api.call("POST", `/api/events/${purchase_id}/suppliers`, { name: supplier });
         const form = new FormData();
         form.set("supplier", supplier);

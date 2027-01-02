@@ -1,5 +1,5 @@
 // One job, run by an Omega agent with a journal, so a stopped job carries on from where it was.
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { FileOmegaDurableTaskJournalStore, runAgent, type ModelProvider } from "@future-agi/omega-core";
 import { createApi } from "./api.ts";
@@ -28,10 +28,39 @@ export async function loadJob(state: string, id: string): Promise<Job> {
   return JSON.parse(await readFile(join(state, `${id}.job.json`), "utf8"));
 }
 
-export async function runJob(job: Job, options: {
+// One process at a time for a job: two at once could each create a purchase. A stopped process leaves its
+// lock behind, so a lock whose process has gone is taken over.
+async function lock(state: string, id: string): Promise<() => Promise<void>> {
+  const file = join(state, `${id}.lock`);
+  await mkdir(state, { recursive: true });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await writeFile(file, String(process.pid), { flag: "wx" });
+      return () => rm(file, { force: true });
+    } catch (error: any) {
+      if (error.code !== "EEXIST") throw error;
+      const holder = Number(await readFile(file, "utf8").catch(() => "0"));
+      if (attempt > 0 || (holder > 0 && alive(holder))) throw new Error(`Job ${id} is already running (process ${holder}).`);
+      await rm(file, { force: true });
+    }
+  }
+}
+
+function alive(pid: number): boolean {
+  try { process.kill(pid, 0); return true; } catch (error: any) { return error.code === "EPERM"; }
+}
+
+export async function runJob(job: Job, options: Options) {
+  const release = await lock(options.state, job.id);
+  try { return await carryOut(job, options); } finally { await release(); }
+}
+
+type Options = {
   state: string; apiUrl: string; model?: string; provider?: ModelProvider;  // a stand-in model, for tests
   log?: (line: string) => void;
-}) {
+};
+
+async function carryOut(job: Job, options: Options) {
   const log = options.log ?? console.log;
   const api = createApi(options.apiUrl);
   await saveJob(options.state, job);

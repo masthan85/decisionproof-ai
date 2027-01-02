@@ -98,21 +98,21 @@ export default function Setup({ params }: { params: Promise<{ id: string }> }) {
           <section className="sheet pad stack" aria-labelledby="rfq">
             <div className="row between">
               <h2 id="rfq" className="t-h2">Request for quotation</h2>
-              <span className={`stamp tone-${data.rfq_status === "approved" ? "proof" : "neutral"}`}>{data.rfq_status === "approved" ? "Approved" : data.rfq ? "Draft" : "Not generated"}</span>
+              <span className={`stamp tone-${data.rfq_status === "sent" ? "proof" : "neutral"}`}>{data.rfq_status === "sent" ? "Approved" : data.rfq ? "Draft" : "Not generated"}</span>
             </div>
             {!data.rfq && <p className="t-muted">The request is drafted when the criteria are approved.</p>}
             {data.rfq && (
               <>
-                <textarea className="input mono" rows={14} value={rfq} onChange={(e) => setRfq(e.target.value)} disabled={!buyer || data.rfq_status === "approved"}
+                <textarea className="input mono" rows={14} value={rfq} onChange={(e) => setRfq(e.target.value)} disabled={!buyer || data.rfq_status === "sent"}
                   aria-label="Request for quotation text" />
                 <div className="row">
-                  {buyer && data.rfq_status !== "approved" && <button className="btn primary" onClick={() => run(() => api(`/api/events/${id}/rfq/approve`, { method: "POST", json: { markdown: rfq } }), "Request approved. Nothing was sent: supplier messaging is a sandbox.")}>Approve request</button>}
+                  {buyer && data.rfq_status !== "sent" && <button className="btn primary" onClick={() => run(() => api(`/api/events/${id}/rfq/approve`, { method: "POST", json: { markdown: rfq } }), "Request approved. Nothing was sent: supplier messaging is a sandbox.")}>Approve request</button>}
                   <button className="btn" onClick={() => download(`/api/events/${id}/rfq.docx`, `RFQ-${id}.docx`)}>Download as Word</button>
                   <button className="btn" onClick={() => download(`/api/events/${id}/rfq.md`, `RFQ-${id}.md`)}>Download as Markdown</button>
                 </div>
               </>
             )}
-            {buyer && data.rfq_status === "approved" && <a className="btn primary" href={`/events/${id}/documents`}>Continue to supplier quotes</a>}
+            {buyer && data.rfq_status === "sent" && <a className="btn primary" href={`/events/${id}/documents`}>Continue to supplier quotes</a>}
           </section>
         </div>
       )}

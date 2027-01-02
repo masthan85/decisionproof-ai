@@ -66,9 +66,23 @@ def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event
         ev.criteria_approved_by = None
         audit.record(db, ev.id, user.name, "criteria_reopened", {"version": ev.criteria_version})
     term = _validate_criteria(criteria)
+    required_before = set(ev.criteria.get("mandatory", []))
     ev.criteria = {**ev.criteria, **criteria, "term_months": term}
+    if set(ev.criteria.get("mandatory", [])) != required_before:
+        _withdraw_confirmations(db, ev, user, "mandatory requirements changed")
+    if ev.rfq_status != "draft":  # it was issued on the earlier criteria
+        ev.rfq_status = "draft"
+        audit.record(db, ev.id, user.name, "rfq_withdrawn", {"trigger": "criteria_edit"})
     audit.record(db, ev.id, user.name, "criteria_edited", {"criteria": ev.criteria})
     return ev
+
+
+def _withdraw_confirmations(db: Session, ev: Event, user: User, why: str, supplier: str | None = None) -> None:
+    """A confirmation is about one set of requirements and one set of documents. When either changes, ask again."""
+    for row in db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.eligibility == "confirmed")).all():
+        if supplier in (None, row.name):
+            row.eligibility = "not_checked"
+            audit.record(db, ev.id, user.name, "eligibility_withdrawn", {"supplier": row.name, "reason": why})
 
 
 def _validate_criteria(criteria: dict) -> int:
@@ -235,6 +249,9 @@ def add_document(db: Session, user: User, ev: Event, supplier: str, filename: st
                    source=source, uploaded_by=user.name, context=context)
     db.add(doc)
     db.flush()
+    # A reply to our own question answers that question only; anything else may change the offer.
+    if not (context or {}).get("clarification"):
+        _withdraw_confirmations(db, ev, user, "new document", supplier)
     if ev.award and not ev.award.get("stale"):
         ev.award = {**ev.award, "stale": True, "stale_since_version": ev.award["decision_version"] + 1}
         ev.stage = "award_stale"

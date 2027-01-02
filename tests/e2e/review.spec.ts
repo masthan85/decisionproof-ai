@@ -84,3 +84,15 @@ test("the checks before approval show what is outstanding and what would change 
   await panel.locator("summary").first().click();
   await panel.screenshot({ path: "test-results/assurance.png" });
 });
+
+test("an issued request shows as approved on the setup screen", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desktop", "One browser is enough for this screen");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("button", { name: /Continue as Priya/ }).click();
+  await page.getByRole("button", { name: "Start the demonstration" }).click();
+  await page.waitForURL(/events\/\d+$/, { timeout: 60_000 });
+  await page.goto(page.url() + "/setup");
+  await expect(page.getByRole("link", { name: "Continue to supplier quotes" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve request" })).toHaveCount(0);
+});
