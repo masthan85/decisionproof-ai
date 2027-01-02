@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from . import audit
 from .personas import PEOPLE
-from .db import (Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, Workspace)
+from .db import (AgentJob, Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, Supplier, TraceSpan, User, Workspace)
 import json
 import os
 from pathlib import Path
@@ -47,7 +47,7 @@ def reset_demo(db: Session, buyer: User) -> Event:
 
     ws = ensure_demo(db)
     ids = [e.id for e in db.scalars(select(Event).where(Event.workspace_id == ws.id, Event.is_demo == 1)).all()]
-    for model in (Clarification, DecisionVersion, Document, Supplier, Approval):
+    for model in (AgentJob, Clarification, DecisionVersion, Document, Supplier, Approval):
         db.execute(delete(model).where(model.event_id.in_(ids)))
     # Audit entries are never deleted, even on reset: the history of earlier demo runs stays verifiable.
     db.execute(delete(TraceSpan).where(TraceSpan.event_id.in_(ids)))

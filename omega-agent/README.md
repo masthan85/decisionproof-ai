@@ -11,8 +11,9 @@ cd omega-agent
 npm ci
 ```
 
+Put `ANTHROPIC_API_KEY=` and your key in the project's `.env` file, which the agent reads. A variable already set in your shell takes precedence.
+
 ```bash
-export ANTHROPIC_API_KEY=your-key
 npm run agent -- --folder jobs/office-software "Compare these quotations and get them ready for approval"
 ```
 
@@ -24,13 +25,17 @@ npm run agent -- --resume <job id>
 
 Settings: `DP_API_URL` (default `http://127.0.0.1:8000`), `DP_USERNAME` and `DP_PASSWORD` for a local account (otherwise the demonstration buyer), `DP_AGENT_MODEL` (default `anthropic:claude-haiku-5-5`).
 
+## Traces
+
+With `FI_API_KEY` and `FI_SECRET_KEY` also in `.env`, Omega sends each run's trace to Future AGI: the agent run, each model call and each tool call, under `FI_PROJECT_NAME`. Message content is left out unless you set `OMEGA_FI_CAPTURE_CONTENT=true`. Turn this off with `OMEGA_FI_TRACING=off`.
+
 ## What it may do
 
 It can open a purchase, add quotations, run the analysis, read contract terms, read the drafted questions and list what is outstanding. It has no tool to approve criteria, confirm requirements, send a question or award, and no web access. The status printed at the end comes from the application, not from the model.
 
 ## Carrying on after a stop
 
-Each job has its own purchase, with the job id in its title, and can only work on that one. Two jobs with the same title do not share evidence.
+Each job has its own purchase, with the job id in its title, and can only work on that one. The application holds one purchase for each job id, so a job cannot create a second one, even from two processes at once. Two jobs with the same title do not share evidence.
 
 Omega journals each tool call. A resumed job replays finished calls instead of making them again, and every tool is also safe to run twice. A replayed reading can be older than the application's current state, which is why the final status is fetched again.
 

@@ -13,15 +13,15 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
-from . import assurance, audit, llm, seed, tracing, workflow
-from .db import (LocalProfile, Workspace, Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
+from . import assurance, audit, llm, rates, seed, tracing, workflow
+from .db import (AgentJob, SignInFailure, LocalProfile, Workspace, Approval, AuditEntry, Clarification, DecisionVersion, Document, Event, SessionLocal, SessionToken,
                  Supplier, TraceSpan, User, init_db)
 from requirements_agent.rfq import rfq_docx
 from evidence_engine.readers import MAX_BYTES
-from financial_engine.money import DEMO_RATES_TO_GBP, DEMO_RATES_VERSION
 
 ROOT = Path(__file__).resolve().parents[3]
 SESSION_TTL = timedelta(hours=int(os.getenv("SESSION_TTL_HOURS", "12")))
@@ -108,11 +108,29 @@ def latest_version(db: Session, ev: Event):
 # "true" for anyone, "false" for no one. Unset means this computer only, so a hosted copy is not left open.
 DEMO_SIGN_IN = os.getenv("DEMO_SIGN_IN", "local").strip().lower()
 _LOOPBACK = {"127.0.0.1", "::1", "localhost"}
-_failed_sign_ins: dict[str, list[float]] = {}
 
 
 def _password_digest(password: str, salt: str) -> str:
     return hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**15, r=8, p=3, maxmem=96*1024*1024).hex()
+
+
+def _local_accounts() -> bool:
+    """Set on its own with LOCAL_ACCOUNTS. Unset, switching demonstration sign-in off still switches these off."""
+    chosen = os.getenv("LOCAL_ACCOUNTS", "").strip().lower()
+    return chosen == "true" if chosen in ("true", "false") else DEMO_SIGN_IN != "false"
+
+
+def _failed_recently(username: str) -> int:
+    with SessionLocal() as db:
+        return db.scalar(select(func.count()).select_from(SignInFailure)
+                         .where(SignInFailure.username == username, SignInFailure.at > time.time() - 60))
+
+
+def _record_failure(username: str) -> None:
+    with SessionLocal() as db:  # committed at once: the request it belongs to is about to fail
+        db.execute(delete(SignInFailure).where(SignInFailure.at <= time.time() - 60))
+        db.add(SignInFailure(username=username, at=time.time()))
+        db.commit()
 
 
 def _demo_sign_in_enabled(request: Request):
@@ -156,10 +174,11 @@ class Account(BaseModel):
 
 @app.post("/api/auth/local/{action}")
 def local_account(action: str, body: Account, db: Session = Depends(get_db)):
-    from sqlalchemy.exc import IntegrityError
-    if action not in ("register", "login") or DEMO_SIGN_IN == "false":
+    if action not in ("register", "login") or not _local_accounts():
         raise HTTPException(404, "Local accounts are unavailable")
     username = body.username.lower()
+    if action == "login" and _failed_recently(username) >= 5:  # before the costly hash, not after it
+        raise HTTPException(429, "Too many attempts. Wait a minute and try again.")
     profile = db.get(LocalProfile, username)
     salt = profile.salt if profile else secrets.token_hex(16)
     digest = _password_digest(body.password, salt)
@@ -180,13 +199,10 @@ def local_account(action: str, body: Account, db: Session = Depends(get_db)):
         except IntegrityError:
             raise HTTPException(409, "Choose another username")
     else:
-        recent = [t for t in _failed_sign_ins.get(username, []) if time.monotonic() - t < 60]
-        if len(recent) >= 5:
-            raise HTTPException(429, "Too many attempts. Wait a minute and try again.")
         if not profile or not secrets.compare_digest(digest, profile.verifier):
-            _failed_sign_ins[username] = recent + [time.monotonic()]
+            _record_failure(username)
             raise HTTPException(403, "Check your username and password")
-        _failed_sign_ins.pop(username, None)
+        db.execute(delete(SignInFailure).where(SignInFailure.username == username))
         user = db.get(User, profile.user_id)
     token = secrets.token_urlsafe(32)
     db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id))
@@ -217,6 +233,8 @@ def team(user: User = Depends(current_user), db: Session = Depends(get_db)):
 def add_member(body: Member, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """A colleague in the same workspace, so that the person who buys need not be the person who approves."""
     _own_workspace(db, user)
+    if body.role in ("approver", "auditor") and os.getenv("DP_SEPARATE_ADMIN", "").strip().lower() == "true":
+        raise HTTPException(403, "An administrator adds approvers and auditors on this installation")
     username = body.username.lower()
     if db.get(LocalProfile, username):
         raise HTTPException(409, "Choose another username")
@@ -230,6 +248,7 @@ def add_member(body: Member, user: User = Depends(current_user), db: Session = D
     db.flush()
     salt = secrets.token_hex(16)
     db.add(LocalProfile(username=username, user_id=member.id, salt=salt, verifier=_password_digest(body.password, salt)))
+    audit.record(db, None, user.name, "member_added", {"username": username, "role": body.role})
     return {"username": username, "role": member.role}
 
 
@@ -248,7 +267,8 @@ def me(user: User = Depends(current_user)):
 
 def event_summary(db: Session, ev: Event) -> dict:
     lv = latest_version(db, ev)
-    return {"id": ev.id, "title": ev.title, "stage": ev.stage, "is_demo": bool(ev.is_demo), "created_at": ev.created_at,
+    job = db.scalars(select(AgentJob).where(AgentJob.event_id == ev.id)).first()
+    return {"id": ev.id, "job_id": job.job_id if job else None, "title": ev.title, "stage": ev.stage, "is_demo": bool(ev.is_demo), "created_at": ev.created_at,
             "state": lv.state if lv else None, "state_label": lv.snapshot["decision"]["state_label"] if lv else None,
             "recommended": lv.recommended if lv else None, "award": ev.award,
             "final_state": (None if not ev.award else "award_stale" if ev.award.get("stale") else
@@ -267,13 +287,29 @@ def list_events(user: User = Depends(current_user), db: Session = Depends(get_db
 class NewEvent(BaseModel):
     title: str = Field(min_length=3, max_length=200)
     requirement: str = Field(min_length=20, max_length=8000)
+    job_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{4,64}$")  # an agent's job, so it has one purchase
 
 
 @app.post("/api/events")
 def new_event(body: NewEvent, user: User = Depends(current_user), db: Session = Depends(get_db)):
     need(user, "buyer")
-    ev = workflow.create_event(db, user, body.title, body.requirement)
-    return {"id": ev.id}
+    if not body.job_id:
+        return {"id": workflow.create_event(db, user, body.title, body.requirement).id, "already_existed": False}
+    key = (user.workspace_id, body.job_id)
+    job = db.get(AgentJob, key)
+    if job:
+        return {"id": job.event_id, "already_existed": True}
+    try:
+        ev = workflow.create_event(db, user, body.title, body.requirement)
+        db.add(AgentJob(workspace_id=key[0], job_id=key[1], event_id=ev.id))
+        db.commit()
+    except (IntegrityError, OperationalError):  # another request for the same job got there first
+        db.rollback()
+        job = db.get(AgentJob, key)
+        if not job:
+            raise
+        return {"id": job.event_id, "already_existed": True}
+    return {"id": ev.id, "already_existed": False}
 
 
 @app.get("/api/events/{event_id}")
@@ -637,7 +673,7 @@ def status(user: User = Depends(current_user)):
         "agent": {"enabled": os.getenv("DP_AGENT") == "1" and llm.PROVIDER == "anthropic" and llm.available(),
                   "detail": "Optional. It can flag, ask or hold a result, never change a figure."},
         "database": "postgresql" if os.getenv("DATABASE_URL", "").startswith("postgres") else "sqlite",
-        "rates": {"version": DEMO_RATES_VERSION, "to_gbp": {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()},
+        "rates": {"version": rates.current()[0], "to_gbp": {k: str(v) for k, v in rates.current()[1].items()},
                   "label": "Demonstration rates, not live market rates"},
         "upload_limit_mb": MAX_BYTES // (1024 * 1024),
         "trace_masking": os.getenv("MASK_TRACE_VALUES", "true"),

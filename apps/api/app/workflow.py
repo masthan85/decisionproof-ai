@@ -15,19 +15,19 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import audit, contract_terms, llm, storage, investigation
+from . import audit, contract_terms, investigation, llm, rates, storage
 from .agent import acceptable_rewording
 from . import agent
-from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TermReview, TraceSpan, User, now)
+from .db import (AgentJob, Approval, Clarification, DecisionVersion, Document, Event, Supplier, TermReview, TraceSpan, User, now)
 from challenger_agent.challenge import Finding, criteria_fingerprint
 from decision_engine.decision import score_problems
-from requirements_agent.intake import draft_spec, normalise_weights
+from requirements_agent.intake import MAX_TERM_MONTHS, draft_spec, normalise_weights
 from . import orchestrator
 from .orchestrator import Analysis, DocInput, run
 from requirements_agent.rfq import build_rfq
 from evidence_engine.types import CATEGORY_LABEL
 from evidence_engine.readers import Span, UnreadableDocument, read_document
-from financial_engine.money import DEMO_RATES_TO_GBP, DEMO_RATES_VERSION, fmt, q, display_currency
+from financial_engine.money import DEMO_RATES_VERSION, fmt, q, display_currency, use_rates
 from .tracing import mask, muted, span
 
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", Path(__file__).resolve().parents[1] / "data" / "uploads"))
@@ -43,7 +43,10 @@ class WorkflowError(Exception):
 
 def create_event(db: Session, user: User, title: str, requirement: str, demo: bool = False) -> Event:
     with span("agent.intake", "AGENT", None, **{"decisionproof.step": "requirement_intake"}):
-        spec = draft_spec(requirement)
+        try:
+            spec = draft_spec(requirement)
+        except ValueError as exc:
+            raise WorkflowError(str(exc), 422)
         ev = Event(workspace_id=user.workspace_id, title=title.strip()[:200], requirement=requirement.strip(), spec=spec,
                    criteria=spec["criteria"], stage="intake", is_demo=1 if demo else 0)
         db.add(ev)
@@ -78,8 +81,8 @@ def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event
 
 
 def _withdraw_confirmations(db: Session, ev: Event, user: User, why: str, supplier: str | None = None) -> None:
-    """A confirmation is about one set of requirements and one set of documents. When either changes, ask again."""
-    for row in db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.eligibility == "confirmed")).all():
+    """A requirements check, either way, is about one set of requirements and documents. When either changes, ask again."""
+    for row in db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.eligibility != "not_checked")).all():
         if supplier in (None, row.name):
             row.eligibility = "not_checked"
             audit.record(db, ev.id, user.name, "eligibility_withdrawn", {"supplier": row.name, "reason": why})
@@ -103,10 +106,11 @@ def _validate_criteria(criteria: dict) -> int:
         term = int(criteria.get("term_months", 36))
     except (ValueError, TypeError):
         raise bad("Term must be a whole number of months")
-    if not 1 <= term <= 120:
-        raise bad("Term must be between 1 and 120 months")
-    if criteria.get("base_currency", "GBP") not in DEMO_RATES_TO_GBP:
-        raise bad("The currency must be one of " + ", ".join(sorted(DEMO_RATES_TO_GBP)))
+    if not 1 <= term <= MAX_TERM_MONTHS:
+        raise bad(f"Term must be between 1 and {MAX_TERM_MONTHS} months")
+    known = rates.current()[1]
+    if criteria.get("base_currency", "GBP") not in known:
+        raise bad("The currency must be one of " + ", ".join(sorted(known)))
     required = criteria.get("required_cost_categories", [])
     if not isinstance(required, list) or any(c not in CATEGORY_LABEL for c in required):
         raise bad("Required costs must be a list of known cost types")
@@ -173,7 +177,7 @@ def _serialise(db, ev):
 
 
 def _documents(db, ev):
-    return {
+    manifest = {
         "criteria_version": ev.criteria_version,
         "approved": ev.criteria_hash,
         "current": criteria_fingerprint(ev.criteria),
@@ -183,6 +187,10 @@ def _documents(db, ev):
         "documents": [[d.id, d.sha256] for d in db.execute(
             select(Document.id, Document.sha256).where(Document.event_id == ev.id).order_by(Document.id))],
     }
+    version, table = rates.current()
+    if version != DEMO_RATES_VERSION:  # new approved rates make an analysis out of date
+        manifest["rates"] = {"version": version, **{k: str(v) for k, v in table.items()}}
+    return manifest
 
 
 def _terms_manifest(db: Session, ev: Event) -> str:
@@ -276,9 +284,10 @@ def _inputs(db: Session, ev: Event) -> tuple[list[DocInput], list[str]]:
 
 def _current_inputs(db: Session, ev: Event) -> dict:
     """Everything besides the documents that a decision depends on. Stored with each version."""
-    return {"criteria": ev.criteria, "criteria_hash": ev.criteria_hash,
+    version, table = rates.current()
+    return {"rates_version": version,"criteria": ev.criteria, "criteria_hash": ev.criteria_hash,
             "eligibility": {s.name: s.eligibility for s in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all()},
-            "engine_version": orchestrator.ENGINE_VERSION, "rates": {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()}}
+            "engine_version": orchestrator.ENGINE_VERSION, "rates": {k: str(v) for k, v in table.items()}}
 
 
 def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None, inputs: dict | None = None,
@@ -292,10 +301,13 @@ def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None,
     elig = inputs["eligibility"]
     weights = normalise_weights(c.get("weights", {})) if c.get("mode") == "weighted" else None
     scores = {k: {kk: Decimal(str(vv)) for kk, vv in v.items()} for k, v in (c.get("scores") or {}).items()}
-    a = run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
+    version = inputs.get("rates_version", DEMO_RATES_VERSION)
+    with use_rates(version, inputs["rates"]):
+      a = run(docs, sups, int(c.get("term_months", 36)), c.get("base_currency", "GBP"), c.get("required_cost_categories"),
             elig, overrides, criteria_hash, criteria_fingerprint(c) if criteria_hash else None,
             c.get("mode", "cost"), weights, scores, event_id=ev.id, firm_only=True)
     _flag_unchecked_requirements(a, sups, elig)
+    a.rates_version = version
     a.criteria_approved = bool(criteria_hash)
     if not criteria_hash and a.decision.state == "verified_recommendation":
         a.decision.state = "conditional_recommendation"
@@ -353,7 +365,7 @@ def _snapshot(a: Analysis) -> dict:
         "questions": a.questions,
         "injections": a.injections,
         "notes": a.notes,
-        "rates_version": DEMO_RATES_VERSION,
+        "rates_version": a.rates_version or DEMO_RATES_VERSION,
         "base_currency": a.base,
         "criteria_approved": a.criteria_approved,
     }
@@ -428,6 +440,11 @@ def _agent_review(db: Session, ev: Event, a: Analysis, prev: DecisionVersion | N
 
 
 def analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
+    with use_rates(*rates.current()):  # one table for the whole analysis, even if the file changes during it
+        return _analyse(db, user, ev, trigger)
+
+
+def _analyse(db: Session, user: User, ev: Event, trigger: str) -> DecisionVersion:
     with span("agent.analyse", "AGENT", ev.id, **{"decisionproof.trigger": mask(trigger)}) as root:
         _serialise(db, ev)
         a = compute(db, ev)
@@ -480,8 +497,6 @@ def replay(db: Session, ev: Event, version: int) -> dict:
     differences = []
     if stored["engine_version"] != orchestrator.ENGINE_VERSION:
         differences.append(f"The engine has changed since ({stored['engine_version']} then, {orchestrator.ENGINE_VERSION} now).")
-    if stored["rates"] != {k: str(v) for k, v in DEMO_RATES_TO_GBP.items()}:
-        differences.append("The exchange-rate table has changed since.")
     present = {d[0]: d[1] for d in _documents(db, ev)["documents"]}
     if any(present.get(i) != sha for i, sha in manifest["documents"]):
         differences.append("A document used then is no longer available.")
@@ -576,7 +591,7 @@ def delete_event(db: Session, user: User, ev: Event) -> None:
 
     folder = UPLOAD_DIR / f"w{ev.workspace_id}" / f"e{ev.id}"
     _serialise(db, ev)
-    for model in (Clarification, DecisionVersion, TermReview, Document, Supplier, Approval, TraceSpan):
+    for model in (AgentJob, Clarification, DecisionVersion, TermReview, Document, Supplier, Approval, TraceSpan):
         for row in db.scalars(select(model).where(model.event_id == ev.id)).all():
             db.delete(row)
     db.flush()

@@ -49,6 +49,7 @@ class Analysis:
     notes: list[dict] = field(default_factory=list)
     base: str = "GBP"
     criteria_approved: bool = False
+    rates_version: str = ""
 
 
 def _in_base_currency(fn):

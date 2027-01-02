@@ -127,3 +127,12 @@ test("the same job cannot run twice at once, and a dead run does not block the n
   await writeFile(join(state, "dddd4444.lock"), String(spawnSync(process.execPath, ["-e", ""]).pid));
   await runJob(job, { state, apiUrl: url, provider: plan(), log: () => {} });
 });
+
+test("tool calls made at the same moment still give a job one purchase", async () => {
+  const api = createApi(url, {});
+  const job = { id: "eeee5555", folder };
+  const open = () => (jobTools(api, job, () => {}).find((t) => t.name === "open_purchase")!.execute as any)(
+    { title: "At once", requirement: "Case management software for a team of 40 for three years." }, {});
+  const opened = await Promise.all([open(), open(), open(), open()]);
+  assert.equal(new Set(opened.map((o: any) => o.purchase_id)).size, 1);
+});

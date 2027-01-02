@@ -45,7 +45,11 @@ _BEFORE = re.compile(r"(?:\b(?:no|without)|\b(?:do(?:es)? not|don'?t|doesn'?t) (
                      r"(?:(?:any|data|further|additional|user|staff)\s+)*(?:[\w-]+(?:\s*,\s*|\s+(?:or|and|nor)\s+))*$", re.I)
 _AFTER = re.compile(r"^(?:\s*(?:,|or|and|nor)\s+[\w-]+)*\s+(?:is|are|will be)?\s*"
                     r"(?:not (?:required|needed|necessary|in scope|included)\b|out of scope\b|excluded\b|not\s*(?=$|,))", re.I)
-_OPTIONAL = re.compile(r"\boptional\b|\bnice[- ]to[- ]have\b", re.I)
+# Optional wording, like a negation, has to govern the term itself: "migration is mandatory and training is optional".
+_OPT_BEFORE = re.compile(r"(?:\boptional(?:ly)?\b|\bnice[- ]to[- ]have\b)\s*:?\s*(?:(?:extra|data|user|staff|additional)\s+)*"
+                         r"(?:[\w-]+(?:\s*,\s*|\s+(?:or|and)\s+))*$", re.I)
+_OPT_AFTER = re.compile(r"^(?:\s*(?:,|or|and)\s+(?!with\b|plus\b|while\b)[\w-]+)*(?:\s*,?\s*which)?(?:\s+(?:is|are|would be|will be|may be))?"
+                        r"(?:\s+(?:as )?an?)?\s+(?:optional\b|nice[- ]to[- ]have\b)", re.I)
 _COST_OF = re.compile(r"^\s+(?:fees?|costs?|charges?|downtime|delays?)\b", re.I)
 
 
@@ -57,7 +61,8 @@ def _mentions(text: str, pat: str) -> list[tuple[str, str]]:
             for m in re.finditer(pat, clause, re.I):
                 before, after = clause[: m.start()], clause[m.end():]
                 ruled_out = (_BEFORE.search(before) and not _COST_OF.match(after)) or _AFTER.match(after)
-                status = "excluded" if ruled_out else "optional" if _OPTIONAL.search(clause) else "required"
+                optional = _OPT_BEFORE.search(before) or _OPT_AFTER.match(after)
+                status = "excluded" if ruled_out else "optional" if optional else "required"
                 out.append((status, sentence.strip()))
     return out
 
@@ -75,29 +80,42 @@ def _status(text: str, pat: str) -> tuple[str, str] | None:
 _NUMBER = r"(\d+(?:\.\d+)?|" + "|".join(WORD_NUM) + ")"
 _DURATION = re.compile(r"\b" + _NUMBER + r"[- ](year|month)s?\b", re.I)
 _CONTRACT = r"(?:contract|term|agreement|subscription)"
-_OTHER_BEFORE = re.compile(r"\b(?:within|in|after|every|notice (?:period )?of|warranty of)\s+$", re.I)
+_OTHER_BEFORE = re.compile(r"\b(?:within|in|after|every|notice (?:period )?of|warranty of|"
+                           r"(?:extend(?:ed|able)?|extension)(?: it)?(?: by| of| for)?|(?:further|additional|extra))\s+$", re.I)
 _OTHER_AFTER = re.compile(r"^[- ](?:of )?(?:implementation|notice|delivery|rollout|migration|pilot|warranty|onboarding|"
-                          r"payment|response|lead)\b", re.I)
+                          r"payment|response|lead|extension)\b", re.I)
+_EITHER = re.compile(r"\b" + _NUMBER + r"\s*(?:or|to|/|-|and)\s*(?=" + _NUMBER + r"[- ](year|month)s?\b)", re.I)
+MAX_TERM_MONTHS = 360
 
 
-def _term_months(text: str) -> int | None:
-    """The contract length, if the buyer gave one. Delivery, notice and payment times are not it."""
+def _months(number: str, unit: str) -> int:
+    value = number.lower()
+    return round((WORD_NUM.get(value) or float(value)) * (12 if unit.lower() == "year" else 1))
+
+
+def _contract_lengths(text: str) -> list[int]:
+    """The contract length or lengths the buyer gave. Delivery, notice, payment and extension times are not it."""
     named, other = [], []
     for m in _DURATION.finditer(text):
         before, after = text[: m.start()], text[m.end():]
         if _OTHER_BEFORE.search(before) or _OTHER_AFTER.match(after):
             continue
-        value = m.group(1).lower()
-        months = round((WORD_NUM.get(value) or float(value)) * (12 if m.group(2).lower() == "year" else 1))
+        months = _months(m.group(1), m.group(2))
         close = re.match(r"^(?:[- ][\w-]+)?[- ]" + _CONTRACT, after, re.I) or re.search(_CONTRACT + r"\b[^.;]{0,30}$", before, re.I)
         (named if close else other).append(months)
-    found = (named or other)
-    return min(max(found[0], 1), 120) if found else None
+    found = named or other
+    if not found:
+        return []
+    either = [_months(m.group(1), m.group(3)) for m in _EITHER.finditer(text)]
+    options = set(named) | (set(either) | set(found) if either else set())
+    return sorted(options) if len(options) > 1 else [found[0]]
 
 
 def draft_spec(text: str) -> dict:
-    stated = _term_months(text)
-    term = stated or 36
+    lengths = _contract_lengths(text)
+    if lengths and not 1 <= lengths[-1] <= MAX_TERM_MONTHS:
+        raise ValueError("A contract must run for between 1 month and 30 years.")
+    term = lengths[-1] if lengths else 36
     users = None
     mu = re.search(r"(\d[\d,]*)\s+(users|staff|people|employees)", text, re.I)
     if mu:
@@ -128,8 +146,12 @@ def draft_spec(text: str) -> dict:
                         "mandatory": status == "required"})
     for key in excluded:
         questions.append({"key": key, "question": f"You appear to rule out {key.replace('_', ' ')}. Is that right?"})
-    if stated is None:
+    if not lengths:
         questions.append({"key": "term", "question": "How long should the contract run? 36 months has been assumed."})
+    elif len(lengths) > 1:
+        listed = " and ".join(str(n) for n in lengths)
+        questions.append({"key": "term", "question": f"You give more than one contract length ({listed} months). "
+                          f"{term} months has been used. Which should be compared?"})
     if users is None:
         questions.append({"key": "users", "question": "How many people will use the platform?"})
     cost_categories = [k for k in ("licence", "implementation", "support", "migration", "hosting", "training")
@@ -144,6 +166,7 @@ def draft_spec(text: str) -> dict:
     }
     return {
         "term_months": term,
+        "term_options": lengths if len(lengths) > 1 else [],
         "users": users,
         "budget": None if not budget else {"amount": str(budget[0].amount), "currency": budget[0].currency},
         "functional": functional,

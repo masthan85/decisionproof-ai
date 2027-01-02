@@ -194,6 +194,33 @@ This starts PostgreSQL, the API and the web app on localhost only.
 
 Set `DATABASE_URL=postgresql+psycopg://user:password@host:5432/decisionproof` in `.env`, then create the tables with `alembic upgrade head` from `apps/api` with that variable set. This was tested on PostgreSQL 16 in the original build.
 
+## Before a pilot with real people
+
+Switch the demonstration sign-in off, keep local accounts, and stop buyers creating their own approvers, in `.env`:
+
+```text
+DEMO_SIGN_IN=false
+LOCAL_ACCOUNTS=true
+DP_SEPARATE_ADMIN=true
+FX_RATES_FILE=C:\path\to\rates.json
+```
+
+The buyer registers in the app. Whoever runs the server then adds the approver:
+
+```powershell
+cd apps/api
+..\..\.venv\Scripts\python -m app.admin buyer_username approver_username "Approver Name" approver
+```
+
+On macOS or Linux, use `../../.venv/bin/python`.
+
+The rates file holds the rates someone has approved. Each decision version stores the ones it used:
+
+```json
+{"version": "2027-01 month end", "approved_by": "Finance", "as_of": "2027-01-02",
+ "rates_to_gbp": {"GBP": "1", "USD": "0.80", "EUR": "0.86", "INR": "0.0095"}}
+```
+
 ## Settings and hosting
 
 Every setting is listed with a comment in [.env.example](.env.example). Never commit `.env`. Hosting notes are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
