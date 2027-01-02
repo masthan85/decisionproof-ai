@@ -11,8 +11,9 @@ cd omega-agent
 npm ci
 ```
 
+Put `ANTHROPIC_API_KEY=` and your key in the project's `.env` file, which the agent reads. A variable already set in your shell takes precedence.
+
 ```bash
-export ANTHROPIC_API_KEY=your-key
 npm run agent -- --folder jobs/office-software "Compare these quotations and get them ready for approval"
 ```
 
@@ -23,6 +24,10 @@ npm run agent -- --resume <job id>
 ```
 
 Settings: `DP_API_URL` (default `http://127.0.0.1:8000`), `DP_USERNAME` and `DP_PASSWORD` for a local account (otherwise the demonstration buyer), `DP_AGENT_MODEL` (default `anthropic:claude-haiku-5-5`).
+
+## Traces
+
+With `FI_API_KEY` and `FI_SECRET_KEY` also in `.env`, Omega sends each run's trace to Future AGI: the agent run, each model call and each tool call, under `FI_PROJECT_NAME`. Message content is left out unless you set `OMEGA_FI_CAPTURE_CONTENT=true`. Turn this off with `OMEGA_FI_TRACING=off`.
 
 ## What it may do
 
