@@ -48,6 +48,7 @@ class Analysis:
     injections: list[dict]
     notes: list[dict] = field(default_factory=list)
     base: str = "GBP"
+    criteria_approved: bool = False
 
 
 def _in_base_currency(fn):

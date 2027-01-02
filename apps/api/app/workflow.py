@@ -279,6 +279,7 @@ def compute(db: Session, ev: Event, overrides: dict[str, Decimal] | None = None,
             elig, overrides, criteria_hash, criteria_fingerprint(c) if criteria_hash else None,
             c.get("mode", "cost"), weights, scores, event_id=ev.id, firm_only=True)
     _flag_unchecked_requirements(a, sups, elig)
+    a.criteria_approved = bool(criteria_hash)
     if not criteria_hash and a.decision.state == "verified_recommendation":
         a.decision.state = "conditional_recommendation"
         a.decision.explanation += " The evaluation criteria have not been approved yet."
@@ -337,6 +338,7 @@ def _snapshot(a: Analysis) -> dict:
         "notes": a.notes,
         "rates_version": DEMO_RATES_VERSION,
         "base_currency": a.base,
+        "criteria_approved": a.criteria_approved,
     }
 
 
@@ -682,6 +684,9 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
     state = latest.state
     if action in ("approve", "override") and not audit.verify(db, ev.id)["valid"]:
         raise WorkflowError("The audit log does not verify, so nothing can be approved. An auditor needs to look at it.", 409)
+    from .assurance import outstanding_checks  # assurance reads this module
+
+    outstanding = outstanding_checks(db, ev, latest) if action != "reject" else []
     if action == "approve":
         if any(f.get("severity") == "critical" for f in latest.snapshot["findings"]):
             raise WorkflowError("Resolve critical findings before approval.", 409)
@@ -689,6 +694,9 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
             raise WorkflowError("Confirm estimated charges or document a human override.", 409)
         if state not in ("verified_recommendation", "conditional_recommendation", "decision_sensitive") or not latest.recommended:
             raise WorkflowError("There is no justified recommendation to approve. Override with a reason, or resolve the open questions.", 409)
+        if outstanding:
+            raise WorkflowError("Not ready for approval: " + " ".join(f"{c['label']}: {c['detail']}" for c in outstanding)
+                                + " Resolve these, or override with a recorded reason.", 409)
         chosen, outcome = latest.recommended, "approved"
     elif action == "override":
         if len(reason) < 15:
@@ -713,7 +721,8 @@ def award(db: Session, user: User, ev: Event, action: str, version: int, supplie
                 "decision_version": version, "state_at_decision": state, "at": now().isoformat(),
                 # What the approver decided in spite of, kept with the decision.
                 "open_findings": [{k: f.get(k) for k in ("code", "severity", "supplier", "title", "detail")}
-                                  for f in latest.snapshot["findings"] if f.get("severity") in ("critical", "major")]}
+                                  for f in latest.snapshot["findings"] if f.get("severity") in ("critical", "major")],
+                "outstanding": [c["label"] for c in outstanding]}
     ev.stage = "awarded" if outcome != "rejected" else "rejected"
     db.add(Approval(event_id=ev.id, gate="award", outcome=outcome, reason=reason or None, actor=user.name, role=user.role,
                     ref=f"decision v{version}"))

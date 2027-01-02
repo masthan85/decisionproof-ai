@@ -40,7 +40,9 @@ def _supported(snapshot: dict) -> set[str]:
     winner, state = d.get("recommended"), d.get("state")
     totals = {s: Decimal(x["known_total"]) for s, x in suppliers.items()}
     complete = {s: v for s, v in totals.items() if suppliers[s]["complete"] and s in (d.get("eligible") or totals)}
-    out = {"The evaluation criteria have not been approved yet."}
+    # The engine adds this only when it downgrades a result because nobody has approved the criteria.
+    unapproved = state == "conditional_recommendation" and snapshot.get("criteria_approved") is not True
+    out = {"The evaluation criteria have not been approved yet."} if unapproved else set()
     for t in d.get("thresholds", []):
         out.update(_sentences(t.get("explanation", "")))
     for s in suppliers.values():
@@ -48,7 +50,8 @@ def _supported(snapshot: dict) -> set[str]:
             out.update(_sentences(note))
             out.update(_sentences("It rests on: " + note))
     if winner:
-        out.add("Every figure in its total is cited and no open gap can change the result.")
+        if state == "verified_recommendation" or unapproved:
+            out.add("Every figure in its total is cited and no open gap can change the result.")
         return out | _comparisons(snapshot)
 
     # No recommendation: only the reasons that are actually true of this decision.

@@ -34,7 +34,7 @@ FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/a
 | POST /api/clarifications/{cid} `{action: approve, edit, reject; text?}` | buyer | Human gate for each question |
 | GET /api/supplier/inbox | supplier | Questions addressed to this supplier only |
 | POST /api/supplier/clarifications/{cid}/reply `{text}` | addressed supplier | Reply; triggers re-analysis |
-| POST /api/events/{id}/award `{action: approve, override, reject; version; supplier?; reason?}` | approver | Award gate; 409 if `version` is not the latest |
+| POST /api/events/{id}/award `{action: approve, override, reject; version; supplier?; reason?}` | approver | Award gate; 409 if `version` is not the latest, or on approval while a required check has not passed |
 | GET /api/events/{id}/approvals | staff | Every human gate decision |
 | GET /api/events/{id}/audit | staff | Hash-chained log with verification |
 | GET /api/events/{id}/report, report.md | staff | Decision report |

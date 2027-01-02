@@ -26,11 +26,22 @@ The checks prove the words are in the document, not that the heading is right or
 
 Plain code on the decision screen ("Before you approve"), with no model. It changes nothing.
 
-- **Supervisor:** lists whether the criteria are approved, the analysis is current, every counted figure is cited, no critical finding is open, each explanation sentence follows from the stored figures, requirements are recorded, replies are in, the decision replays and the audit log verifies. A model review and contract terms are shown as optional. It advises; the award gate is unchanged.
+- **Supervisor:** lists whether the criteria are approved, the analysis is current, every counted figure is cited, no critical finding is open, each explanation sentence follows from the stored figures, requirements are recorded, replies are in, the decision replays and the audit log verifies. A model review and contract terms are shown as optional. The award gate enforces the required checks, as set out below.
 - **Stress test:** the margin by which each complete rival would have to move to draw level, the exchange-rate movement that would do it where costs were converted, and the same evidence run over 12 to 60 months.
 - **Negotiation points:** for the buyer's team, where a supplier is above the lowest cited quote or has a cost missing, with any contract terms read. The suggested wording names no other supplier.
 
 Not added: a supplier due diligence agent. The app holds no financial, credit or reference data, so its judgements would have no evidence behind them.
+
+### What blocks an award
+
+| Condition | Approve | Override (reason required) | Reject |
+|---|---|---|---|
+| Criteria not approved, analysis out of date, or a newer decision version | Blocks | Blocks | Blocks |
+| Audit log does not verify | Blocks | Blocks | Allowed |
+| No justified recommendation, an uncited figure, a critical finding, an unsupported explanation, requirements not recorded, a supplier reply awaited, or a decision that cannot be replayed | Blocks | Allowed, and the failed checks are recorded with the decision | Allowed |
+| Model review or contract terms not done | Allowed | Allowed | Allowed |
+
+An estimated charge also blocks approval. In the demonstration, the four invented suppliers have a requirements check recorded in advance, and the audit log says it is synthetic.
 
 ## Stopping rules
 

@@ -142,6 +142,12 @@ def _checks(db: Session, ev: Event, dv: DecisionVersion, terms: dict) -> list[di
     ]
 
 
+def outstanding_checks(db: Session, ev: Event, dv: DecisionVersion) -> list[dict]:
+    """The required checks that have not passed. Approval needs none; an override records them."""
+    checks = _checks(db, ev, dv, workflow.contract_terms_view(db, ev))
+    return [c for c in checks if c["required"] and c["status"] != "pass"]
+
+
 def pack(db: Session, ev: Event) -> dict:
     with span("agent.assurance", "AGENT", ev.id) as root:
         dv = db.scalars(select(DecisionVersion).where(DecisionVersion.event_id == ev.id)

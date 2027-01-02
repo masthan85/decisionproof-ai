@@ -1,9 +1,9 @@
 // One job, run by an Omega agent with a journal, so a stopped job carries on from where it was.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { FileOmegaDurableTaskJournalStore, runAgent, type ModelProvider } from "@future-agi/omega-core";
 import { createApi } from "./api.ts";
-import { jobTools } from "./tools.ts";
+import { findPurchase, jobTools } from "./tools.ts";
 
 export const INSTRUCTIONS = `You prepare a supplier decision for a person to approve.
 Work through the job: list the folder, read any note, open the purchase, add every supplier file, analyse,
@@ -36,7 +36,7 @@ export async function runJob(job: Job, options: {
   const api = createApi(options.apiUrl);
   await saveJob(options.state, job);
   let saving = Promise.resolve();
-  const tools = jobTools(api, resolve(job.folder), (purchaseId) => {
+  const tools = jobTools(api, job, (purchaseId) => {
     job.purchaseId = purchaseId;
     saving = saving.then(() => saveJob(options.state, job));
   });
@@ -51,6 +51,9 @@ export async function runJob(job: Job, options: {
     } as any,
   );
   await saving;
+  // A stop between creating the purchase and saving its number leaves only the journal; ask the application.
+  job.purchaseId ??= await findPurchase(api, job.id);
+  await saveJob(options.state, job);
   for (const call of result.toolResults) log(`${call.ok ? "done  " : "failed"} ${call.name}`);
 
   // The status at the end comes from the application, not from the model's summary.
