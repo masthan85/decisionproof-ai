@@ -164,6 +164,7 @@ test("the report separates what blocks approval from what was only left out", as
   const text = report(out).join("\n");
   const [blocking, optional] = text.split("Not done, and not required for approval:");
   assert.match(blocking, /written by the model/);
+  assert.match(blocking, /scripted/);
   assert.match(blocking, /Criteria approved/);
   assert.match(optional, /Contract terms read/);
   assert.doesNotMatch(blocking, /Contract terms read/);
@@ -207,4 +208,50 @@ test("with the application off, the command says how to start it and how to resu
   assert.match(out.stderr, /not running at http:\/\/127\.0\.0\.1:9/);
   assert.match(out.stderr, /npm run agent -- --resume/);
   assert.doesNotMatch(out.stderr, /at TCPConnectWrap|triggerUncaughtException/);
+});
+
+// A model that works for a few steps and then reports that its allowance is used up.
+function runsOut(id: string, after: number, status = 429) {
+  const model = plan();
+  return { ...model, id, async generate(request: any, ...rest: any[]) {
+    if (request.messages.filter((m: any) => m.role === "tool").length >= after) {
+      throw Object.assign(new Error("You exceeded your current quota."), { status });
+    }
+    return (model.generate as any)(request, ...rest);
+  } } as typeof model;
+}
+
+test("when one model runs out, the next carries on and nothing is done twice", async () => {
+  const lines: string[] = [], job = { id: "9999aaaa", task: "t", folder };
+  const out = await runJob(job, { state: join(work, "state8"), apiUrl: url, retryDelays: [],
+    providers: [runsOut("first-model", 4), { ...plan(), id: "second-model" }], log: (l) => lines.push(l) });
+  assert.equal(out.model, "second-model");
+  assert.match(lines.join("\n"), /first-model stopped \(429\).*second-model/);
+  const api = createApi(url, {});
+  assert.equal((await api.call("GET", `/api/events/${out.purchaseId}`)).document_list.length, 2);
+  assert.match(report(out).join("\n"), /second-model/);
+});
+
+test("when every model fails, the last reason is given", async () => {
+  await assert.rejects(runJob({ id: "9999bbbb", task: "t", folder }, { state: join(work, "state9"), apiUrl: url, retryDelays: [0],
+    providers: [runsOut("first-model", 0, 401), runsOut("second-model", 0)], log: () => {} }), /current quota/);
+});
+
+test("a list of real model names is tried in order, each at its own provider", async () => {
+  const real = globalThis.fetch, hosts: string[] = [];
+  process.env.GEMINI_API_KEY ??= "test-not-a-key";
+  process.env.GROQ_API_KEY ??= "test-not-a-key";
+  globalThis.fetch = (async (input: any, init: any) => {
+    const target = new URL(String(input?.url ?? input));
+    if (target.hostname === "127.0.0.1") return real(input, init);
+    hosts.push(target.hostname);
+    return new Response('{"error":{"message":"no"}}', { status: 400 });  // nothing leaves the machine
+  }) as typeof fetch;
+  try {
+    await assert.rejects(runJob({ id: "9999cccc", task: "t", folder },
+      { state: join(work, "state10"), apiUrl: url, model: " gemini:gemini-3.8-flash, groq:openai/gpt-oss-120b ,", retryDelays: [], log: () => {} }));
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual([...new Set(hosts)], ["generativelanguage.googleapis.com", "api.groq.com"]);
 });
