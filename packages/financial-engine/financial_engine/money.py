@@ -91,11 +91,32 @@ def find_money(text: str) -> list[MoneyMatch]:
     return out
 
 
+_RATES: ContextVar[tuple[str, dict[str, Decimal]] | None] = ContextVar("rates", default=None)
+
+
+def rates_version() -> str:
+    return (_RATES.get() or (DEMO_RATES_VERSION, DEMO_RATES_TO_GBP))[0]
+
+
+def rates_to_gbp() -> dict[str, Decimal]:
+    return (_RATES.get() or (DEMO_RATES_VERSION, DEMO_RATES_TO_GBP))[1]
+
+
+@contextmanager
+def use_rates(version: str, table: dict):
+    """Work out everything inside this block with these rates."""
+    token = _RATES.set((version, {k: Decimal(str(v)) for k, v in table.items()}))
+    try:
+        yield
+    finally:
+        _RATES.reset(token)
+
+
 def convert(amount: Decimal, currency: str, base: str = "GBP") -> Decimal:
-    if currency not in DEMO_RATES_TO_GBP or base not in DEMO_RATES_TO_GBP:
+    table = rates_to_gbp()
+    if currency not in table or base not in table:
         raise ValueError(f"Unsupported currency {currency} or base {base}")
-    in_gbp = amount * DEMO_RATES_TO_GBP[currency]
-    return in_gbp / DEMO_RATES_TO_GBP[base]
+    return amount * table[currency] / table[base]
 
 
 _DISPLAY_CURRENCY: ContextVar[str] = ContextVar("display_currency", default="GBP")

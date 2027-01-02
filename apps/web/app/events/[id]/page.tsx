@@ -123,7 +123,7 @@ function Ledger({ a, onOpen }: { a: Analysis; onOpen: (s: string, c: Component |
     <section className="sheet" aria-labelledby="ledger">
       <div className="pad" style={{ paddingBottom: 0 }}>
         <h2 id="ledger" className="t-h2">Full cost over the contract term</h2>
-        <p className="t-small t-muted">Select any figure to see the sentence, cell or paragraph it came from. Converted at {a.rates_version} demonstration rates.</p>
+        <p className="t-small t-muted">Select any figure to see the sentence, cell or paragraph it came from. Converted at {a.rates_version} rates{a.rates_version.startsWith("demo-") ? ", which are for demonstration only" : ""}.</p>
       </div>
       <div className="scroll-x">
         <table className="ledger" style={{ marginTop: 10 }}>

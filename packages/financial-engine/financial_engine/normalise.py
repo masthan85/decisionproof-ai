@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from financial_engine.money import DEMO_RATES_VERSION, convert, fmt, q
+from financial_engine.money import convert, fmt, q, rates_version
 from evidence_engine.types import CATEGORY_LABEL, CostLine
 
 DEFAULT_REQUIRED = ["licence", "implementation", "support", "migration", "hosting"]
@@ -86,7 +86,7 @@ def term_amount(line: CostLine, term_months: int, base: str) -> tuple[Decimal | 
         parts.append(f"{fmt(a, line.currency)} one-off")
     if line.currency != base:
         conv = convert(total, line.currency, base)
-        parts.append(f"converted to {base} at {DEMO_RATES_VERSION} rates = {fmt(conv, base)}")
+        parts.append(f"converted to {base} at {rates_version()} rates = {fmt(conv, base)}")
         total = conv
     return total, "; ".join(parts) + "."
 
@@ -178,7 +178,7 @@ def normalise(lines: list[CostLine], suppliers: list[str], term_months: int = 36
                 if assumed:
                     assumptions.append(f"{CATEGORY_LABEL.get(cat, cat)} is described as {', '.join(x for x in line.qualifiers if x in ('estimated','from','conditional'))}.")
                 if line.currency != base:
-                    assumptions.append(f"{CATEGORY_LABEL.get(cat, cat)} converted from {line.currency} at {DEMO_RATES_VERSION} demonstration rates.")
+                    assumptions.append(f"{CATEGORY_LABEL.get(cat, cat)} converted from {line.currency} at {rates_version()} rates.")
                 comps[cat] = Component(cat, kind, status, amt, how, [line.id], stated)
         for cat in required:
             if cat not in comps:

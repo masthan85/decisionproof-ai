@@ -17,7 +17,7 @@ from fractions import Fraction
 
 # The challenger keeps its own word lists; only the shape of a minimum contract length is shared.
 from evidence_engine.language import without_minimum_period
-from financial_engine.money import fmt, DEMO_RATES_TO_GBP
+from financial_engine.money import fmt, rates_to_gbp
 from decision_engine.decision import Decision
 from financial_engine.normalise import SupplierCost
 from evidence_engine.types import CATEGORY_LABEL, CostLine
@@ -48,7 +48,7 @@ def _rational_term(line: CostLine, term_months: int, base="GBP") -> Fraction | N
         return Fraction(0)
     if line.amount is None or line.basis in ("unknown", "excluded"):
         return None
-    a = Fraction(line.amount) * Fraction(DEMO_RATES_TO_GBP[line.currency]) / Fraction(DEMO_RATES_TO_GBP[base])
+    a = Fraction(line.amount) * Fraction(rates_to_gbp()[line.currency]) / Fraction(rates_to_gbp()[base])
     if line.pricing and line.pricing.quantity:
         a *= line.pricing.quantity
     if line.basis == "per_month":

@@ -8,10 +8,10 @@ import os
 import secrets
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from .db import AuditEntry, AuditHead, now
+from .db import AuditEntry, AuditHead, Event, now
 
 GENESIS = "0" * 64
 
@@ -44,6 +44,9 @@ def _digest(prev: str, seq: int, actor: str, action: str, detail: dict, ts: str)
 
 
 def record(db: Session, event_id: int | None, actor: str, action: str, detail: dict) -> AuditEntry:
+    if event_id is not None:  # writers to one purchase's chain take turns: this locks its row until they commit
+        db.flush()
+        db.execute(update(Event).where(Event.id == event_id).values(stage=Event.stage))
     last = db.scalars(select(AuditEntry).where(AuditEntry.event_id == event_id).order_by(AuditEntry.seq.desc()).limit(1)).first()
     seq = (last.seq + 1) if last else 1
     prev = last.hash if last else GENESIS

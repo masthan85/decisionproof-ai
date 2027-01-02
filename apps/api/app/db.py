@@ -76,6 +76,22 @@ class Event(Base):
     is_demo: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class AgentJob(Base):
+    """One agent job has one purchase. The key makes that true however many processes ask at once."""
+    __tablename__ = "agent_jobs"
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id"), primary_key=True, autoincrement=False)
+    job_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), unique=True)
+
+
+class SignInFailure(Base):
+    """Failed sign-ins, shared by every process that serves the application."""
+    __tablename__ = "sign_in_failures"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(48), index=True)
+    at: Mapped[float] = mapped_column()
+
+
 class Supplier(Base):
     __tablename__ = "suppliers"
     id: Mapped[int] = mapped_column(primary_key=True)

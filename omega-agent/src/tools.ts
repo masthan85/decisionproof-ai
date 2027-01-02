@@ -1,5 +1,5 @@
 // The agent's tools. Each one is safe to run twice, so a job that is stopped can be run again:
-// a job's purchase is found by the job id in its title, suppliers by name and documents by their content.
+// the application keeps one purchase for each job id, suppliers by name and documents by their content.
 // A job can only work on its own purchase.
 import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
@@ -48,7 +48,7 @@ export function jobTools(api: Api, job: { id: string; folder: string }, done: (p
   // Checked against the application each time, so it still holds after a restart.
   const own = async (p: number) => {
     const purchase = await event(p);
-    if (!purchase.title.endsWith(jobMark(job.id))) throw new Error(`Purchase ${p} is not this job's purchase.`);
+    if (purchase.job_id !== job.id) throw new Error(`Purchase ${p} is not this job's purchase.`);
     return purchase;
   };
   return [
@@ -65,11 +65,11 @@ export function jobTools(api: Api, job: { id: string; folder: string }, done: (p
       name: "open_purchase", description: "Open this job's purchase, creating it the first time. The requirement needs at least 20 characters.",
       inputSchema: { title: "string", requirement: "string" }, annotations: { idempotent: true },
       execute: async ({ title, requirement }: { title: string; requirement: string }) => {
-        const found = await findPurchase(api, job.id);
         const named = `${title.slice(0, 180)} ${jobMark(job.id)}`;
-        const purchase_id: number = found ?? (await api.call("POST", "/api/events", { title: named, requirement })).id;
-        done(purchase_id);
-        return { purchase_id, already_existed: found !== undefined };
+        // The application keeps one purchase per job id, so asking twice, even at once, is safe.
+        const opened = await api.call("POST", "/api/events", { title: named, requirement, job_id: job.id });
+        done(opened.id);
+        return { purchase_id: opened.id as number, already_existed: opened.already_existed as boolean };
       },
     }),
     tool({

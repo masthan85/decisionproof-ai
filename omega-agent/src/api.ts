@@ -3,8 +3,9 @@ export type Api = ReturnType<typeof createApi>;
 
 export function createApi(base: string, env: Record<string, string | undefined> = process.env) {
   let token = "";
+  let signingIn: Promise<void> | undefined;  // calls made at once share one sign-in, or each would end the last
   async function call(method: string, path: string, body?: unknown, signedIn = true): Promise<any> {
-    if (signedIn && !token) await signIn();
+    if (signedIn && !token) await (signingIn ??= signIn().finally(() => { signingIn = undefined; }));
     const form = body instanceof FormData;
     const response = await fetch(base + path, {
       method,
