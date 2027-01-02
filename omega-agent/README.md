@@ -30,7 +30,7 @@ It can open a purchase, add quotations, run the analysis, read contract terms, r
 
 ## Carrying on after a stop
 
-Each job has its own purchase, with the job id in its title, and can only work on that one. Two jobs with the same title do not share evidence.
+Each job has its own purchase, with the job id in its title, and can only work on that one. The application holds one purchase for each job id, so a job cannot create a second one, even from two processes at once. Two jobs with the same title do not share evidence.
 
 Omega journals each tool call. A resumed job replays finished calls instead of making them again, and every tool is also safe to run twice. A replayed reading can be older than the application's current state, which is why the final status is fetched again.
 

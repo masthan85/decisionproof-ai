@@ -4,6 +4,7 @@ FastAPI. Interactive OpenAPI documentation is served at `http://localhost:8000/a
 
 | Method and path | Who | Purpose |
 | --- | --- | --- |
+| POST /api/events with `job_id` | buyer | One purchase for each job id; asking again returns it with `already_existed` |
 | GET /api/auth/users | same computer only, or anyone when `DEMO_SIGN_IN=true` | Demonstration people to sign in as (not authentication) |
 | POST /api/auth/login `{user_id}` | anyone | Returns `{token, user}`; token valid 12 hours |
 | GET /api/me | signed in | Current user |

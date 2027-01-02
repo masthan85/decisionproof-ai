@@ -2,12 +2,19 @@
 
 With DP_SEPARATE_ADMIN=true a buyer cannot create the people who approve or audit their purchases.
 Run from apps/api:  python -m app.admin <buyer username> <new username> "<display name>" approver
+Settings are read from the project's .env, as the application reads them.
 """
 from __future__ import annotations
 
 import getpass
 import secrets
 import sys
+from pathlib import Path
+
+if __name__ == "__main__":  # before .db reads DATABASE_URL
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 
 from . import audit
 from .db import LocalProfile, SessionLocal, User, init_db

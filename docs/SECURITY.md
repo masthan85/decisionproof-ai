@@ -57,9 +57,7 @@ Open a private security advisory on the repository rather than a public issue.
 
 ## Known limitations before a pilot
 
-- Exchange rates are fixed demonstration rates, not market rates.
-- A buyer creates the approver's account and sets its first password, so separation of duties is not enforced.
-- Setting `DEMO_SIGN_IN=false` also switches off local accounts.
-- Sign-in attempts are limited in one process only, and the limit is checked after the password is hashed.
-- The contract terms agent writes its audit entry without the purchase lock. A clash would fail one request.
+- Exchange rates are fixed demonstration rates unless `FX_RATES_FILE` is set. The application does not check who approved that file or fetch market rates.
+- A buyer can create approvers unless `DP_SEPARATE_ADMIN=true`. Accounts created before it was set remain, and nothing verifies who a person is.
+- Failed sign-ins are limited to five a minute for each username, so someone who knows a username can lock it for a minute. There is no limit by address.
 - Requirements are read by keyword rules, which can misread unusual wording. A person must check the draft before approving it.
