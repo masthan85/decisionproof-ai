@@ -12,7 +12,7 @@ import json
 import os
 from decimal import Decimal, InvalidOperation
 
-from financial_engine.money import DEMO_RATES_TO_GBP, DEMO_RATES_VERSION
+from financial_engine.money import DEMO_RATES_TO_GBP, DEMO_RATES_VERSION, SUPPORTED
 
 
 def current() -> tuple[str, dict[str, Decimal]]:
@@ -28,4 +28,7 @@ def current() -> tuple[str, dict[str, Decimal]]:
         raise ValueError(f"FX_RATES_FILE cannot be used: {type(exc).__name__}") from exc
     if not version or not approver or table.get("GBP") != 1 or not all(r.is_finite() and r > 0 for r in table.values()):
         raise ValueError("FX_RATES_FILE needs a version, approved_by, GBP set to 1 and rates above zero")
+    missing = [code for code in SUPPORTED if code not in table]
+    if missing:
+        raise ValueError("FX_RATES_FILE has no rate for " + ", ".join(missing))
     return version, table

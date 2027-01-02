@@ -214,7 +214,7 @@ cd apps/api
 
 On macOS or Linux, use `../../.venv/bin/python`.
 
-The rates file holds the rates someone has approved. Each decision version stores the ones it used:
+The rates file holds the rates someone has approved, for all of GBP, USD, EUR and INR. The API does not start if the file is incomplete. Each decision version stores the ones it used:
 
 ```json
 {"version": "2027-01 month end", "approved_by": "Finance", "as_of": "2027-01-02",

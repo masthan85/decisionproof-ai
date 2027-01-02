@@ -46,10 +46,11 @@ _BEFORE = re.compile(r"(?:\b(?:no|without)|\b(?:do(?:es)? not|don'?t|doesn'?t) (
 _AFTER = re.compile(r"^(?:\s*(?:,|or|and|nor)\s+[\w-]+)*\s+(?:is|are|will be)?\s*"
                     r"(?:not (?:required|needed|necessary|in scope|included)\b|out of scope\b|excluded\b|not\s*(?=$|,))", re.I)
 # Optional wording, like a negation, has to govern the term itself: "migration is mandatory and training is optional".
-_OPT_BEFORE = re.compile(r"(?:\boptional(?:ly)?\b|\bnice[- ]to[- ]have\b)\s*:?\s*(?:(?:extra|data|user|staff|additional)\s+)*"
+_NOT_MANDATORY = r"(?:not|n't) (?:mandatory|essential|compulsory|obligatory)"
+_OPT_BEFORE = re.compile(r"(?:\boptional(?:ly)?\b|\bnice[- ]to[- ]have\b|" + _NOT_MANDATORY + r"\b)\s*:?\s*(?:(?:extra|data|user|staff|additional)\s+)*"
                          r"(?:[\w-]+(?:\s*,\s*|\s+(?:or|and)\s+))*$", re.I)
 _OPT_AFTER = re.compile(r"^(?:\s*(?:,|or|and)\s+(?!with\b|plus\b|while\b)[\w-]+)*(?:\s*,?\s*which)?(?:\s+(?:is|are|would be|will be|may be))?"
-                        r"(?:\s+(?:as )?an?)?\s+(?:optional\b|nice[- ]to[- ]have\b)", re.I)
+                        r"(?:\s+(?:as )?an?)?\s*(?:\s(?:optional\b|nice[- ]to[- ]have\b)|" + _NOT_MANDATORY + r"\b)", re.I)
 _COST_OF = re.compile(r"^\s+(?:fees?|costs?|charges?|downtime|delays?)\b", re.I)
 
 
@@ -93,12 +94,26 @@ def _months(number: str, unit: str) -> int:
     return round((WORD_NUM.get(value) or float(value)) * (12 if unit.lower() == "year" else 1))
 
 
+_COMPOUND = re.compile(r"\b" + _NUMBER + r"[- ]years?\s*(?:,\s*|\band\s+)?" + _NUMBER + r"[- ]months?\b", re.I)
+
+
+def _join_years_and_months(text: str) -> str:
+    """"1 year and 6 months" is one length of 18 months, unless the months are for something else."""
+    def joined(m: re.Match) -> str:
+        if _OTHER_AFTER.match(m.string[m.end():].lstrip("'\u2019")):
+            return m.group(0)
+        return f"{_months(m.group(1), 'year') + _months(m.group(2), 'month')} months"
+
+    return _COMPOUND.sub(joined, text)
+
+
 def _contract_lengths(text: str) -> list[int]:
     """The contract length or lengths the buyer gave. Delivery, notice, payment and extension times are not it."""
+    text = _join_years_and_months(text)
     named, other = [], []
     for m in _DURATION.finditer(text):
         before, after = text[: m.start()], text[m.end():]
-        if _OTHER_BEFORE.search(before) or _OTHER_AFTER.match(after):
+        if _OTHER_BEFORE.search(before) or _OTHER_AFTER.match(after.lstrip("'\u2019")):
             continue
         months = _months(m.group(1), m.group(2))
         close = re.match(r"^(?:[- ][\w-]+)?[- ]" + _CONTRACT, after, re.I) or re.search(_CONTRACT + r"\b[^.;]{0,30}$", before, re.I)
@@ -113,7 +128,7 @@ def _contract_lengths(text: str) -> list[int]:
 
 def draft_spec(text: str) -> dict:
     lengths = _contract_lengths(text)
-    if lengths and not 1 <= lengths[-1] <= MAX_TERM_MONTHS:
+    if not all(1 <= months <= MAX_TERM_MONTHS for months in lengths):
         raise ValueError("A contract must run for between 1 month and 30 years.")
     term = lengths[-1] if lengths else 36
     users = None

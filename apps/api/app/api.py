@@ -53,6 +53,7 @@ async def any_error(_: Request, exc: Exception):  # never leak internals
 @app.on_event("startup")
 def _startup():
     init_db()
+    rates.current()  # a rates file that cannot be used stops the start, not a buyer's analysis later
     tracing.setup()
     with SessionLocal() as db:
         seed.ensure_demo(db)
