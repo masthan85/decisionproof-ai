@@ -36,6 +36,16 @@ DP_AGENT_MODEL=gemini:gemini-3.8-flash
 
 Replace `your-key` completely. This changes the agent only; the application's own model features still follow `LLM_PROVIDER`.
 
+## More than one model
+
+`DP_AGENT_MODEL` can list several, best first, separated by commas:
+
+```text
+DP_AGENT_MODEL=gemini:gemini-3.8-flash,groq:openai/gpt-oss-120b
+```
+
+If one runs out of allowance, is busy or rejects the request, the next carries on the same job. The output says when it switches and which model wrote the summary. Each online provider needs its own key in `.env` (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`). Switching gives no extra allowance, so try each listed model on its own before relying on it.
+
 ## When something goes wrong
 
 The agent checks that the application is running before it spends a model call. If the model is busy or rate limited, it waits and tries again, then stops with the reason and the command to resume.

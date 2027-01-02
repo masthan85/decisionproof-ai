@@ -54,21 +54,39 @@ function alive(pid: number): boolean {
 
 export async function runJob(job: Job, options: Options) {
   const release = await lock(options.state, job.id);
-  try { return await withRetries(job, options); } finally {
+  try { return await withFallback(job, options); } finally {
     await sendTrace(options.log ?? console.log);
     await release();
   }
 }
 
-// A busy or rate-limited model is worth waiting for. Running again is safe: the journal replays finished steps.
-async function withRetries(job: Job, options: Options) {
-  const delays = options.retryDelays ?? [20_000, 60_000];
-  for (let attempt = 0; ; attempt++) {
-    try { return await carryOut(job, options); } catch (error: any) {
-      if (attempt >= delays.length || ![429, 500, 502, 503, 504, 529].includes(error?.status)) throw error;
-      (options.log ?? console.log)(`The model is busy (${error.status}). Waiting ${Math.round(delays[attempt] / 1000)}s, then trying again.`);
-      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+type Model = { name: string; provider?: ModelProvider };
+
+// DP_AGENT_MODEL may list several models, best first.
+function models(options: Options): Model[] {
+  const given = options.providers ?? (options.provider ? [options.provider] : []);
+  if (given.length) return given.map((provider) => ({ name: provider.id, provider }));
+  const names = (options.model ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+  return (names.length ? names : ["anthropic:claude-haiku-5-5"]).map((name) => ({ name }));
+}
+
+// A model that fails (no allowance, busy, bad key or name) hands over to the next one. If all fail and any
+// was only busy, wait and go round again. Running again is safe: the journal replays finished steps.
+async function withFallback(job: Job, options: Options) {
+  const delays = options.retryDelays ?? [20_000, 60_000], list = models(options), log = options.log ?? console.log;
+  for (let round = 0; ; round++) {
+    let busy: number | undefined, last: any;
+    for (const [i, model] of list.entries()) {
+      try { return { ...(await carryOut(job, options, model)), model: model.name }; } catch (error: any) {
+        if (typeof error?.status !== "number") throw error;  // not the model's fault
+        last = error;
+        if ([429, 500, 502, 503, 504, 529].includes(error.status)) busy = error.status;
+        if (list[i + 1]) log(`${model.name} stopped (${error.status}). Carrying on with ${list[i + 1].name}.`);
+      }
     }
+    if (!busy || round >= delays.length) throw last;
+    log(`The model is busy (${busy}). Waiting ${Math.round(delays[round] / 1000)}s, then trying again.`);
+    await new Promise((resolve) => setTimeout(resolve, delays[round]));
   }
 }
 
@@ -84,12 +102,12 @@ async function sendTrace(log: (line: string) => void) {
 }
 
 type Options = {
-  state: string; apiUrl: string; model?: string; provider?: ModelProvider;  // a stand-in model, for tests
+  state: string; apiUrl: string; model?: string; provider?: ModelProvider; providers?: ModelProvider[];  // stand-in models, for tests
   log?: (line: string) => void;
   retryDelays?: number[];
 };
 
-async function carryOut(job: Job, options: Options) {
+async function carryOut(job: Job, options: Options, model: Model) {
   const log = options.log ?? console.log;
   const api = createApi(options.apiUrl);
   await saveJob(options.state, job);
@@ -99,10 +117,10 @@ async function carryOut(job: Job, options: Options) {
     saving = saving.then(() => saveJob(options.state, job));
   });
   const result = await runAgent(
-    { name: "Procurement assistant", instructions: INSTRUCTIONS, model: options.provider?.id ?? options.model ?? "anthropic:claude-haiku-5-5", tools },
+    { name: "Procurement assistant", instructions: INSTRUCTIONS, model: model.name, tools },
     job.task,
     {
-      ...(options.provider ? { providers: [options.provider] } : {}),
+      ...(model.provider ? { providers: [model.provider] } : {}),
       maxTurns: 40,
       providerDefaults: false,  // no web search, web fetch or other extras: only the tools above
       run: { journal: { store: new FileOmegaDurableTaskJournalStore(join(options.state, `${job.id}.journal.json`)), runId: job.id } },
@@ -122,12 +140,12 @@ async function carryOut(job: Job, options: Options) {
 }
 
 // What is left, taken from the application's checks, so it does not depend on what the model claims.
-export function report(out: { summary: string; status: { ready: boolean; checks: any[] } }): string[] {
+export function report(out: { model?: string; summary: string; status: { ready: boolean; checks: any[] } }): string[] {
   const open = out.status.checks.filter((c) => c.status !== "pass");
   const lines = (checks: any[]) => checks.map((c) => `- ${c.label}: ${c.detail}`);
   const blocking = open.filter((c) => c.required !== false), optional = open.filter((c) => c.required === false);
   return [
-    "Agent's summary (written by the model; the status below comes from the application):", out.summary, "",
+    `Agent's summary (written by the model${out.model ? `, ${out.model}` : ""}; the status below comes from the application):`, out.summary, "",
     `Status: ${out.status.ready ? "ready for an approver" : "not ready for approval"}`, ...lines(blocking),
     ...(optional.length ? ["", "Not done, and not required for approval:", ...lines(optional)] : []),
   ];
