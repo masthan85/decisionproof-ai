@@ -114,9 +114,11 @@ export function jobTools(api: Api, job: { id: string; folder: string }, done: (p
       execute: async ({ purchase_id }: { purchase_id: number }) => {
         await own(purchase_id);
         const view = await api.call("GET", `/api/events/${purchase_id}/terms`);
-        if (!view.available) return { available: false, reason: "No model is configured on the application server.", suppliers: [] };
+        if (!view.available) return { complete: false, not_read: ["every supplier"], reason: "No model is configured on the application server.", suppliers: [] };
         const read = view.review && !view.stale ? view : await api.call("POST", `/api/events/${purchase_id}/terms`);
-        return { available: true, reason: "", suppliers: read.review.suppliers };
+        const not_read: string[] = read.review.suppliers.filter((s: any) => s.status !== "completed").map((s: any) => s.supplier);
+        return { complete: not_read.length === 0, not_read, reason: not_read.length ? "The contract terms were not fully read." : "",
+                 suppliers: read.review.suppliers };
       },
     }),
     tool({
