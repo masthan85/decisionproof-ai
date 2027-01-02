@@ -21,7 +21,7 @@ from . import agent
 from .db import (Approval, Clarification, DecisionVersion, Document, Event, Supplier, TermReview, TraceSpan, User, now)
 from challenger_agent.challenge import Finding, criteria_fingerprint
 from decision_engine.decision import score_problems
-from requirements_agent.intake import draft_spec, normalise_weights
+from requirements_agent.intake import MAX_TERM_MONTHS, draft_spec, normalise_weights
 from . import orchestrator
 from .orchestrator import Analysis, DocInput, run
 from requirements_agent.rfq import build_rfq
@@ -43,7 +43,10 @@ class WorkflowError(Exception):
 
 def create_event(db: Session, user: User, title: str, requirement: str, demo: bool = False) -> Event:
     with span("agent.intake", "AGENT", None, **{"decisionproof.step": "requirement_intake"}):
-        spec = draft_spec(requirement)
+        try:
+            spec = draft_spec(requirement)
+        except ValueError as exc:
+            raise WorkflowError(str(exc), 422)
         ev = Event(workspace_id=user.workspace_id, title=title.strip()[:200], requirement=requirement.strip(), spec=spec,
                    criteria=spec["criteria"], stage="intake", is_demo=1 if demo else 0)
         db.add(ev)
@@ -78,8 +81,8 @@ def update_criteria(db: Session, user: User, ev: Event, criteria: dict) -> Event
 
 
 def _withdraw_confirmations(db: Session, ev: Event, user: User, why: str, supplier: str | None = None) -> None:
-    """A confirmation is about one set of requirements and one set of documents. When either changes, ask again."""
-    for row in db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.eligibility == "confirmed")).all():
+    """A requirements check, either way, is about one set of requirements and documents. When either changes, ask again."""
+    for row in db.scalars(select(Supplier).where(Supplier.event_id == ev.id, Supplier.eligibility != "not_checked")).all():
         if supplier in (None, row.name):
             row.eligibility = "not_checked"
             audit.record(db, ev.id, user.name, "eligibility_withdrawn", {"supplier": row.name, "reason": why})
@@ -103,8 +106,8 @@ def _validate_criteria(criteria: dict) -> int:
         term = int(criteria.get("term_months", 36))
     except (ValueError, TypeError):
         raise bad("Term must be a whole number of months")
-    if not 1 <= term <= 120:
-        raise bad("Term must be between 1 and 120 months")
+    if not 1 <= term <= MAX_TERM_MONTHS:
+        raise bad(f"Term must be between 1 and {MAX_TERM_MONTHS} months")
     if criteria.get("base_currency", "GBP") not in DEMO_RATES_TO_GBP:
         raise bad("The currency must be one of " + ", ".join(sorted(DEMO_RATES_TO_GBP)))
     required = criteria.get("required_cost_categories", [])

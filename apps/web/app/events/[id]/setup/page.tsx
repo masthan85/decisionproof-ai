@@ -54,7 +54,7 @@ export default function Setup({ params }: { params: Promise<{ id: string }> }) {
                   <option value="weighted">Weighted score (cost plus quality)</option>
                 </select></label>
               <label className="field"><span>Contract term (months)</span>
-                <input className="input" type="number" min={1} max={120} value={crit.term_months} disabled={!buyer}
+                <input className="input" type="number" min={1} max={360} value={crit.term_months} disabled={!buyer}
                   onChange={(e) => setCrit({ ...crit, term_months: Number(e.target.value) })} /></label>
             </div>
             <fieldset>
