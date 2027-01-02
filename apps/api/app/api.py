@@ -72,7 +72,12 @@ def get_db():
         tracing.flush()
 
 
-def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+# The request's database session. It commits before the reply is sent, so the caller's next request sees
+# the change, and a failed save is an error rather than a reply that was never true.
+SAVED_FIRST = Depends(get_db, scope="function")
+
+
+def current_user(request: Request, db: Session = SAVED_FIRST) -> User:
     auth = request.headers.get("authorization", "")
     if not auth.lower().startswith("bearer "):
         raise HTTPException(401, "Sign in required")
@@ -140,7 +145,7 @@ def _demo_sign_in_enabled(request: Request):
 
 
 @app.get("/api/auth/users")
-def demo_users(request: Request, db: Session = Depends(get_db)):
+def demo_users(request: Request, db: Session = SAVED_FIRST):
     """Demonstration sign-in only: lists the synthetic people. This is not authentication."""
     _demo_sign_in_enabled(request)
     ws = seed.ensure_demo(db)
@@ -153,7 +158,7 @@ class Login(BaseModel):
 
 
 @app.post("/api/auth/login")
-def login(body: Login, request: Request, db: Session = Depends(get_db)):
+def login(body: Login, request: Request, db: Session = SAVED_FIRST):
     _demo_sign_in_enabled(request)
     u = db.get(User, body.user_id)
     if u and not db.get(Workspace, u.workspace_id).is_demo:
@@ -173,7 +178,7 @@ class Account(BaseModel):
 
 
 @app.post("/api/auth/local/{action}")
-def local_account(action: str, body: Account, db: Session = Depends(get_db)):
+def local_account(action: str, body: Account, db: Session = SAVED_FIRST):
     if action not in ("register", "login") or not _local_accounts():
         raise HTTPException(404, "Local accounts are unavailable")
     username = body.username.lower()
@@ -222,7 +227,7 @@ def _own_workspace(db: Session, user: User) -> None:
 
 
 @app.get("/api/team")
-def team(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def team(user: User = Depends(current_user), db: Session = SAVED_FIRST):
     _own_workspace(db, user)
     rows = db.execute(select(User, LocalProfile.username).join(LocalProfile, LocalProfile.user_id == User.id)
                       .where(User.workspace_id == user.workspace_id).order_by(User.id)).all()
@@ -230,7 +235,7 @@ def team(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 @app.post("/api/team")
-def add_member(body: Member, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def add_member(body: Member, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     """A colleague in the same workspace, so that the person who buys need not be the person who approves."""
     _own_workspace(db, user)
     if body.role in ("approver", "auditor") and os.getenv("DP_SEPARATE_ADMIN", "").strip().lower() == "true":
@@ -253,7 +258,7 @@ def add_member(body: Member, user: User = Depends(current_user), db: Session = D
 
 
 @app.post("/api/auth/logout")
-def logout(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def logout(request: Request, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     db.delete(db.get(SessionToken, hashlib.sha256(request.headers["authorization"][7:].strip().encode()).hexdigest()))
     return {"signed_out": True}
 
@@ -278,7 +283,7 @@ def event_summary(db: Session, ev: Event) -> dict:
 
 
 @app.get("/api/events")
-def list_events(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def list_events(user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver", "auditor")
     evs = db.scalars(select(Event).where(Event.workspace_id == user.workspace_id).order_by(Event.id.desc())).all()
     return [event_summary(db, e) for e in evs]
@@ -291,7 +296,7 @@ class NewEvent(BaseModel):
 
 
 @app.post("/api/events")
-def new_event(body: NewEvent, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def new_event(body: NewEvent, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     if not body.job_id:
         return {"id": workflow.create_event(db, user, body.title, body.requirement).id, "already_existed": False}
@@ -313,7 +318,7 @@ def new_event(body: NewEvent, user: User = Depends(current_user), db: Session = 
 
 
 @app.get("/api/events/{event_id}")
-def get_event(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def get_event(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = event_for(db, user, event_id)
     lv = latest_version(db, ev)
     docs = db.scalars(select(Document).where(Document.event_id == ev.id).order_by(Document.id)).all()
@@ -336,14 +341,14 @@ class CriteriaBody(BaseModel):
 
 
 @app.put("/api/events/{event_id}/criteria")
-def put_criteria(event_id: int, body: CriteriaBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def put_criteria(event_id: int, body: CriteriaBody, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     workflow.update_criteria(db, user, event_for(db, user, event_id), body.criteria)
     return {"ok": True}
 
 
 @app.post("/api/events/{event_id}/criteria/approve")
-def approve_criteria(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def approve_criteria(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver")
     ev = workflow.approve_criteria(db, user, event_for(db, user, event_id))
     return {"fingerprint": ev.criteria_hash, "version": ev.criteria_version}
@@ -354,14 +359,14 @@ class RfqBody(BaseModel):
 
 
 @app.post("/api/events/{event_id}/rfq/approve")
-def approve_rfq(event_id: int, body: RfqBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def approve_rfq(event_id: int, body: RfqBody, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     workflow.approve_rfq(db, user, event_for(db, user, event_id), body.markdown)
     return {"ok": True}
 
 
 @app.get("/api/events/{event_id}/rfq.{fmt}")
-def export_rfq(event_id: int, fmt: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def export_rfq(event_id: int, fmt: str, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = event_for(db, user, event_id)
     if not ev.rfq:
         raise HTTPException(409, "Approve the criteria to generate the request")
@@ -380,7 +385,7 @@ class SupplierBody(BaseModel):
 
 
 @app.post("/api/events/{event_id}/suppliers")
-def add_supplier(event_id: int, body: SupplierBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def add_supplier(event_id: int, body: SupplierBody, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     s = workflow.add_supplier(db, event_for(db, user, event_id), body.name, body.organisation)
     return {"name": s.name}
@@ -393,7 +398,7 @@ class Eligibility(BaseModel):
 
 @app.put("/api/events/{event_id}/suppliers/{supplier}/eligibility")
 def eligibility(event_id: int, supplier: str, body: Eligibility, user: User = Depends(current_user),
-                db: Session = Depends(get_db)):
+                db: Session = SAVED_FIRST):
     need(user, "buyer")
     workflow.set_eligibility(db, user, event_for(db, user, event_id), supplier, body.eligibility, body.note.strip())
     return {"ok": True}
@@ -401,7 +406,7 @@ def eligibility(event_id: int, supplier: str, body: Eligibility, user: User = De
 
 @app.post("/api/events/{event_id}/documents")
 def upload(event_id: int, supplier: str = Form(...), file: UploadFile = File(...),
-                 user: User = Depends(current_user), db: Session = Depends(get_db)):
+                 user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     ev = event_for(db, user, event_id)
     data = file.file.read(MAX_BYTES + 1)
@@ -412,7 +417,7 @@ def upload(event_id: int, supplier: str = Form(...), file: UploadFile = File(...
 
 
 @app.get("/api/documents/{doc_id}")
-def get_document(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def get_document(doc_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     d = db.get(Document, doc_id)
     if not d:
         raise HTTPException(404, "Not found")
@@ -423,7 +428,7 @@ def get_document(doc_id: int, user: User = Depends(current_user), db: Session = 
 
 
 @app.get("/api/documents/{doc_id}/page/{page}")
-def page_image(doc_id: int, page: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def page_image(doc_id: int, page: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     d = db.get(Document, doc_id)
     if not d or not d.name.lower().endswith(".pdf"):
         raise HTTPException(404, "Not found")
@@ -443,26 +448,26 @@ def page_image(doc_id: int, page: int, user: User = Depends(current_user), db: S
 # ---------------- analysis ----------------
 
 @app.post("/api/events/{event_id}/analyse")
-def analyse(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def analyse(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     dv = workflow.analyse(db, user, event_for(db, user, event_id), "Buyer ran the analysis")
     return {"version": dv.version, "state": dv.state}
 
 
 @app.get("/api/events/{event_id}/terms")
-def contract_terms(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def contract_terms(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver", "auditor")
     return workflow.contract_terms_view(db, event_for(db, user, event_id))
 
 
 @app.post("/api/events/{event_id}/terms")
-def read_contract_terms(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def read_contract_terms(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     return workflow.read_contract_terms(db, user, event_for(db, user, event_id))
 
 
 @app.get("/api/events/{event_id}/assurance")
-def assurance_pack(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def assurance_pack(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver", "auditor")
     return assurance.pack(db, event_for(db, user, event_id))
 
@@ -472,13 +477,13 @@ class WhatIf(BaseModel):
 
 
 @app.post("/api/events/{event_id}/whatif")
-def whatif(event_id: int, body: WhatIf, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def whatif(event_id: int, body: WhatIf, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver", "auditor")
     return workflow.whatif(db, event_for(db, user, event_id), body.overrides)
 
 
 @app.get("/api/events/{event_id}/sensitivity")
-def sensitivity(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def sensitivity(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver", "auditor")
     return workflow.sensitivity(db, event_for(db, user, event_id))
 
@@ -488,20 +493,20 @@ class Scenarios(BaseModel):
 
 
 @app.post("/api/events/{event_id}/scenarios")
-def scenarios(event_id: int, body: Scenarios, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def scenarios(event_id: int, body: Scenarios, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver", "auditor")
     return workflow.compare_scenarios(db, event_for(db, user, event_id), body.scenarios)
 
 
 @app.delete("/api/events/{event_id}")
-def delete_event(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def delete_event(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     workflow.delete_event(db, user, event_for(db, user, event_id))
     return {"deleted": True}
 
 
 @app.get("/api/events/{event_id}/versions")
-def versions(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def versions(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = event_for(db, user, event_id)
     return [{"version": v.version, "trigger": v.trigger, "state": v.state, "state_label": v.snapshot["decision"]["state_label"],
              "recommended": v.recommended, "changes": v.change_summary, "created_at": v.created_at,
@@ -511,7 +516,7 @@ def versions(event_id: int, user: User = Depends(current_user), db: Session = De
 
 
 @app.get("/api/events/{event_id}/versions/{version}/replay")
-def replay(event_id: int, version: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def replay(event_id: int, version: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     return workflow.replay(db, event_for(db, user, event_id), version)
 
 
@@ -523,7 +528,7 @@ def clar_dict(c: Clarification) -> dict:
 
 
 @app.get("/api/events/{event_id}/clarifications")
-def clarifications(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def clarifications(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = event_for(db, user, event_id)
     return [clar_dict(c) for c in db.scalars(select(Clarification).where(Clarification.event_id == ev.id).order_by(Clarification.id)).all()]
 
@@ -534,7 +539,7 @@ class ClarAction(BaseModel):
 
 
 @app.post("/api/clarifications/{cid}")
-def act_clarification(cid: int, body: ClarAction, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def act_clarification(cid: int, body: ClarAction, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     c = db.get(Clarification, cid)
     if not c:
@@ -544,7 +549,7 @@ def act_clarification(cid: int, body: ClarAction, user: User = Depends(current_u
 
 
 @app.get("/api/supplier/inbox")
-def inbox(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def inbox(user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "supplier")
     rows = db.scalars(select(Clarification).join(Event, Event.id == Clarification.event_id)
                       .where(Clarification.supplier == user.supplier_name, Event.workspace_id == user.workspace_id,
@@ -559,7 +564,7 @@ class Reply(BaseModel):
 
 
 @app.post("/api/supplier/clarifications/{cid}/reply")
-def reply(cid: int, body: Reply, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def reply(cid: int, body: Reply, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "supplier")
     c = db.get(Clarification, cid)
     if not c or db.get(Event, c.event_id).workspace_id != user.workspace_id:
@@ -578,20 +583,20 @@ class AwardBody(BaseModel):
 
 
 @app.post("/api/events/{event_id}/award")
-def award(event_id: int, body: AwardBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def award(event_id: int, body: AwardBody, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = workflow.award(db, user, event_for(db, user, event_id), body.action, body.version, body.supplier, body.reason)
     return ev.award
 
 
 @app.get("/api/events/{event_id}/approvals")
-def approvals(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def approvals(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = event_for(db, user, event_id)
     return [{"gate": a.gate, "outcome": a.outcome, "reason": a.reason, "actor": a.actor, "role": a.role, "ref": a.ref,
              "created_at": a.created_at} for a in db.scalars(select(Approval).where(Approval.event_id == ev.id).order_by(Approval.id)).all()]
 
 
 @app.get("/api/events/{event_id}/audit")
-def get_audit(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def get_audit(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = event_for(db, user, event_id)
     rows = db.scalars(select(AuditEntry).where(AuditEntry.event_id == ev.id).order_by(AuditEntry.seq)).all()
     return {"verification": audit.verify(db, ev.id),
@@ -600,7 +605,7 @@ def get_audit(event_id: int, user: User = Depends(current_user), db: Session = D
 
 
 @app.get("/api/events/{event_id}/report")
-def report(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def report(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     ev = event_for(db, user, event_id)
     lv = latest_version(db, ev)
     if not lv:
@@ -611,7 +616,7 @@ def report(event_id: int, user: User = Depends(current_user), db: Session = Depe
 
 
 @app.get("/api/events/{event_id}/report.md")
-def report_md(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def report_md(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     from .report import to_markdown
 
     r = report(event_id, user, db)
@@ -622,7 +627,7 @@ def report_md(event_id: int, user: User = Depends(current_user), db: Session = D
 # ---------------- traces, reliability, settings ----------------
 
 @app.get("/api/traces")
-def traces(event_id: int | None = None, limit: int = 200, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def traces(event_id: int | None = None, limit: int = 200, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer", "approver", "auditor")
     if event_id is not None:
         event_for(db, user, event_id)
@@ -687,7 +692,7 @@ def status(user: User = Depends(current_user)):
 # ---------------- demonstration mode ----------------
 
 @app.post("/api/demo/reset")
-def demo_reset(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def demo_reset(user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     if not db.get(Workspace, user.workspace_id).is_demo:
         raise HTTPException(403, "Use the separate demo workspace")
@@ -696,7 +701,7 @@ def demo_reset(user: User = Depends(current_user), db: Session = Depends(get_db)
 
 
 @app.post("/api/demo/{event_id}/load-responses")
-def demo_load(event_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def demo_load(event_id: int, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     need(user, "buyer")
     ev = event_for(db, user, event_id)
     if not ev.is_demo:
@@ -712,7 +717,7 @@ class SimReply(BaseModel):
 
 
 @app.post("/api/demo/{event_id}/simulate-reply")
-def demo_simulate_reply(event_id: int, body: SimReply, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def demo_simulate_reply(event_id: int, body: SimReply, user: User = Depends(current_user), db: Session = SAVED_FIRST):
     """Demonstration only: answer the open clarification as the supplier's sandbox account would.
 
     Labelled as simulated everywhere it appears. It goes through exactly the same reply path as a supplier.

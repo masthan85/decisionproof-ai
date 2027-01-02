@@ -95,9 +95,10 @@ async function sendTrace(log: (line: string) => void) {
   const sink = resolveFutureAgiTraceSink();
   if (!sink) return;
   await sink.flush();
-  const { failedPosts, dropped } = sink.stats() as any;
-  const lost = failedPosts > 0 || Object.values(dropped ?? {}).some((n: any) => n > 0);
-  log(lost ? "Future AGI did not accept the trace. Check FI_API_KEY and FI_SECRET_KEY." : "Trace sent to Future AGI.");
+  const { droppedEvents } = sink.stats();  // not failedPosts: that also counts attempts a retry recovered
+  const lost = droppedEvents.post_failed + droppedEvents.queue_full + droppedEvents.closed > 0;
+  log(lost ? "Future AGI did not receive the whole trace. Check the connection, FI_API_KEY and FI_SECRET_KEY."
+    : "Trace sent to Future AGI.");
   await closeDefaultTraceEgress();
 }
 
@@ -147,6 +148,7 @@ export function report(out: { model?: string; summary: string; status: { ready: 
   return [
     `Agent's summary (written by the model${out.model ? `, ${out.model}` : ""}; the status below comes from the application):`, out.summary, "",
     `Status: ${out.status.ready ? "ready for an approver" : "not ready for approval"}`, ...lines(blocking),
+    ...(out.status.checks.length ? [] : ["- No purchase was created, so nothing was checked."]),
     ...(optional.length ? ["", "Not done, and not required for approval:", ...lines(optional)] : []),
   ];
 }
