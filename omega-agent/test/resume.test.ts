@@ -2,12 +2,13 @@
 // Needs the API's Python packages: set PYTHON to that interpreter.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { createApi } from "../src/api.ts";
-import { runJob, saveJob } from "../src/run.ts";
+import { report, runJob, saveJob } from "../src/run.ts";
 import { jobTools } from "../src/tools.ts";
 import { plan } from "./provider.ts";
 
@@ -135,4 +136,75 @@ test("tool calls made at the same moment still give a job one purchase", async (
     { title: "At once", requirement: "Case management software for a team of 40 for three years." }, {});
   const opened = await Promise.all([open(), open(), open(), open()]);
   assert.equal(new Set(opened.map((o: any) => o.purchase_id)).size, 1);
+});
+
+// A model that answers "busy" until the job says it is trying again.
+function busy(until: () => boolean) {
+  const model = plan();
+  return { ...model, async generate(request: any, ...rest: any[]) {
+    if (!until()) throw Object.assign(new Error("This model is currently experiencing high demand."), { status: 503 });
+    return (model.generate as any)(request, ...rest);
+  } } as typeof model;
+}
+
+test("a busy model is tried again and the job finishes", async () => {
+  const lines: string[] = [];
+  const out = await runJob({ id: "ffff6666", task: "t", folder }, { state: join(work, "state4"), apiUrl: url, retryDelays: [0, 0],
+    provider: busy(() => lines.some((l) => /trying again/.test(l))), log: (l) => lines.push(l) });
+  assert.ok(out.purchaseId);
+});
+
+test("a model that stays busy ends the run with its reason", async () => {
+  await assert.rejects(runJob({ id: "abab7777", task: "t", folder }, { state: join(work, "state5"), apiUrl: url, retryDelays: [0],
+    provider: busy(() => false), log: () => {} }), /high demand/);
+});
+
+test("the report separates what blocks approval from what was only left out", async () => {
+  const out = await runJob({ id: "cdcd8888", task: "t", folder }, { state: join(work, "state6"), apiUrl: url, provider: plan(), log: () => {} });
+  const text = report(out).join("\n");
+  const [blocking, optional] = text.split("Not done, and not required for approval:");
+  assert.match(blocking, /written by the model/);
+  assert.match(blocking, /Criteria approved/);
+  assert.match(optional, /Contract terms read/);
+  assert.doesNotMatch(blocking, /Contract terms read/);
+});
+
+test("contract terms that could not be read are reported as not read", async () => {
+  const api = { call: async (method: string, path: string) =>
+    path.endsWith("/terms") ? (method === "GET" ? { available: true, review: null } : { review: { suppliers: [{ supplier: "Supplier A", status: "incomplete" }] } })
+      : { job_id: "efef9999" } };
+  const tool = jobTools(api as any, { id: "efef9999", folder }, () => {}).find((t) => t.name === "read_contract_terms")!;
+  const out = await (tool.execute as any)({ purchase_id: 1 }, {});
+  assert.equal(out.complete, false);
+  assert.deepEqual(out.not_read, ["Supplier A"]);
+});
+
+for (const [status, expected] of [[200, /Trace sent to Future AGI/], [401, /Future AGI did not accept the trace/]] as const) {
+  test(`the trace is delivered before the run ends, and the result is reported (${status})`, async () => {
+    const bodies: string[] = [], lines: string[] = [];
+    const collector = createServer((req, res) => {
+      let body = "";
+      req.on("data", (d) => { body += d; });
+      req.on("end", () => { bodies.push(body); res.statusCode = status; res.end("{}"); });
+    });
+    await new Promise<void>((done) => collector.listen(0, "127.0.0.1", done));
+    Object.assign(process.env, { FI_API_KEY: "test", FI_SECRET_KEY: "test", FI_TRACES_URL: `http://127.0.0.1:${(collector.address() as any).port}/tracer/v1/traces` });
+    try {
+      await runJob({ id: `trace${status}`, task: "t", folder }, { state: join(work, `state-trace${status}`), apiUrl: url, provider: plan(), log: (l) => lines.push(l) });
+      assert.ok(bodies.some((b) => b.includes("invoke_agent")), "no trace had arrived");
+      assert.match(lines.join("\n"), expected);
+    } finally {
+      delete process.env.FI_API_KEY; delete process.env.FI_SECRET_KEY; delete process.env.FI_TRACES_URL;
+      collector.close();
+    }
+  });
+}
+
+test("with the application off, the command says how to start it and how to resume", () => {
+  const out = spawnSync(process.execPath, [join(root, "omega-agent", "src", "main.ts"), "--folder", folder, "Compare"],
+    { encoding: "utf8", timeout: 30_000, env: { ...process.env, DP_API_URL: "http://127.0.0.1:9", DP_AGENT_STATE: join(work, "state7") } });
+  assert.equal(out.status, 1);
+  assert.match(out.stderr, /not running at http:\/\/127\.0\.0\.1:9/);
+  assert.match(out.stderr, /npm run agent -- --resume/);
+  assert.doesNotMatch(out.stderr, /at TCPConnectWrap|triggerUncaughtException/);
 });
