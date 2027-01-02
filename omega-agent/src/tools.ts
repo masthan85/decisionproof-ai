@@ -1,7 +1,8 @@
 // The agent's tools. Each one is safe to run twice, so a job that is stopped can be run again:
-// purchases are found by title, suppliers by name and documents by their content.
+// a job's purchase is found by the job id in its title, suppliers by name and documents by their content.
+// A job can only work on its own purchase.
 import { readFile, readdir, realpath, stat } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { tool } from "@future-agi/omega-core";
 import type { Api } from "./api.ts";
 
@@ -24,9 +25,22 @@ async function inside(folder: string, ...parts: string[]): Promise<string> {
   return path;
 }
 
-export function jobTools(api: Api, folder: string, done: (purchaseId: number) => void) {
+export const jobMark = (jobId: string) => `[job ${jobId}]`;
+
+export async function findPurchase(api: Api, jobId: string): Promise<number | undefined> {
+  return (await api.call("GET", "/api/events")).find((e: any) => !e.is_demo && e.title.endsWith(jobMark(jobId)))?.id;
+}
+
+export function jobTools(api: Api, job: { id: string; folder: string }, done: (purchaseId: number) => void) {
+  const folder = resolve(job.folder);
   const id = { purchase_id: "integer" } as const;
   const event = (p: number) => api.call("GET", `/api/events/${p}`);
+  // Checked against the application each time, so it still holds after a restart.
+  const own = async (p: number) => {
+    const purchase = await event(p);
+    if (!purchase.title.endsWith(jobMark(job.id))) throw new Error(`Purchase ${p} is not this job's purchase.`);
+    return purchase;
+  };
   return [
     tool({
       name: "list_job_folder", description: "List the suppliers, their quotation files and any notes in the job folder.",
@@ -38,19 +52,21 @@ export function jobTools(api: Api, folder: string, done: (purchaseId: number) =>
       execute: async ({ file }: { file: string }) => ({ text: (await readFile(await inside(folder, file), "utf8")).slice(0, 8000) }),
     }),
     tool({
-      name: "open_purchase", description: "Find the purchase with this title, or create it. The requirement needs at least 20 characters.",
+      name: "open_purchase", description: "Open this job's purchase, creating it the first time. The requirement needs at least 20 characters.",
       inputSchema: { title: "string", requirement: "string" }, annotations: { idempotent: true },
       execute: async ({ title, requirement }: { title: string; requirement: string }) => {
-        const found = (await api.call("GET", "/api/events")).find((e: any) => e.title === title && !e.is_demo);
-        const purchase_id: number = found ? found.id : (await api.call("POST", "/api/events", { title, requirement })).id;
+        const found = await findPurchase(api, job.id);
+        const named = `${title.slice(0, 180)} ${jobMark(job.id)}`;
+        const purchase_id: number = found ?? (await api.call("POST", "/api/events", { title: named, requirement })).id;
         done(purchase_id);
-        return { purchase_id, already_existed: Boolean(found) };
+        return { purchase_id, already_existed: found !== undefined };
       },
     }),
     tool({
       name: "add_quotation", description: "Add one supplier's file from the job folder to the purchase.",
       inputSchema: { ...id, supplier: "string", file: "string" }, annotations: { idempotent: true },
       execute: async ({ purchase_id, supplier, file }: { purchase_id: number; supplier: string; file: string }) => {
+        await own(purchase_id);
         const path = await inside(folder, supplier, file);
         await api.call("POST", `/api/events/${purchase_id}/suppliers`, { name: supplier });
         const form = new FormData();
@@ -64,6 +80,7 @@ export function jobTools(api: Api, folder: string, done: (purchaseId: number) =>
       name: "analyse", description: "Compare the quotations. Returns the decision, totals and unknown costs worked out by the application.",
       inputSchema: id, annotations: { idempotent: true },
       execute: async ({ purchase_id }: { purchase_id: number }) => {
+        await own(purchase_id);
         await api.call("POST", `/api/events/${purchase_id}/analyse`);
         const { analysis } = await event(purchase_id);
         return {
@@ -76,13 +93,16 @@ export function jobTools(api: Api, folder: string, done: (purchaseId: number) =>
     tool({
       name: "draft_questions", description: "List the clarification questions drafted for suppliers. A person decides whether to send them.",
       inputSchema: id, annotations: { readOnly: true },
-      execute: async ({ purchase_id }: { purchase_id: number }) =>
-        (await api.call("GET", `/api/events/${purchase_id}/clarifications`)).map((c: any) => ({ supplier: c.supplier, question: c.question, status: c.status })),
+      execute: async ({ purchase_id }: { purchase_id: number }) => {
+        await own(purchase_id);
+        return (await api.call("GET", `/api/events/${purchase_id}/clarifications`)).map((c: any) => ({ supplier: c.supplier, question: c.question, status: c.status }));
+      },
     }),
     tool({
       name: "read_contract_terms", description: "Have the contract terms agent quote renewal, notice, liability and fee clauses.",
       inputSchema: id, annotations: { idempotent: true },
       execute: async ({ purchase_id }: { purchase_id: number }) => {
+        await own(purchase_id);
         const view = await api.call("GET", `/api/events/${purchase_id}/terms`);
         if (!view.available) return { available: false, reason: "No model is configured on the application server.", suppliers: [] };
         const read = view.review && !view.stale ? view : await api.call("POST", `/api/events/${purchase_id}/terms`);
@@ -93,6 +113,7 @@ export function jobTools(api: Api, folder: string, done: (purchaseId: number) =>
       name: "check_readiness", description: "List what is still outstanding before a person could approve.",
       inputSchema: id, annotations: { readOnly: true },
       execute: async ({ purchase_id }: { purchase_id: number }) => {
+        await own(purchase_id);
         const pack = await api.call("GET", `/api/events/${purchase_id}/assurance`);
         return { ready: pack.ready, outstanding: pack.checks.filter((c: any) => c.status !== "pass").map((c: any) => ({ check: c.label, detail: c.detail })) };
       },

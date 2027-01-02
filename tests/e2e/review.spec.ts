@@ -79,7 +79,7 @@ test("the checks before approval show what is outstanding and what would change 
   const panel = page.getByRole("region", { name: "Before you approve" });
   await panel.getByRole("button", { name: "Run the checks" }).click();
   await expect(panel.getByRole("status")).toHaveText("Not ready for approval yet.");
-  await expect(panel).toContainText("Mandatory requirements recorded: Needs attention");
+  await expect(panel).toContainText("A supplier is recommended: Needs attention");
   await expect(panel).toContainText("Over other contract lengths:");
   await panel.locator("summary").first().click();
   await panel.screenshot({ path: "test-results/assurance.png" });

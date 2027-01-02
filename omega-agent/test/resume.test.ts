@@ -63,7 +63,7 @@ test("a job killed half way carries on and does nothing twice", async () => {
 });
 
 test("the agent has no way to approve or award, and cannot read outside the job folder", async () => {
-  const tools = jobTools(createApi(url, {}), folder, () => {});
+  const tools = jobTools(createApi(url, {}), { id: "job0", folder }, () => {});
   assert.deepEqual(tools.map((t) => t.name).filter((n) => /approve|award|send|eligib/i.test(n)), []);
   const note = tools.find((t) => t.name === "read_note")!;
   await assert.rejects(async () => (note.execute as any)({ file: "../../package.json" }, {}), /outside the job folder/);
@@ -86,4 +86,22 @@ test("a real Claude run is offered only the job's own tools, with no web access"
   }
   assert.ok(offered.includes("analyse"));
   assert.deepEqual(offered.filter((n) => /web|search|fetch|code|bash|computer/i.test(n)), []);
+});
+
+test("two jobs with the same title keep separate purchases and cannot write to each other's", async () => {
+  const api = createApi(url, {});
+  const request = { title: "Same title", requirement: "Case management software for a team of 40 for three years." };
+  const call = (job: { id: string; task: string; folder: string }, name: string, args: object) =>
+    (jobTools(api, job, () => {}).find((t) => t.name === name)!.execute as any)(args, {});
+  const first = { id: "aaaa1111", task: "t", folder }, second = { id: "bbbb2222", task: "t", folder };
+  const a = await call(first, "open_purchase", request);
+  const b = await call(second, "open_purchase", request);
+  assert.notEqual(a.purchase_id, b.purchase_id);
+  // A job finds its own purchase again, even if it asks with another title.
+  assert.equal((await call(first, "open_purchase", { ...request, title: "Renamed" })).purchase_id, a.purchase_id);
+  const file = { supplier: "Supplier A", file: "quotation.txt" };
+  await assert.rejects(call(second, "add_quotation", { purchase_id: a.purchase_id, ...file }), /not this job's purchase/);
+  await assert.rejects(call(second, "analyse", { purchase_id: a.purchase_id }), /not this job's purchase/);
+  await assert.rejects(call(second, "read_contract_terms", { purchase_id: a.purchase_id }), /not this job's purchase/);
+  assert.equal((await api.call("GET", `/api/events/${a.purchase_id}`)).document_list.length, 0);
 });

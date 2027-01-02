@@ -34,7 +34,10 @@ def test_an_ineligible_supplier_cannot_win(client, h):
 
 
 def test_changing_eligibility_makes_an_award_stale(client, h):
-    ev, version = analysed(client, h)
+    ev, _ = analysed(client, h)
+    for supplier in ("Supplier A", "Supplier B"):
+        set_eligibility(client, h, ev, supplier, "confirmed")
+    version = data(client, h, ev)["analysis"]["version"]
     assert client.post(f"/api/events/{ev}/award", headers=h["approver"],
                        json={"action": "approve", "version": version}).status_code == 200
     set_eligibility(client, h, ev, "Supplier A", "ineligible")
@@ -67,6 +70,9 @@ def test_a_new_organisation_can_complete_an_award_with_separate_accounts(client)
     assert who["role"] == "approver"
     assert login({k: supplier[k] for k in ("username", "password", "name")})[1]["supplier"] == "Acme"
     assert client.post("/api/team", headers=as_approver, json=account(role="buyer")).status_code == 403
+    assert client.put(f"/api/events/{ev}/suppliers/Acme/eligibility", headers=buyer, json={
+        "eligibility": "confirmed", "note": "Checked against their security pack."}).status_code == 200
+    version = client.get(f"/api/events/{ev}/versions", headers=buyer).json()[-1]["version"]
     assert client.post(f"/api/events/{ev}/award", headers=as_approver, json={
         "action": "approve", "version": version}).status_code == 200
 
