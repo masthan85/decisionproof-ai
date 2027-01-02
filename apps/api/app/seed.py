@@ -54,11 +54,7 @@ def reset_demo(db: Session, buyer: User) -> Event:
     db.execute(delete(Event).where(Event.id.in_(ids)))
     ev = create_event(db, buyer, "Enterprise data platform, three years", DEMO_REQUIREMENT, demo=True)
     for s, org in DEMO_ORGS.items():
-        add_supplier(db, ev, s, org).eligibility = "confirmed"
-        # Approval needs a requirements record for every supplier. The suppliers are invented, and the log says so.
-        audit.record(db, ev.id, buyer.name, "eligibility_recorded",
-                     {"supplier": s, "eligibility": "confirmed",
-                      "note": "Synthetic demonstration: requirements check recorded in advance."})
+        add_supplier(db, ev, s, org)
     audit.record(db, ev.id, buyer.name, "demo_reset", {"note": "Synthetic demonstration workspace created."})
     return ev
 
@@ -70,4 +66,11 @@ def load_demo_responses(db: Session, buyer: User, ev: Event) -> list[Document]:
     for supplier, files in demo_set().items():
         for name, data in files:
             out.append(add_document(db, buyer, ev, supplier, name, data))
+    # Approval needs a requirements record for every supplier. These suppliers are invented, and the log says so.
+    for row in db.scalars(select(Supplier).where(Supplier.event_id == ev.id)).all():
+        row.eligibility = "confirmed"
+        audit.record(db, ev.id, buyer.name, "eligibility_recorded",
+                     {"supplier": row.name, "eligibility": "confirmed",
+                      "note": "Synthetic demonstration: requirements check recorded in advance."})
+    db.flush()
     return out

@@ -41,7 +41,11 @@ Not added: a supplier due diligence agent. The app holds no financial, credit or
 | No justified recommendation, an uncited figure, a critical finding, an unsupported explanation, requirements not recorded, a supplier reply awaited, or a decision that cannot be replayed | Blocks | Allowed, and the failed checks are recorded with the decision | Allowed |
 | Model review or contract terms not done | Allowed | Allowed | Allowed |
 
-An estimated charge also blocks approval. In the demonstration, the four invented suppliers have a requirements check recorded in advance, and the audit log says it is synthetic.
+An estimated charge also blocks approval.
+
+A requirements confirmation is withdrawn when the supplier sends a new document or the mandatory requirements change. A reply to a clarification question does not withdraw it, because it answers that question only. Editing approved criteria also puts the request back to draft.
+
+In the demonstration, the four invented suppliers have a requirements check recorded in advance, and the audit log says it is synthetic.
 
 ## Stopping rules
 

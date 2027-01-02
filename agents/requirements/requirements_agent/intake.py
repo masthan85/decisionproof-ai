@@ -25,7 +25,8 @@ CAPABILITIES = [
 PROPOSED = [
     ("availability", r"\bavailab\w*|\buptime\b|\bSLA\b", "Monthly availability target and service credits",
      "What availability do you need each month, and do you want service credits?"),
-    ("data_residency", r"\bresiden\w*|\bUK[- ]based\b|\bUK data\b|\bdata location\b", "Data stored and processed in the UK or EEA",
+    ("data_residency", r"\bresiden\w*|\bUK[- ]based\b|\bUK data\b|\bdata location\b|"
+     r"\bdata\b[^.]*\b(?:stored|held|kept|stay|remain|processed|hosted)\b[^.]*\bin\b", "Data stored and processed in the UK or EEA",
      "Must data stay in the UK or EEA?"),
     ("security_assurance", r"\bISO ?27001\b|\bcyber essentials\b|\bSOC ?2\b", "Independent security assurance (for example ISO 27001), with evidence",
      "Which security certifications do you require, and must suppliers provide the certificate?"),
@@ -34,49 +35,105 @@ PROPOSED = [
     ("exit", r"\bexit\b|\btermination\b|\bdata return\b", "Exit plan and return of data at no extra cost",
      "What should happen to your data, and at what cost, when the contract ends?"),
 ]
-WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+# A requirement the buyer quoted keeps the buyer's words: our own wording could say something they did not.
+QUOTED_AS = {"availability": "Availability", "data_residency": "Data residency", "security_assurance": "Security assurance",
+             "support_hours": "Support hours and response times", "exit": "Exit"}
+
+# "no X", "without X or Y", "we do not need X". The negation has to govern the term itself.
+_BEFORE = re.compile(r"(?:\b(?:no|without)|\b(?:do(?:es)? not|don'?t|doesn'?t) (?:need|require|want)|\bno need for)\s+"
+                     r"(?:(?:any|data|further|additional|user|staff)\s+)*(?:[\w-]+(?:\s*,\s*|\s+(?:or|and|nor)\s+))*$", re.I)
+_AFTER = re.compile(r"^(?:\s*(?:,|or|and|nor)\s+[\w-]+)*\s+(?:is|are|will be)?\s*"
+                    r"(?:not (?:required|needed|necessary|in scope|included)\b|out of scope\b|excluded\b|not\s*(?=$|,))", re.I)
+_OPTIONAL = re.compile(r"\boptional\b|\bnice[- ]to[- ]have\b", re.I)
+_COST_OF = re.compile(r"^\s+(?:fees?|costs?|charges?|downtime|delays?)\b", re.I)
 
 
-def _quote(text: str, pat: str) -> str | None:
-    m = re.search(pat, text, re.I)
-    if not m:
-        return None
-    start = text.rfind(".", 0, m.start()) + 1
-    end = text.find(".", m.end())
-    return text[start: end if end != -1 else len(text)].strip()
+def _mentions(text: str, pat: str) -> list[tuple[str, str]]:
+    """Each mention as (status, the sentence around it): required, optional or excluded."""
+    out = []
+    for sentence in re.split(r"(?<!\d)[.;]|[.;](?!\d)", text):
+        for clause in re.split(r"\bbut\b|\bhowever\b", sentence, flags=re.I):
+            for m in re.finditer(pat, clause, re.I):
+                before, after = clause[: m.start()], clause[m.end():]
+                ruled_out = (_BEFORE.search(before) and not _COST_OF.match(after)) or _AFTER.match(after)
+                status = "excluded" if ruled_out else "optional" if _OPTIONAL.search(clause) else "required"
+                out.append((status, sentence.strip()))
+    return out
+
+
+def _status(text: str, pat: str) -> tuple[str, str] | None:
+    """One status for a requirement: a single plain mention is enough to require it."""
+    found = _mentions(text, pat)
+    for wanted in ("required", "optional", "excluded"):
+        for status, quote in found:
+            if status == wanted:
+                return status, quote
+    return None
+
+
+_NUMBER = r"(\d+(?:\.\d+)?|" + "|".join(WORD_NUM) + ")"
+_DURATION = re.compile(r"\b" + _NUMBER + r"[- ](year|month)s?\b", re.I)
+_CONTRACT = r"(?:contract|term|agreement|subscription)"
+_OTHER_BEFORE = re.compile(r"\b(?:within|in|after|every|notice (?:period )?of|warranty of)\s+$", re.I)
+_OTHER_AFTER = re.compile(r"^[- ](?:of )?(?:implementation|notice|delivery|rollout|migration|pilot|warranty|onboarding|"
+                          r"payment|response|lead)\b", re.I)
+
+
+def _term_months(text: str) -> int | None:
+    """The contract length, if the buyer gave one. Delivery, notice and payment times are not it."""
+    named, other = [], []
+    for m in _DURATION.finditer(text):
+        before, after = text[: m.start()], text[m.end():]
+        if _OTHER_BEFORE.search(before) or _OTHER_AFTER.match(after):
+            continue
+        value = m.group(1).lower()
+        months = round((WORD_NUM.get(value) or float(value)) * (12 if m.group(2).lower() == "year" else 1))
+        close = re.match(r"^(?:[- ][\w-]+)?[- ]" + _CONTRACT, after, re.I) or re.search(_CONTRACT + r"\b[^.;]{0,30}$", before, re.I)
+        (named if close else other).append(months)
+    found = (named or other)
+    return min(max(found[0], 1), 120) if found else None
 
 
 def draft_spec(text: str) -> dict:
-    term = 36
-    m = re.search(r"(\d+|one|two|three|four|five)[- ]years?", text, re.I)
-    if m:
-        v = m.group(1).lower()
-        term = 12 * (WORD_NUM.get(v) or int(v))
-    m2 = re.search(r"(\d+)[- ]months?", text, re.I)
-    if m2:
-        term = int(m2.group(1))
+    stated = _term_months(text)
+    term = stated or 36
     users = None
     mu = re.search(r"(\d[\d,]*)\s+(users|staff|people|employees)", text, re.I)
     if mu:
         users = int(mu.group(1).replace(",", ""))
     budget = find_money(text)
-    functional = []
+    functional, excluded = [], []
     for key, pat, label in CAPABILITIES:
-        qtext = _quote(text, pat)
-        if qtext:
-            functional.append({"key": key, "text": label, "source": "buyer", "quote": qtext, "mandatory": True})
+        found = _status(text, pat)
+        if not found:
+            continue
+        status, qtext = found
+        if status == "excluded":
+            excluded.append(key)
+        else:
+            functional.append({"key": key, "text": label, "source": "buyer", "quote": qtext, "mandatory": status == "required"})
     nfr, questions = [], []
     for key, pat, label, question in PROPOSED:
-        qtext = _quote(text, pat)
-        if qtext:
-            nfr.append({"key": key, "text": label, "source": "buyer", "quote": qtext, "mandatory": True})
-        else:
+        found = _status(text, pat)
+        if not found:
             nfr.append({"key": key, "text": label, "source": "proposed", "quote": None, "mandatory": False})
             questions.append({"key": key, "question": question})
+            continue
+        status, qtext = found
+        if status == "excluded":
+            excluded.append(key)
+        else:
+            nfr.append({"key": key, "text": f"{QUOTED_AS[key]}: {qtext}", "source": "buyer", "quote": qtext,
+                        "mandatory": status == "required"})
+    for key in excluded:
+        questions.append({"key": key, "question": f"You appear to rule out {key.replace('_', ' ')}. Is that right?"})
+    if stated is None:
+        questions.append({"key": "term", "question": "How long should the contract run? 36 months has been assumed."})
     if users is None:
         questions.append({"key": "users", "question": "How many people will use the platform?"})
     cost_categories = [k for k in ("licence", "implementation", "support", "migration", "hosting", "training")
-                       if k == "licence" or any(f["key"] == k for f in functional)]
+                       if k == "licence" or any(f["key"] == k and f["mandatory"] for f in functional)]
     criteria = {
         "mode": "cost",
         "term_months": term,
@@ -91,6 +148,7 @@ def draft_spec(text: str) -> dict:
         "budget": None if not budget else {"amount": str(budget[0].amount), "currency": budget[0].currency},
         "functional": functional,
         "non_functional": nfr,
+        "excluded": excluded,
         "questions": questions,
         "criteria": criteria,
     }

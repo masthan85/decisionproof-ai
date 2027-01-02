@@ -54,3 +54,12 @@ Supplier documents are written by parties who benefit from a favourable decision
 ## Reporting a vulnerability
 
 Open a private security advisory on the repository rather than a public issue.
+
+## Known limitations before a pilot
+
+- Exchange rates are fixed demonstration rates, not market rates.
+- A buyer creates the approver's account and sets its first password, so separation of duties is not enforced.
+- Setting `DEMO_SIGN_IN=false` also switches off local accounts.
+- Sign-in attempts are limited in one process only, and the limit is checked after the password is hashed.
+- The contract terms agent writes its audit entry without the purchase lock. A clash would fail one request.
+- Requirements are read by keyword rules, which can misread unusual wording. A person must check the draft before approving it.

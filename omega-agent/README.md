@@ -16,7 +16,7 @@ export ANTHROPIC_API_KEY=your-key
 npm run agent -- --folder jobs/office-software "Compare these quotations and get them ready for approval"
 ```
 
-A job folder holds one folder per supplier, with their quotation files, and any notes at the top. The command prints a job id. If the job is stopped, carry on with:
+A job folder holds one folder per supplier, with their quotation files (a file is accepted only for the supplier whose folder holds it), and any notes at the top. The command prints a job id. If the job is stopped, carry on with:
 
 ```bash
 npm run agent -- --resume <job id>

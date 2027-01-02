@@ -3,7 +3,7 @@ import type { EventData } from "./useEvent";
 
 export default function PurchaseSteps({ data, page }: { data: EventData; page: "setup" | "documents" | "decision" }) {
   const event = "/events/" + data.id;
-  const approved = data.criteria_approved_by && data.rfq_status === "approved";
+  const approved = data.criteria_approved_by && data.rfq_status === "sent";
   const decision = data.analysis?.decision;
   const complete = data.award && !data.award.stale;
   const action = complete ? ["See the recorded outcome and supporting evidence.", "/history", "View audit trail"]
