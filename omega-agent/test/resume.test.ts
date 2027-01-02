@@ -180,18 +180,19 @@ test("contract terms that could not be read are reported as not read", async () 
   assert.deepEqual(out.not_read, ["Supplier A"]);
 });
 
-for (const [status, expected] of [[200, /Trace sent to Future AGI/], [401, /Future AGI did not accept the trace/]] as const) {
+for (const [status, expected] of [[200, /Trace sent to Future AGI/], [401, /Future AGI did not receive the whole trace/],
+                                   ["500, then 200", /Trace sent to Future AGI/]] as const) {
   test(`the trace is delivered before the run ends, and the result is reported (${status})`, async () => {
     const bodies: string[] = [], lines: string[] = [];
     const collector = createServer((req, res) => {
       let body = "";
       req.on("data", (d) => { body += d; });
-      req.on("end", () => { bodies.push(body); res.statusCode = status; res.end("{}"); });
+      req.on("end", () => { bodies.push(body); res.statusCode = typeof status === "number" ? status : bodies.length === 1 ? 500 : 200; res.end("{}"); });
     });
     await new Promise<void>((done) => collector.listen(0, "127.0.0.1", done));
     Object.assign(process.env, { FI_API_KEY: "test", FI_SECRET_KEY: "test", FI_TRACES_URL: `http://127.0.0.1:${(collector.address() as any).port}/tracer/v1/traces` });
     try {
-      await runJob({ id: `trace${status}`, task: "t", folder }, { state: join(work, `state-trace${status}`), apiUrl: url, provider: plan(), log: (l) => lines.push(l) });
+      await runJob({ id: `trace${String(status).slice(0, 3)}${expected.source.length}`, task: "t", folder }, { state: join(work, `state-trace${String(status).length}${expected.source.length}`), apiUrl: url, provider: plan(), log: (l) => lines.push(l) });
       assert.ok(bodies.some((b) => b.includes("invoke_agent")), "no trace had arrived");
       assert.match(lines.join("\n"), expected);
     } finally {
@@ -254,4 +255,9 @@ test("a list of real model names is tried in order, each at its own provider", a
     globalThis.fetch = real;
   }
   assert.deepEqual([...new Set(hosts)], ["generativelanguage.googleapis.com", "api.groq.com"]);
+});
+
+test("a run that never opened a purchase says nothing was checked", () => {
+  const text = report({ summary: "I could not open it.", status: { ready: false, checks: [] } }).join("\n");
+  assert.match(text, /No purchase was created, so nothing was checked/);
 });
